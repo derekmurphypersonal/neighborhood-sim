@@ -19,6 +19,11 @@ signal person_clicked(person_id: String)
 signal building_clicked(building_id: String)
 signal room_clicked(room_id: String)
 signal building_info_requested(building_id: String)
+## From the person menu (right-click on someone): "About <name>".
+signal person_info_requested(person_id: String)
+## From the person menu: "Talk to <name>", offered only when one of the
+## player's household is selected and the person is a neighbour.
+signal person_talk_requested(person_id: String)
 
 const Simulation := preload("res://sim/simulation.gd")
 const Area := preload("res://sim/world/area.gd")
@@ -363,6 +368,22 @@ var _following: bool = false
 var _follow_id: String = ""
 ## A double-click was pressed; its release is not a second click.
 var _double_pressed: bool = false
+## A single click on a person waits this long (ms) before it counts, so the
+## first click of a double-click (follow) does not also give an order.
+const PERSON_CLICK_WAIT_MS: int = 250
+## The click on a person waiting to count: {"person_id", "point", "at" (ms)};
+## empty when none waits.
+var _pending_click: Dictionary = {}
+
+## The small paper menu opened by a right-click on a person: {"person_id",
+## "items": [[action, text], ...]}; empty when closed. Its rows are worked
+## out when it opens; where it sits follows the person each frame.
+var _menu: Dictionary = {}
+## Row rectangles of the menu as last drawn, for clicking: [[action, Rect2], ...].
+var _menu_rows: Array = []
+var _menu_box: StyleBoxFlat
+const MENU_ROW_HEIGHT: float = 24.0
+const MENU_PAD: float = 6.0
 ## A one-off glide of the camera to a person or building (focus_on_*): which
 ## kind ("person"/"building"/""), its ID, and when it gives up.
 var _focus_kind: String = ""
@@ -413,6 +434,10 @@ func setup(sim: Simulation) -> void:
 	_card_head.corner_radius_bottom_right = 0
 	_pill_box = _box(Color(0.15, 0.13, 0.12, 0.72), Color(0, 0, 0, 0), 0, 8)
 	_home_pill = _box(TEAL, MUSTARD, 2, 8)
+	_menu_box = _box(PAPER, Color(0.75, 0.66, 0.50), 1, 8)
+	_menu_box.shadow_color = Color(0.12, 0.08, 0.05, 0.30)
+	_menu_box.shadow_size = 6
+	_menu_box.shadow_offset = Vector2(0, 2)
 	_mini_box = _box(PAPER, TEAL, 2, 8)
 	_mini_box.shadow_color = Color(0.12, 0.08, 0.05, 0.25)
 	_mini_box.shadow_size = 4
@@ -561,6 +586,10 @@ func _process(delta: float) -> void:
 		_follow_step(delta)
 	elif _focus_kind != "":
 		_focus_step(delta)
+	if not _pending_click.is_empty() and Time.get_ticks_msec() - int(_pending_click["at"]) >= PERSON_CLICK_WAIT_MS:
+		var waiting: Dictionary = _pending_click
+		_pending_click = {}
+		person_clicked.emit(waiting["person_id"])
 
 
 # --- Things the main scene tells the view to show ---------------------------
@@ -1888,6 +1917,9 @@ func _interior_key() -> Array:
 		key.append(person["id"])
 		key.append(person["spot"])
 		key.append(_bubbles.get(person["id"], {}).get("text", ""))
+		key.append(_is_asleep(person))
+	# The lamps come on by steps fine enough to look smooth.
+	key.append(snappedf(_night, 0.02))
 	return key
 
 
@@ -1935,6 +1967,7 @@ func _paint(canvas: CanvasItem, what: int, index: int) -> void:
 			_draw_minimap()
 			_draw_toasts()
 			_draw_follow_pill()
+			_draw_person_menu()
 	_cv = self
 
 
@@ -3961,8 +3994,13 @@ func _hovered() -> Dictionary:
 	if _dragging or _mini_dragging or INTERIOR_RECT.has_point(_hover) or _minimap_has(_hover) \
 			or not Rect2(Vector2.ZERO, VIEW_SIZE).has_point(_hover):
 		return {}
+	if not _menu.is_empty() and _menu_rect().grow(2.0).has_point(_hover):
+		return {}
 	var person_id: String = _person_at(_hover)
 	if person_id != "":
+		# The menu already speaks for its person; no card over it.
+		if not _menu.is_empty() and person_id == _menu["person_id"]:
+			return {}
 		return {"person": person_id}
 	var building_id: String = _building_at(_hover)
 	if building_id != "":
@@ -4185,41 +4223,257 @@ func _room_rects() -> Dictionary:
 	return result
 
 
-func _draw_floor(rect: Rect2, name: String) -> void:
-	var lower: String = name.to_lower()
-	if lower.contains("kitchen") or lower.contains("bath"):
-		var light: Color = Color(0.95, 0.94, 0.90) if lower.contains("kitchen") else Color(0.86, 0.92, 0.94)
-		var dark: Color = Color(0.80, 0.30, 0.26, 0.55) if lower.contains("kitchen") else Color(0.55, 0.70, 0.75, 0.6)
+## Quilts and rugs in the cutaway, chosen from the home's ID (invented, D-058).
+const QUILTS: Array[Color] = [
+	Color(0.55, 0.62, 0.80), Color(0.78, 0.48, 0.46), Color(0.50, 0.66, 0.52), Color(0.86, 0.72, 0.42),
+]
+const RUGS: Array[Color] = [Color(0.62, 0.30, 0.28), Color(0.30, 0.42, 0.55), Color(0.50, 0.40, 0.25)]
+const WOOD: Color = Color(0.50, 0.34, 0.22)
+const WOOD_DARK: Color = Color(0.36, 0.24, 0.16)
+const ENAMEL: Color = Color(0.97, 0.96, 0.92)
+const LAMP_LIGHT: Color = Color(1.0, 0.82, 0.45)
+const ROOM_NIGHT: Color = Color(0.10, 0.12, 0.26)
+
+
+## What a room is for, as the cutaway draws it: its kind from the floor
+## plan, or failing that a guess from its name.
+func _room_kind(room: Dictionary) -> String:
+	var kind: String = room.get("kind", "")
+	var lower: String = (room.get("name", "") as String).to_lower()
+	if kind == "":
+		for guess: String in ["kitchen", "bath", "living", "bed"]:
+			if lower.contains(guess):
+				kind = "bedroom" if guess == "bed" else guess
+	return kind
+
+
+func _draw_floor(rect: Rect2, kind: String) -> void:
+	if kind == "kitchen" or kind == "bath":
+		var light: Color = Color(0.95, 0.94, 0.90) if kind == "kitchen" else Color(0.86, 0.92, 0.94)
+		var dark: Color = Color(0.80, 0.30, 0.26, 0.45) if kind == "kitchen" else Color(0.55, 0.70, 0.75, 0.6)
 		_cv.draw_rect(rect, light)
 		var tile: float = 9.0
 		var row: int = 0
 		var y: float = rect.position.y
 		while y < rect.end.y:
-			var column: int = row % 2
-			var x: float = rect.position.x + float(column) * tile
+			var x: float = rect.position.x + float(row % 2) * tile
 			while x < rect.end.x:
 				_cv.draw_rect(Rect2(Vector2(x, y), Vector2(tile, tile)).intersection(rect), dark)
 				x += tile * 2.0
 			y += tile
 			row += 1
-	elif lower.contains("bed"):
-		_cv.draw_rect(rect, Color(0.88, 0.80, 0.78))
-		var bed: Rect2 = Rect2(rect.end - Vector2(34, 30), Vector2(26, 22))
-		_cv.draw_rect(bed, Color(0.96, 0.95, 0.92))
-		_cv.draw_rect(Rect2(bed.position, Vector2(bed.size.x, 7)), Color(0.55, 0.62, 0.78))
-		_cv.draw_rect(bed, Color(0.45, 0.36, 0.30), false, 1.0)
-	elif lower.contains("living"):
+	elif kind.begins_with("bedroom"):
+		_cv.draw_rect(rect, Color(0.88, 0.80, 0.76))
+		# Faint wallpaper sprigs read as a carpeted, papered room.
+		var y: float = rect.position.y + 6.0
+		var row: int = 0
+		while y < rect.end.y:
+			var x: float = rect.position.x + 6.0 + float(row % 2) * 7.0
+			while x < rect.end.x:
+				_cv.draw_circle(Vector2(x, y), 0.9, Color(0.72, 0.58, 0.58, 0.5))
+				x += 14.0
+			y += 9.0
+			row += 1
+	elif kind == "living":
 		_cv.draw_rect(rect, Color(0.84, 0.72, 0.56))
 		var plank: float = rect.position.y + 7.0
+		var row: int = 0
 		while plank < rect.end.y:
 			_cv.draw_line(Vector2(rect.position.x, plank), Vector2(rect.end.x, plank), Color(0.72, 0.60, 0.45, 0.6), 1.0)
+			# Board ends, staggered row by row.
+			var joint: float = rect.position.x + fmod(float(row) * 23.0, 46.0) + 10.0
+			while joint < rect.end.x:
+				_cv.draw_line(Vector2(joint, plank - 7.0), Vector2(joint, plank), Color(0.72, 0.60, 0.45, 0.5), 1.0)
+				joint += 46.0
 			plank += 7.0
-		var rug: Rect2 = Rect2(rect.get_center() + Vector2(10, -6), Vector2(minf(60.0, rect.size.x * 0.45), 24))
-		_cv.draw_rect(rug, Color(0.62, 0.30, 0.28, 0.75))
-		var sofa: Rect2 = Rect2(Vector2(rect.end.x - 50, rect.end.y - 14), Vector2(42, 9))
-		_cv.draw_rect(sofa, Color(0.30, 0.48, 0.48))
+			row += 1
 	else:
 		_cv.draw_rect(rect, Color(0.90, 0.86, 0.76))
+
+
+## A rectangle with a darker edge, the cutaway's way of drawing furniture.
+func _piece(rect: Rect2, fill: Color, edge: Color = Color(0.30, 0.22, 0.17)) -> void:
+	_cv.draw_rect(rect, fill)
+	_cv.draw_rect(rect, edge, false, 1.0)
+
+
+## A small lamp seen from above: a pale shade with the bulb's glow in it.
+func _lamp_shade(at: Vector2, radius: float, lit: float) -> void:
+	_cv.draw_circle(at, radius, Color(0.96, 0.90, 0.72).lerp(LAMP_LIGHT, lit))
+	_cv.draw_arc(at, radius, 0.0, TAU, 16, Color(0.55, 0.45, 0.30), 1.0, true)
+	_cv.draw_circle(at, radius * 0.35, Color(0.80, 0.66, 0.40).lerp(Color(1.0, 0.97, 0.80), lit))
+
+
+## Draws a room's furniture (invented, D-032) and returns where its lamp
+## stands, the middle of its light at night. sleepers: the people asleep in
+## the room; up to two lie in a double bed, one in a single, heads on the
+## pillow under the quilt. Returns {"lamp": Vector2, "in_bed": count}.
+func _draw_furniture(rect: Rect2, kind: String, home: String, sleepers: Array, lit: float) -> Dictionary:
+	var p: Vector2 = rect.position
+	var e: Vector2 = rect.end
+	var lamp: Vector2 = rect.get_center()
+	var in_bed: int = 0
+	if kind.begins_with("bedroom"):
+		# The bed lies along the bottom wall with its head to the right.
+		var double: bool = kind == "bedroom"
+		var length: float = minf(46.0 if double else 36.0, rect.size.x * 0.5)
+		var width: float = minf(26.0 if double else 16.0, rect.size.y - 28.0)
+		var bed: Rect2 = Rect2(Vector2(e.x - length - 4.0, e.y - width - 5.0), Vector2(length, width))
+		var quilt: Color = _pick(QUILTS, home + kind)
+		_piece(bed.grow(1.5), WOOD)
+		_cv.draw_rect(Rect2(Vector2(bed.end.x - 3.0, bed.position.y - 1.5), Vector2(4.5, bed.size.y + 3.0)), WOOD_DARK)
+		_cv.draw_rect(bed, ENAMEL)
+		var slots: int = 2 if double else 1
+		var pillow_h: float = (bed.size.y - 4.0) / float(slots)
+		var heads: Array[Vector2] = []
+		for slot: int in slots:
+			var pillow: Rect2 = Rect2(Vector2(bed.end.x - 12.0, bed.position.y + 2.0 + pillow_h * float(slot)), Vector2(8.0, pillow_h - 1.0))
+			_cv.draw_rect(pillow, Color.WHITE)
+			_cv.draw_rect(pillow, Color(0.70, 0.68, 0.64), false, 1.0)
+			heads.append(pillow.get_center())
+		in_bed = mini(slots, sleepers.size())
+		for slot: int in in_bed:
+			var id: String = sleepers[slot]["id"]
+			_cv.draw_circle(heads[slot], 3.0, COLOR_SKIN)
+			_cv.draw_arc(heads[slot], 3.0, -PI * 0.45, PI * 0.45, 8, _pick(HAIR, id + "hair"), 2.0)
+		# The quilt, turned back under the pillows, with a patchwork of squares.
+		var cover: Rect2 = Rect2(bed.position, Vector2(bed.size.x - 12.0 - (0.0 if in_bed == 0 else -3.0), bed.size.y))
+		cover.size.x = minf(cover.size.x, bed.size.x - 10.0)
+		_cv.draw_rect(cover, quilt)
+		var square: float = 5.0
+		var x: float = cover.position.x + 1.0
+		var column: int = 0
+		while x + square <= cover.end.x - 1.0:
+			var y: float = cover.position.y + 1.0 + float(column % 2) * square
+			while y + square <= cover.end.y - 1.0:
+				_cv.draw_rect(Rect2(Vector2(x, y), Vector2(square - 1.0, square - 1.0)), quilt.lightened(0.25))
+				y += square * 2.0
+			x += square
+			column += 1
+		_cv.draw_rect(Rect2(Vector2(cover.end.x - 3.0, cover.position.y), Vector2(3.0, cover.size.y)), Color(0.96, 0.95, 0.92))
+		if in_bed > 0:
+			# The sleepers' shapes under the quilt.
+			for slot: int in in_bed:
+				var y: float = heads[slot].y
+				_cv.draw_line(Vector2(cover.position.x + 6.0, y), Vector2(cover.end.x - 4.0, y), quilt.darkened(0.25), 3.0)
+		_cv.draw_rect(cover, quilt.darkened(0.35), false, 1.0)
+		# A night table with a lamp at the head of the bed, and a rag rug.
+		var table: Rect2 = Rect2(Vector2(e.x - 13.0, bed.position.y - 12.0), Vector2(9.0, 8.0))
+		_piece(table, WOOD)
+		lamp = table.get_center()
+		_lamp_shade(lamp, 3.6, lit)
+		var rug: Vector2 = Vector2(bed.position.x - 9.0, bed.get_center().y)
+		if rug.x - 7.0 > p.x + 40.0:
+			_ellipse(rug, 7.0, 1.4, Color(_pick(RUGS, home + "bedrug"), 0.7))
+		if double and bed.position.x - 30.0 > p.x + 60.0:
+			# A dresser against the bottom wall, if there is room.
+			var dresser: Rect2 = Rect2(Vector2(bed.position.x - 34.0, e.y - 9.0), Vector2(18.0, 7.0))
+			_piece(dresser, WOOD)
+			_cv.draw_line(dresser.position + Vector2(9, 1), dresser.position + Vector2(9, 6), WOOD_DARK, 1.0)
+	elif kind == "kitchen":
+		# Stove and icebox along the right wall, a table with chairs below.
+		var stove: Rect2 = Rect2(Vector2(e.x - 17.0, p.y + 4.0), Vector2(13.0, 13.0))
+		_piece(stove, ENAMEL)
+		for burner: Vector2 in [Vector2(3.5, 3.5), Vector2(9.5, 3.5), Vector2(3.5, 9.5), Vector2(9.5, 9.5)]:
+			_cv.draw_arc(stove.position + burner, 2.0, 0.0, TAU, 10, Color(0.25, 0.22, 0.20), 1.2, true)
+		var icebox: Rect2 = Rect2(Vector2(e.x - 15.0, stove.end.y + 4.0), Vector2(11.0, minf(16.0, e.y - stove.end.y - 28.0)))
+		if icebox.size.y > 8.0:
+			_piece(icebox, Color(0.93, 0.92, 0.86))
+			_cv.draw_line(icebox.position + Vector2(1, icebox.size.y * 0.4), Vector2(icebox.end.x - 1.0, icebox.position.y + icebox.size.y * 0.4), Color(0.55, 0.52, 0.48), 1.0)
+			_cv.draw_line(icebox.position + Vector2(2, 2), icebox.position + Vector2(2, 5), Color(0.55, 0.50, 0.40), 1.5)
+		var middle: Vector2 = Vector2(rect.get_center().x - 2.0, e.y - 16.0)
+		for side: Vector2 in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1)]:
+			var chair: Vector2 = middle + side * 10.0
+			if rect.grow(-2.0).has_point(chair):
+				_piece(Rect2(chair - Vector2(3, 3), Vector2(6, 6)), Color(0.66, 0.24, 0.20))
+		_cv.draw_circle(middle, 7.5, Color(0.30, 0.22, 0.17))
+		_cv.draw_circle(middle, 6.5, Color(0.92, 0.90, 0.84))
+		_cv.draw_arc(middle, 4.8, 0.0, TAU, 14, Color(0.70, 0.30, 0.26, 0.6), 1.0, true)
+		lamp = middle
+		_lamp_shade(middle, 2.6, lit)
+	elif kind == "living":
+		var rug: Rect2 = Rect2(rect.get_center() + Vector2(4, -12), Vector2(minf(56.0, rect.size.x * 0.36), minf(30.0, rect.size.y * 0.4)))
+		var rug_color: Color = _pick(RUGS, home + "rug")
+		_cv.draw_rect(rug, rug_color)
+		_cv.draw_rect(rug.grow(-3.0), rug_color.lightened(0.2), false, 1.0)
+		_cv.draw_rect(rug.grow(-6.0), rug_color.darkened(0.15))
+		# Sofa against the bottom wall, facing the radio across the rug.
+		var sofa: Rect2 = Rect2(Vector2(rug.get_center().x - 23.0, e.y - 12.0), Vector2(46.0, 9.0))
+		_piece(sofa, Color(0.30, 0.48, 0.48))
+		_cv.draw_rect(Rect2(sofa.position, Vector2(sofa.size.x, 3.0)), Color(0.24, 0.40, 0.40))
+		for arm: float in [0.0, sofa.size.x - 4.0]:
+			_cv.draw_rect(Rect2(sofa.position + Vector2(arm, 0), Vector2(4.0, sofa.size.y)), Color(0.24, 0.40, 0.40))
+		for seam: float in [sofa.size.x / 3.0, sofa.size.x * 2.0 / 3.0]:
+			_cv.draw_line(sofa.position + Vector2(seam, 3), sofa.position + Vector2(seam, sofa.size.y), Color(0.20, 0.33, 0.33), 1.0)
+		# The radio cabinet against the top wall, with its dial.
+		var radio: Rect2 = Rect2(Vector2(rug.get_center().x - 11.0, p.y + 4.0), Vector2(22.0, 8.0))
+		_piece(radio, WOOD)
+		_cv.draw_rect(Rect2(radio.position + Vector2(2, 2), Vector2(9, 4)), Color(0.86, 0.78, 0.55))
+		_cv.draw_circle(radio.position + Vector2(16, 4), 2.0, Color(0.86, 0.78, 0.55))
+		# Armchair by the right wall, a floor lamp beside it.
+		var chair: Rect2 = Rect2(Vector2(e.x - 16.0, rect.get_center().y - 4.0), Vector2(12.0, 12.0))
+		_piece(chair, Color(0.72, 0.52, 0.30))
+		_cv.draw_rect(Rect2(Vector2(chair.end.x - 3.0, chair.position.y), Vector2(3.0, chair.size.y)), Color(0.58, 0.40, 0.22))
+		lamp = Vector2(e.x - 9.0, chair.position.y - 8.0)
+		_lamp_shade(lamp, 4.0, lit)
+	elif kind == "bath":
+		var tub: Rect2 = Rect2(Vector2(e.x - 16.0, p.y + 20.0), Vector2(12.0, minf(28.0, rect.size.y - 26.0)))
+		_piece(tub, ENAMEL)
+		_cv.draw_rect(tub.grow(-2.0), Color(0.80, 0.88, 0.92))
+	return {"lamp": lamp, "in_bed": in_bed}
+
+
+## Warm lamplight spreading from a point, kept inside its room: a few
+## discs, each a little fainter, cut to the room's walls.
+func _draw_room_glow(rect: Rect2, at: Vector2, strength: float) -> void:
+	var walls: PackedVector2Array = PackedVector2Array([rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)])
+	var reach: float = maxf(rect.size.x, rect.size.y) * 0.75
+	for step: int in 5:
+		var radius: float = reach * (1.0 - float(step) * 0.18)
+		var disc: PackedVector2Array = PackedVector2Array()
+		for corner: int in 20:
+			disc.append(at + Vector2.from_angle(TAU * float(corner) / 20.0) * radius)
+		for piece: PackedVector2Array in Geometry2D.intersect_polygons(disc, walls):
+			_cv.draw_colored_polygon(piece, Color(LAMP_LIGHT, 0.11 * strength))
+
+
+## One person in the cutaway, seen as on the street: legs, a body in their
+## clothes' colour, a head with hair. feet is where they stand.
+func _draw_room_figure(person: Dictionary, feet: Vector2, light: Color) -> void:
+	var id: String = person["id"]
+	var body: Color = _pick(PLAYER_CLOTHES, id) if _is_players_person(person) else _pick(CLOTHES, id)
+	if id == selected_id:
+		_ellipse(feet, 7.5, 0.45, Color(1, 1, 1, 0.95))
+		_ellipse(feet, 6.0, 0.45, Color(MUSTARD, 0.95))
+	var hip: Vector2 = feet - Vector2(0, 4.0)
+	var legs: Color = _lit_by(light, Color(0.25, 0.22, 0.22))
+	_cv.draw_line(hip + Vector2(-1.1, 0), feet + Vector2(-1.4, 0), legs, 1.6)
+	_cv.draw_line(hip + Vector2(1.1, 0), feet + Vector2(1.4, 0), legs, 1.6)
+	var shoulders: Vector2 = hip - Vector2(0, 5.5)
+	var torso: PackedVector2Array = PackedVector2Array([
+		hip + Vector2(-2.9, 0.4), hip + Vector2(2.9, 0.4), shoulders + Vector2(2.5, 0), shoulders + Vector2(-2.5, 0)])
+	_fill(torso, _lit_by(light, body))
+	_outline(torso, _lit_by(light, body.darkened(0.45)))
+	var head: Vector2 = shoulders - Vector2(0, 2.8)
+	_cv.draw_circle(head, 2.7, _lit_by(light, COLOR_SKIN))
+	_cv.draw_arc(head, 2.7, PI * 1.05, PI * 1.95, 8, _lit_by(light, _pick(HAIR, id + "hair")), 1.9)
+	_cv.draw_arc(head, 2.7, 0.0, TAU, 14, _lit_by(light, COLOR_SKIN.darkened(0.4)), 0.8)
+
+
+## Someone asleep with no bed to show them in: lying down, with a small "z".
+func _draw_room_sleeper(person: Dictionary, at: Vector2, light: Color) -> void:
+	var id: String = person["id"]
+	var body: Color = _pick(PLAYER_CLOTHES, id) if _is_players_person(person) else _pick(CLOTHES, id)
+	if id == selected_id:
+		_ellipse(at, 8.0, 0.5, Color(MUSTARD, 0.9))
+	_cv.draw_line(at + Vector2(-4, 0), at + Vector2(4, 0), _lit_by(light, body), 4.0)
+	_cv.draw_circle(at + Vector2(-6, 0), 2.6, _lit_by(light, COLOR_SKIN))
+	_cv.draw_string(_font, at + Vector2(-3, -3), "z", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(0.35, 0.40, 0.60))
+
+
+func _is_asleep(person: Dictionary) -> bool:
+	var doing: Dictionary = person["action"]
+	return not doing.is_empty() and doing["started"] and doing["kind"] == "sleep"
 
 
 func _draw_interior() -> void:
@@ -4233,33 +4487,67 @@ func _draw_interior() -> void:
 	var rooms: Dictionary = area.interiors[home]["rooms"]
 	var rects: Dictionary = _room_rects()
 	var occupants: Dictionary = {}
+	var anyone_awake: bool = false
 	for person: Dictionary in _occupants(home):
 		var spot: String = person["spot"] if rects.has(person["spot"]) else ""
 		if not occupants.has(spot):
 			occupants[spot] = []
 		occupants[spot].append(person)
+		anyone_awake = anyone_awake or not _is_asleep(person)
 	var hovered_room: String = ""
 	var hovered_label: Array = []
 	for room_id: String in rects:
 		if (rects[room_id] as Rect2).has_point(_hover):
 			hovered_room = room_id
+	# Night: a room is lamp-lit while someone in it is awake; the others go
+	# dark, and the whole house darker still once everyone is asleep.
+	var dusk: float = clampf((_night - 0.15) / 0.6, 0.0, 1.0)
 	for room_id: String in rects:
 		var rect: Rect2 = rects[room_id]
-		_draw_floor(rect, rooms[room_id]["name"])
+		var kind: String = _room_kind(rooms[room_id])
+		var here: Array = occupants.get(room_id, [])
+		var sleepers: Array = []
+		var awake_here: bool = false
+		for person: Dictionary in here:
+			if _is_asleep(person):
+				sleepers.append(person)
+			else:
+				awake_here = true
+		var lit: float = dusk if awake_here else 0.0
+		_draw_floor(rect, kind)
+		var furniture: Dictionary = _draw_furniture(rect, kind, home, sleepers, lit)
+		var shade: float = 0.0
+		if awake_here:
+			shade = 0.12 * dusk
+		elif anyone_awake:
+			shade = 0.40 * dusk
+		else:
+			shade = 0.55 * dusk
+		if shade > 0.0:
+			_cv.draw_rect(rect, Color(ROOM_NIGHT, shade))
+		if lit > 0.0:
+			_draw_room_glow(rect, furniture["lamp"], lit)
+			_lamp_shade(furniture["lamp"], 2.0, lit)
 		if room_id == hovered_room:
-			_cv.draw_rect(rect, Color(1.0, 0.95, 0.70, 0.35))
+			_cv.draw_rect(rect, Color(1.0, 0.95, 0.70, 0.18))
+			_cv.draw_rect(rect.grow(-2.5), Color(MUSTARD, 0.9), false, 2.0)
+		occupants[room_id] = [here, int(furniture["in_bed"]), sleepers, 1.0 - shade]
 	for room_id: String in rects:
 		var rect: Rect2 = rects[room_id]
 		_cv.draw_rect(rect, Color(0.32, 0.25, 0.21), false, 3.0)
 		var label: String = rooms[room_id]["name"]
 		var label_width: float = _text_size(label, 11).x
-		_cv.draw_rect(Rect2(rect.position + Vector2(3, 3), Vector2(label_width + 8, 15)), Color(PAPER, 0.85))
+		var name_box: Color = Color(MUSTARD.lightened(0.55), 0.95) if room_id == hovered_room else Color(PAPER, 0.88)
+		_cv.draw_rect(Rect2(rect.position + Vector2(3, 3), Vector2(label_width + 8, 15)), name_box)
 		_cv.draw_string(_font, rect.position + Vector2(7, 15), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, INK)
-		var here: Array = occupants.get(room_id, [])
+		var info: Array = occupants.get(room_id, [[], 0, [], 1.0])
+		var here: Array = info[0]
 		if here.is_empty():
 			continue
+		var in_bed: Array = (info[2] as Array).slice(0, int(info[1]))
+		var light: Color = Color.WHITE.lerp(Color(0.62, 0.66, 0.85), 1.0 - float(info[3]))
 		# As many rows as fit below the room's name; further people start a
-		# new column. Labels shorten to fit; hovering a dot shows it all.
+		# new column. Labels shorten to fit; hovering a figure shows it all.
 		var rows: int = maxi(1, int((rect.size.y - 24.0) / 15.0))
 		var columns: int = ceili(float(here.size()) / float(rows))
 		var column_width: float = (rect.size.x - 6.0) / float(columns)
@@ -4267,11 +4555,15 @@ func _draw_interior() -> void:
 		for index: int in here.size():
 			var person: Dictionary = here[index]
 			var at: Vector2 = rect.position + Vector2(13.0 + float(index / rows) * column_width, 30.0 + float(index % rows) * spacing)
-			var players: bool = simulation.state.households[person["household_id"]]["player_controlled"]
-			if person["id"] == selected_id:
-				_cv.draw_circle(at, 7.5, MUSTARD)
-			_cv.draw_circle(at, 5.5, _pick(PLAYER_CLOTHES, person["id"]) if players else _pick(CLOTHES, person["id"]))
-			_cv.draw_circle(at - Vector2(0, 1.5), 2.6, COLOR_SKIN)
+			if in_bed.has(person):
+				# Shown in the bed; here only a small "z" by their name.
+				if person["id"] == selected_id:
+					_cv.draw_circle(at, 5.0, MUSTARD)
+				_cv.draw_string(_font, at + Vector2(-4, 4), "z", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.30, 0.36, 0.60))
+			elif _is_asleep(person):
+				_draw_room_sleeper(person, at + Vector2(1, 2), light)
+			else:
+				_draw_room_figure(person, at + Vector2(0, 6.5), light)
 			var full: String = _interior_label(person)
 			if at.distance_to(_hover) < 8.0:
 				hovered_label = [at, full]
@@ -4282,9 +4574,16 @@ func _draw_interior() -> void:
 			if text == "":
 				continue
 			var width: float = _text_size(text, 10).x
-			_cv.draw_rect(Rect2(at + Vector2(8, -7), Vector2(width + 6, 13)), Color(PAPER, 0.8))
+			_cv.draw_rect(Rect2(at + Vector2(8, -7), Vector2(width + 6, 13)), Color(PAPER, 0.85))
 			_cv.draw_string(_font, at + Vector2(11, 3.5), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, INK)
-	_cv.draw_string(_font, Vector2(INTERIOR_RECT.position.x + 12, INTERIOR_RECT.end.y - 9), "Click a room to send someone there", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.48, 0.40, 0.34))
+	var footer: String = "Click a room to send someone there"
+	var sender: Dictionary = simulation.state.people.get(selected_id, {})
+	if hovered_room != "" and not sender.is_empty() and _is_players_person(sender):
+		footer = "Click: send %s to the %s" % [sender["given_name"], (rooms[hovered_room]["name"] as String).to_lower()]
+	if _fit_text(footer, INTERIOR_RECT.size.x - 20.0, 10) == "":
+		footer = "Click: send %s there" % sender.get("given_name", "someone")
+	var footer_color: Color = TEAL_DARK if hovered_room != "" else Color(0.48, 0.40, 0.34)
+	_cv.draw_string(_font, Vector2(INTERIOR_RECT.position.x + 12, INTERIOR_RECT.end.y - 9), footer, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, footer_color)
 	if not hovered_label.is_empty():
 		var label_text: String = hovered_label[1]
 		var size: Vector2 = _text_size(label_text, 12) + Vector2(14, 8)
@@ -4464,7 +4763,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				_following = false
 				_cancel_focus()
 				_apply_view()
-		Input.set_default_cursor_shape(Input.CURSOR_DRAG if _dragging else (Input.CURSOR_POINTING_HAND if not _hovered().is_empty() else Input.CURSOR_ARROW))
+		Input.set_default_cursor_shape(Input.CURSOR_DRAG if _dragging else (Input.CURSOR_POINTING_HAND if not _hovered().is_empty() or _menu_row_at(_hover) != "" else Input.CURSOR_ARROW))
 		return
 	# A Mac trackpad sends gestures, not wheel clicks: pinch zooms about the
 	# fingers, and a two-finger scroll moves the view.
@@ -4526,7 +4825,25 @@ func _unhandled_input(event: InputEvent) -> void:
 		_dragging = false
 		_press_at = click.position
 		return
+	# While the person menu is open, a left press picks a row or closes it;
+	# either way the press goes no further.
+	if not _menu.is_empty() and click.button_index == MOUSE_BUTTON_LEFT:
+		if click.pressed:
+			var action: String = _menu_row_at(click.position)
+			var menu_person: String = _menu["person_id"]
+			close_person_menu()
+			if action != "":
+				_menu_choose(action, menu_person)
+		get_viewport().set_input_as_handled()
+		return
 	if click.pressed and click.button_index == MOUSE_BUTTON_RIGHT:
+		close_person_menu()
+		_pending_click = {}
+		var person_id: String = "" if INTERIOR_RECT.has_point(click.position) and _interior_home() != "" else _person_at(click.position)
+		if person_id != "":
+			open_person_menu(person_id)
+			get_viewport().set_input_as_handled()
+			return
 		var looked_at: String = _building_at(click.position)
 		if looked_at != "":
 			building_info_requested.emit(looked_at)
@@ -4550,13 +4867,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		if click.double_click and not INTERIOR_RECT.has_point(click.position):
 			var person_id: String = _person_at(click.position)
 			if person_id != "":
+				# The first click of the pair was waiting to count: now it
+				# never will.
+				_pending_click = {}
 				_double_pressed = true
 				follow_person(person_id)
 				_add_ripple(click.position, true)
 				get_viewport().set_input_as_handled()
 		return
 	# Released: a click unless the mouse was dragged to look around, or it
-	# ends a double-click (the first click already did what a click does).
+	# ends a double-click.
 	var was_drag: bool = _dragging or _double_pressed
 	_pressing = false
 	_dragging = false
@@ -4578,12 +4898,127 @@ func _click(point: Vector2) -> void:
 	var person_id: String = _person_at(point)
 	if person_id != "":
 		_add_ripple(point, true)
-		person_clicked.emit(person_id)
+		# Counted in _process once no second click has made it a double-click.
+		_pending_click = {"person_id": person_id, "point": point, "at": Time.get_ticks_msec()}
 		return
+	_pending_click = {}
 	var clicked: String = _building_at(point)
 	_add_ripple(point, clicked != "")
 	if clicked != "":
 		building_clicked.emit(clicked)
+
+
+# --- The person menu ---------------------------------------------------------
+
+## Opens the small menu beside a person on the map: talk (when one of the
+## player's household is selected and this is a neighbour), follow, about.
+func open_person_menu(person_id: String) -> void:
+	if not simulation.state.people.has(person_id):
+		return
+	var person: Dictionary = simulation.state.people[person_id]
+	var name: String = person["given_name"]
+	var items: Array = []
+	var viewer: Dictionary = simulation.state.people.get(selected_id, {})
+	if not viewer.is_empty() and selected_id != person_id and _is_players_person(viewer) and not _is_players_person(person):
+		items.append(["talk", "Talk to %s" % name])
+	items.append(["follow", "Follow %s" % name])
+	items.append(["about", "About %s" % name])
+	_menu = {"person_id": person_id, "items": items}
+
+
+func close_person_menu() -> void:
+	_menu = {}
+
+
+func is_person_menu_open() -> bool:
+	return not _menu.is_empty()
+
+
+## Where the menu sits this frame: just right of the person's chest, or to
+## the left if there is no room, kept inside the map.
+func _menu_rect() -> Rect2:
+	var person_id: String = _menu["person_id"]
+	var width: float = 0.0
+	for item: Array in _menu["items"]:
+		width = maxf(width, _text_size(item[1], 13).x)
+	var size: Vector2 = Vector2(width + 40.0, MENU_PAD * 2.0 + MENU_ROW_HEIGHT * float((_menu["items"] as Array).size()))
+	var chest: Vector2 = _chest(person_id) if _screen_positions.has(person_id) else MAP_RECT.get_center()
+	var at: Vector2 = chest + Vector2(14, -size.y / 2.0)
+	if at.x + size.x > LABEL_AREA.end.x:
+		at.x = chest.x - 14.0 - size.x
+	return Rect2(_nudge_in(at, size).round(), size)
+
+
+## The action of the menu row at a screen point ("" if none).
+func _menu_row_at(point: Vector2) -> String:
+	if _menu.is_empty():
+		return ""
+	var rect: Rect2 = _menu_rect()
+	var items: Array = _menu["items"]
+	for index: int in items.size():
+		var row: Rect2 = Rect2(rect.position + Vector2(MENU_PAD, MENU_PAD + MENU_ROW_HEIGHT * float(index)), Vector2(rect.size.x - MENU_PAD * 2.0, MENU_ROW_HEIGHT))
+		if row.has_point(point):
+			return items[index][0]
+	return ""
+
+
+func _menu_choose(action: String, person_id: String) -> void:
+	match action:
+		"talk":
+			person_talk_requested.emit(person_id)
+		"follow":
+			follow_person(person_id)
+		"about":
+			person_info_requested.emit(person_id)
+
+
+func _draw_person_menu() -> void:
+	if _menu.is_empty():
+		return
+	var person_id: String = _menu["person_id"]
+	if not _screen_positions.has(person_id):
+		# They have gone indoors or out of the area: nothing left to point at.
+		_menu = {}
+		return
+	var rect: Rect2 = _menu_rect()
+	var chest: Vector2 = _chest(person_id)
+	# A short tie from the menu to the person it is about.
+	var edge: Vector2 = Vector2(rect.position.x if chest.x < rect.position.x else rect.end.x, clampf(chest.y, rect.position.y + 8.0, rect.end.y - 8.0))
+	_cv.draw_line(chest, edge, Color(INK, 0.55), 1.5, true)
+	_cv.draw_circle(chest, 2.5, MUSTARD)
+	_cv.draw_style_box(_menu_box, rect)
+	var person: Dictionary = simulation.state.people[person_id]
+	var dot: Color = _pick(PLAYER_CLOTHES, person_id) if _is_players_person(person) else _pick(CLOTHES, person_id)
+	var hovered: String = _menu_row_at(_hover)
+	var items: Array = _menu["items"]
+	for index: int in items.size():
+		var row: Rect2 = Rect2(rect.position + Vector2(MENU_PAD, MENU_PAD + MENU_ROW_HEIGHT * float(index)), Vector2(rect.size.x - MENU_PAD * 2.0, MENU_ROW_HEIGHT))
+		var action: String = items[index][0]
+		if action == hovered:
+			_cv.draw_rect(row, Color(MUSTARD, 0.35))
+		if index > 0:
+			_cv.draw_line(row.position + Vector2(4, 0), Vector2(row.end.x - 4.0, row.position.y), Color(0.75, 0.66, 0.50, 0.6), 1.0)
+		var mark: Vector2 = row.position + Vector2(11, MENU_ROW_HEIGHT / 2.0)
+		match action:
+			"talk":
+				_cv.draw_circle(mark, 5.0, Color(COLOR_TALK.darkened(0.15)))
+				_fill(PackedVector2Array([mark + Vector2(-3, 3), mark + Vector2(-5, 7), mark + Vector2(0, 4)]), COLOR_TALK.darkened(0.15))
+			"follow":
+				_cv.draw_arc(mark, 5.0, 0.0, TAU, 16, TEAL, 1.6, true)
+				_cv.draw_circle(mark, 1.8, TEAL)
+			"about":
+				_cv.draw_circle(mark, 5.5, dot)
+				_cv.draw_string(_font, mark + Vector2(-1.8, 4.0), "i", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color.WHITE)
+		_cv.draw_string(_font, row.position + Vector2(24, MENU_ROW_HEIGHT / 2.0 + 4.5), items[index][1], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, INK)
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	# Esc closes the person menu before anything else hears it.
+	if _menu.is_empty() or not event.is_pressed() or not event is InputEventKey:
+		return
+	if (event as InputEventKey).keycode == KEY_ESCAPE:
+		close_person_menu()
+		get_viewport().set_input_as_handled()
 
 
 ## A ring that spreads from where the player clicked: mustard on something

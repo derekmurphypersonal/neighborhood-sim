@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated: 2026-11-15, by Claude (Opus 5.5), after the sixth M1-P round.
+Last updated: 2026-11-15, by Claude (Opus 5.5), after the seventh M1-P round.
 
 This file says what is in progress and what is next. Settled matters are in [DECISIONS.md](../DECISIONS.md) and [ROADMAP.md](ROADMAP.md) and are not repeated here. Read `DECISIONS.md` first, then this.
 
@@ -81,9 +81,18 @@ Three subagents on Fable 5.2. The map agent stopped on a usage limit before repo
 
 Known: with a household member selected, the first click of a double-click on a neighbor still orders a talk (as a single click does). Draw time with a still camera stayed at 1.2–3.2 ms average.
 
+### Seventh round (Derek played round six: "all the changes look good")
+
+- **Trackpad:** pinch zooms, two-finger slide moves the view (Mac trackpads send gestures, not wheel clicks). Checked by injecting the gesture events; not yet tried on the Mac.
+- **Person menu:** right-click (two-finger click) a person for Talk / Follow / About. Single clicks on people now wait 250 ms so a double-click can follow without ordering a talk; a slow double-click (OS interval longer than 250 ms) can still order a talk first.
+- **Home cutaway:** furniture per room, small figures, sleepers in bed, lamp glow in rooms with someone awake at night, room hover with "Click: send X to the living room".
+- **About this person** page (`person_page.gd`): portrait, about, needs, every met neighbor with both regards, this week's talks; from the menu, the About button, building page residents and story cards.
+- **Story cards** (`story_cards.gd`): first meetings, new friends, falling-outs, birthdays and payday for your household slide in at the top right; they replace the matching toasts.
+- **Menu card** (`menu_card.gd`) with large buttons and a save preview: saving also writes `user://saved_game.png` (presentation only; the save file is unchanged; never written by the self-check, screenshots or tests). The title's Continue shows the picture and the saved moment.
+
 ## 3. Test status
 
-Run in the cloud on Linux, Godot 4.7.2 stable, after the sixth round (also: a normal launch through the title screen for 600 frames, no script errors):
+Run in the cloud on Linux, Godot 4.7.2 stable, after the seventh round (also: a normal launch through the title screen for 600 frames, no script errors):
 
 | Command | Result |
 |---|---|

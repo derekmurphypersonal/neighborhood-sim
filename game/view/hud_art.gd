@@ -141,6 +141,17 @@ static func star(center: Vector2, outer: float, inner: float) -> PackedVector2Ar
 	return points
 
 
+## A heart about 2r wide, centred near center (for the story cards).
+static func heart_shape(center: Vector2, r: float) -> PackedVector2Array:
+	var points: PackedVector2Array = PackedVector2Array()
+	for step: int in 24:
+		var t: float = TAU * float(step) / 24.0
+		var x: float = 16.0 * pow(sin(t), 3)
+		var y: float = 13.0 * cos(t) - 5.0 * cos(2.0 * t) - 2.0 * cos(3.0 * t) - cos(4.0 * t)
+		points.append(center + Vector2(x, -y - 2.0) * (r / 16.0))
+	return points
+
+
 ## The badge colour behind each kind of event icon.
 static func event_color(kind: String) -> Color:
 	match kind:
@@ -148,6 +159,10 @@ static func event_color(kind: String) -> Color:
 			return TEAL
 		"cake":
 			return Color("#C75C7A")
+		"friends":
+			return LEAF
+		"fallout":
+			return Color("#4F6E8C")
 		"coin", "basket":
 			return LEAF
 		"rent":
@@ -216,6 +231,14 @@ static func event_icon(c: CanvasItem, center: Vector2, kind: String, r: float = 
 		"away":
 			c.draw_arc(center + Vector2(0, -1.5) * s, 2.4 * s, PI * 1.0, PI * 2.3, 8, g, 1.5)
 			c.draw_circle(center + Vector2(0, 3.6) * s, 0.9 * s, g)
+		"friends", "fallout":
+			# A heart; for a falling-out, cracked down the middle.
+			var heart: PackedVector2Array = heart_shape(center + Vector2(0, 0.4) * s, 4.8 * s)
+			c.draw_colored_polygon(heart, g)
+			if kind == "fallout":
+				c.draw_polyline(PackedVector2Array([
+					center + Vector2(0.3, -3.0) * s, center + Vector2(-1.2, -0.6) * s, center + Vector2(1.0, 1.2) * s, center + Vector2(-0.2, 4.6) * s,
+				]), badge, 1.3)
 		_:
 			c.draw_circle(center, 2.0 * s, g)
 

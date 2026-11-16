@@ -23,6 +23,9 @@ const SettingsSheet := preload("res://view/settings_sheet.gd")
 const ScreenFx := preload("res://view/screen_fx.gd")
 const HelpSheet := preload("res://view/help_sheet.gd")
 const FocusRing := preload("res://view/focus_ring.gd")
+const MenuCard := preload("res://view/menu_card.gd")
+const PersonPage := preload("res://view/person_page.gd")
+const StoryCards := preload("res://view/story_cards.gd")
 
 const SCENARIO: String = "fixture_street_spring_1950"
 ## Game minutes per real second for each speed setting.
@@ -93,6 +96,11 @@ const TIP_NIGHT_MINUTE: int = 22 * 60
 ## Pictures taken with F12 go here, in the per-user data folder.
 const PICTURES_DIR: String = "user://screenshots"
 const FLASH_SECONDS: float = 0.45
+## The picture of the street kept beside the saved game (presentation only;
+## the save file itself is unchanged), in pixels.
+const THUMB_SIZE: Vector2i = Vector2i(320, 216)
+## The in-game menu's buttons, in order (the self-check confirms them).
+const MENU_BUTTONS: Array[String] = ["Resume", "Save game", "Load game", "Settings", "How to play", "Main menu"]
 ## Indoor activities not worth a note over the house.
 const QUIET_INDOORS: Array[String] = ["At home", "Deciding what to do", "Heading home"]
 
@@ -166,6 +174,13 @@ var _speed_before_background: int = -1
 ## Whether the end-of-week paper has been shown in this run (the first one
 ## carries an invitation to keep going).
 var _week_paper_seen: bool = false
+## The street as it was when the menu was opened, for the saved game's
+## picture (the menu itself would cover it by the time Save is pressed).
+var _menu_snapshot: Image
+## How each pair of the player's household and a neighbor stood when last
+## looked at ("friends", "fallen" or ""), so a story card is shown only when
+## that changes during play, never for what was already true at the start.
+var _story_pairs: Dictionary = {}
 
 
 func _ready() -> void:
@@ -375,6 +390,8 @@ func _show_simulation(shown: Simulation) -> void:
 	world_view.building_clicked.connect(_on_building_clicked)
 	world_view.room_clicked.connect(_on_room_clicked)
 	world_view.building_info_requested.connect(_show_building)
+	world_view.person_info_requested.connect(_show_person)
+	world_view.person_talk_requested.connect(_on_person_talk_requested)
 	add_child(world_view)
 	# Over the street, under the panels.
 	if _focus_ring != null:
@@ -394,47 +411,36 @@ func _show_simulation(shown: Simulation) -> void:
 	hud.help_requested.connect(_open_help)
 	hud.focus_requested.connect(_focus)
 	hud.sheet_closed.connect(_on_sheet_closed)
+	hud.person_info_requested.connect(_show_person)
 	_layer.add_child(hud)
 	_apply_view_settings()
 	hud.tips.tip_shown.connect(_on_tip_shown)
 	_setup_tips()
+	_remember_pairs()
 	_watch(false)
 
 
 # --- The menu: saving and loading --------------------------------------------
 
 func _show_menu(note: String = "") -> void:
-	var lines: Array[String] = [
-		_week_so_far(), "",
-		"The game is paused.", "",
-		"[b]Save game[/b] keeps the game exactly as it is now, in one saved game that is replaced each time.",
-		"[b]Load game[/b] goes back to the saved game. Anything since then is lost.",
-		"[b]Settings[/b] sets the sound, full screen, text size, street labels and more.",
-		"[b]How to play[/b] shows the controls and what the panels mean.",
-		"[b]Main menu[/b] leaves this game for the title screen.", "",
+	# The street as it is, before the menu covers it, for the saved game's picture.
+	if hud != null and not hud.sheet_is_open():
+		_menu_snapshot = _capture_map()
+	var tips: Array[String] = [
+		"Back to the game  (Esc)",
+		"Keep the game exactly as it is now, in one saved game that is replaced each time",
+		"Go back to the saved game; anything since then is lost",
+		"Sound, display (text size, street labels, mini-map) and play",
+		"Controls, panels and goals  (H or F1)",
+		"Leave this game for the title screen",
 	]
-	var saved: Dictionary = SaveGame.read_file(save_path)
-	if saved["ok"]:
-		var parsed: Dictionary = SaveGame.parse(saved["text"])
-		if parsed["ok"]:
-			var clock: Dictionary = parsed["document"]["simulation"]["clock"]
-			lines.append("Saved game: %s %s, %s." % [
-				SimDate.weekday_name(clock["day_index"]), SimDate.to_iso(clock["day_index"]), Describe.clock_time(clock["minute_of_day"]),
-			])
-		else:
-			lines.append("The saved game cannot be read: %s" % parsed["error"])
-	else:
-		lines.append("There is no saved game yet.")
-	if note != "":
-		lines.append("")
-		lines.append("[color=#ffeb8c]%s[/color]" % note)
-	_open_sheet("Menu", "\n".join(lines), [
-		["Save game", _save_game, "Keep the game as it is now, replacing the last saved game"],
-		["Load game", _load_game, "Go back to the saved game; anything since then is lost"],
-		["Settings", _open_settings, "Sound, display (text size, street labels, mini-map) and play"],
-		["How to play", _open_help, "Controls, panels and goals  (H or F1)"],
-		["Main menu", _confirm_main_menu, "Leave this game for the title screen"],
-	], "Resume")
+	var calls: Array[Callable] = [hud.close_sheet, _save_game, _load_game, _open_settings, _open_help, _confirm_main_menu]
+	var actions: Array = []
+	for index: int in MENU_BUTTONS.size():
+		actions.append([MENU_BUTTONS[index], calls[index], tips[index]])
+	var card: MenuCard = MenuCard.new()
+	card.setup(_week_so_far(), actions, _save_preview(), note)
+	_open_sheet("Menu", "The game is paused.", [], "", card)
 
 
 ## A strip at the top of the menu: the day of the week, the money in and out
@@ -467,6 +473,8 @@ func _week_so_far() -> String:
 ## Saves the game. Returns "" or the reason it could not be saved.
 func _save_game() -> String:
 	var problem: String = SaveGame.write_file(save_path, SaveGame.to_text(simulation))
+	if problem == "":
+		_write_thumbnail()
 	_show_menu("Game saved." if problem == "" else "The game could not be saved: %s" % problem)
 	return problem
 
@@ -485,6 +493,8 @@ func _load_game() -> String:
 		return restored["error"]
 	_show_simulation(restored["simulation"])
 	speed_index = 0
+	# The picture taken when the menu opened was of the game before loading.
+	_menu_snapshot = null
 	var note: String = "Game loaded."
 	if not (restored["changed_data"] as Array).is_empty():
 		note += " The game's data files have changed since it was saved, so it may not play out as it would have."
@@ -605,25 +615,82 @@ func _say(text: String) -> void:
 func _show_title(fade_in: bool) -> void:
 	_title.visible = true
 	_title.show_note("")
-	_title.set_can_continue(FileAccess.file_exists(save_path), _saved_game_detail())
+	var preview: Dictionary = _save_preview()
+	_title.set_can_continue(preview["exists"], preview["text"] if preview["exists"] else "", preview["texture"])
 	_title.play_intro()
 	if fade_in:
 		_fader.color.a = 1.0
 		_fade_to(0.0, FADE_IN_SECONDS * 1.4)
 
 
-## "Saved Tuesday 4 April 1950, 7:30 am", or "" if there is no readable save.
-func _saved_game_detail() -> String:
+## The saved game, for the menu and the title: whether there is one, the day
+## and time in the game it was saved at ("Tuesday 4 April 1950, 6:00 pm"),
+## a line of detail, and its picture (null if there is none).
+func _save_preview() -> Dictionary:
+	var preview: Dictionary = {"exists": false, "text": "There is no saved game yet.", "detail": "Save game keeps the game as it is now.", "texture": null}
 	var saved: Dictionary = SaveGame.read_file(save_path)
 	if not saved["ok"]:
-		return ""
+		return preview
+	preview["exists"] = true
 	var parsed: Dictionary = SaveGame.parse(saved["text"])
 	if not parsed["ok"]:
-		return "The saved game cannot be read."
+		preview["text"] = "The saved game cannot be read."
+		preview["detail"] = str(parsed["error"])
+		return preview
 	var clock: Dictionary = parsed["document"]["simulation"]["clock"]
-	return "Saved game: %s %s, %s" % [
-		SimDate.weekday_name(clock["day_index"]), SimDate.to_iso(clock["day_index"]), Describe.clock_time(clock["minute_of_day"]),
-	]
+	preview["text"] = Describe.moment(int(clock["day_index"]), int(clock["minute_of_day"]))
+	preview["detail"] = "Save game replaces it; Load game goes back to it."
+	preview["texture"] = _load_thumbnail()
+	return preview
+
+
+## The saved game's picture sits beside it: user://saved_game.png.
+func _thumbnail_path() -> String:
+	return save_path.get_basename() + ".png"
+
+
+## The picture, if there is one at least as new as the saved game (an older
+## one would show another moment).
+func _load_thumbnail() -> Texture2D:
+	var path: String = _thumbnail_path()
+	if not FileAccess.file_exists(path) or FileAccess.get_modified_time(path) < FileAccess.get_modified_time(save_path):
+		return null
+	var image: Image = Image.load_from_file(ProjectSettings.globalize_path(path))
+	if image == null or image.is_empty():
+		return null
+	return ImageTexture.create_from_image(image)
+
+
+## A small picture of the map as last drawn, or null.
+func _capture_map() -> Image:
+	if world_view == null:
+		return null
+	var shot: Image = get_viewport().get_texture().get_image()
+	if shot == null or shot.is_empty():
+		return null
+	# The window may be scaled from the 1280x720 layout.
+	var to_pixels: Transform2D = get_viewport().get_final_transform()
+	var map: Rect2 = Rect2(to_pixels * WorldView.MAP_RECT.position, WorldView.MAP_RECT.size * to_pixels.get_scale())
+	var area: Rect2i = Rect2i(map).intersection(Rect2i(Vector2i.ZERO, shot.get_size()))
+	if area.size.x < 8 or area.size.y < 8:
+		return null
+	var thumb: Image = shot.get_region(area)
+	thumb.resize(THUMB_SIZE.x, THUMB_SIZE.y, Image.INTERPOLATE_LANCZOS)
+	return thumb
+
+
+## Writes the picture beside the saved game. Never during the self-check or a
+## screenshot run. Returns the file written, or "".
+func _write_thumbnail() -> String:
+	if _checking or _screenshot_path != "":
+		return ""
+	var path: String = _thumbnail_path()
+	if _menu_snapshot == null or _menu_snapshot.save_png(path) != OK:
+		# Better no picture than one of another moment.
+		if FileAccess.file_exists(path):
+			DirAccess.remove_absolute(path)
+		return ""
+	return path
 
 
 func _fade_to(alpha: float, seconds: float) -> void:
@@ -866,6 +933,107 @@ func _show_building(building_id: String) -> void:
 	_open_sheet("About this building", Describe.building_info(simulation, info), [], "Close", hud.building_page(info, selected_id))
 
 
+## About one person: a drawn page (view/person_page.gd) read from the state
+## and the event log only. Opened from the person menu on the street, the
+## About button on the person card, a name on a building page or another
+## person's page, and a story card.
+func _show_person(person_id: String) -> void:
+	if simulation == null or hud == null or not simulation.state.people.has(person_id):
+		return
+	var given: String = Describe.given_name(simulation, person_id)
+	var actions: Array = [["Find on the street", func() -> void: hud.close_sheet(); _focus("person", person_id), "Close this page and show where %s is" % given]]
+	if _is_players(person_id):
+		if person_id != selected_id:
+			actions.append(["Select", func() -> void: hud.close_sheet(); _select(person_id), "Select %s to give orders" % given])
+	elif _is_players(selected_id):
+		actions.append(["Talk", func() -> void: hud.close_sheet(); _on_person_talk_requested(person_id),
+				"Send %s to talk to %s" % [Describe.given_name(simulation, selected_id), given]])
+	_open_sheet("About this person", Describe.person_info(simulation, person_id), actions, "Close", hud.person_page(person_id))
+
+
+## "Talk to" from the person menu: the same order as clicking a neighbor on
+## the street with one of the household selected.
+func _on_person_talk_requested(person_id: String) -> void:
+	if simulation == null:
+		return
+	if not _is_players(selected_id):
+		hud.show_message("Choose one of your household first.")
+		return
+	if _is_players(person_id):
+		return
+	_give_order(selected_id, {"kind": "talk_to", "other_id": person_id})
+
+
+# --- Story cards -------------------------------------------------------------
+
+## How a pair stands for the story cards: "friends" when both regards reach
+## the neighbor list's Friend threshold, "fallen" when both are below zero
+## (Cool or worse), otherwise "".
+static func _pair_standing(record: Dictionary) -> String:
+	var a_to_b: int = record["a_to_b"]
+	var b_to_a: int = record["b_to_a"]
+	if mini(a_to_b, b_to_a) >= Describe.FRIEND_REGARD:
+		return "friends"
+	if a_to_b < 0 and b_to_a < 0:
+		return "fallen"
+	return ""
+
+
+## Remembers how every pair of the household and a neighbor stands now, at
+## the start of a game or after loading, so nothing already true is announced.
+## Relationship records are only read.
+func _remember_pairs() -> void:
+	_story_pairs.clear()
+	for key: String in simulation.state.relationships:
+		var record: Dictionary = simulation.state.relationships[key]
+		if not record["kin"] and _is_players(record["a"]) != _is_players(record["b"]):
+			_story_pairs[key] = _pair_standing(record)
+
+
+## A card for a conversation between the household and a neighbor: their
+## first meeting, and becoming friends or falling out.
+func _story_for_talk(event: Dictionary) -> void:
+	var a: String = event["a"]
+	var b: String = event["b"]
+	if _is_players(a) == _is_players(b):
+		return
+	var ours: String = a if _is_players(a) else b
+	var other: String = b if ours == a else a
+	var key: String = Records.relationship_key(a, b)
+	if not simulation.state.relationships.has(key):
+		return
+	var now: String = _pair_standing(simulation.state.relationships[key])
+	var before: String = _story_pairs.get(key, "")
+	_story_pairs[key] = now
+	var ids: Array[String] = [ours, other]
+	var names: Array = [Describe.given_name(simulation, ours), Describe.given_name(simulation, other)]
+	if event["first_meeting"]:
+		_story("meet", ids, "%s meets %s" % names, other)
+	if now == before:
+		return
+	if now == "friends":
+		_story("friends", ids, "%s and %s are friends" % names, other)
+		_chime(_chime_notice)
+	elif now == "fallen":
+		_story("fallout", ids, "%s and %s have fallen out" % names, other)
+		_chime(_chime_notice)
+
+
+func _story(kind: String, ids: Array[String], line: String, open_id: String) -> void:
+	if hud != null:
+		hud.story_cards.add(kind, ids, line, open_id)
+
+
+## The member of the household a payday card shows: the first who goes out to
+## work, or the first member.
+func _earner(household_id: String) -> String:
+	var members: Array = simulation.state.households[household_id]["member_ids"]
+	for member_id: String in members:
+		if str(simulation.state.people[member_id]["workplace_id"]) != "":
+			return member_id
+	return members[0]
+
+
 # --- First-time tips ---------------------------------------------------------
 
 ## Gives the tip bubble the list of tips already seen. Screenshots show no
@@ -1041,11 +1209,15 @@ func _announce_event(event: Dictionary) -> void:
 					continue
 				var color: Color = WorldView.COLOR_GOOD if side[1] > 0 else (WorldView.COLOR_BAD if side[1] < 0 else WorldView.COLOR_NOTE)
 				world_view.add_float(anchor["point"], anchor["lift"], "%+d" % side[1], color)
-			if event["first_meeting"] and (_is_players(event["a"]) or _is_players(event["b"])):
-				world_view.add_toast("%s and %s have met for the first time." % [
-					Describe.given_name(simulation, event["a"]), Describe.given_name(simulation, event["b"]),
-				])
-		"birthday", "order_failed":
+			# First meetings, new friends and falling-outs with the household get a story card.
+			_story_for_talk(event)
+		"birthday":
+			if _is_players(event["person_id"]):
+				_story("cake", [str(event["person_id"])] as Array[String], "%s turns %d" % [Describe.given_name(simulation, event["person_id"]), event["age"]], event["person_id"])
+			else:
+				world_view.add_toast(Describe.event(simulation, event))
+			_chime(_chime_notice)
+		"order_failed":
 			world_view.add_toast(Describe.event(simulation, event))
 			_chime(_chime_notice)
 		"payday", "rent_paid", "shopping", "empty_pantry", "household_short_of_money", "missed_work":
@@ -1053,7 +1225,10 @@ func _announce_event(event: Dictionary) -> void:
 			if simulation.state.households[event["household_id"]]["player_controlled"]:
 				if event["type"] == "payday":
 					_tip("payday")
-				world_view.add_toast(Describe.event(simulation, event))
+					var earner: String = _earner(event["household_id"])
+					_story("coin", [earner] as Array[String], "Payday: %s in wages" % Describe.money(int(event["wages_cents"]) + int(event["other_cents"])), earner)
+				else:
+					world_view.add_toast(Describe.event(simulation, event))
 				_chime(_sfx.get("payday", _chime_notice) if event["type"] == "payday" else _chime_notice)
 
 
@@ -1320,6 +1495,8 @@ func _self_check() -> void:
 		problems.append("nothing happened in a day and a half")
 	for building_id: String in simulation.area.sorted_building_ids():
 		_show_building(building_id)
+	hud.close_sheet()
+	_check_people_and_stories(problems)
 	_show_week(_week_start, "This week so far")
 	if not hud.sheet_is_open():
 		problems.append("the week summary did not open")
@@ -1327,9 +1504,28 @@ func _self_check() -> void:
 	# Save and load through the menu's own path, into a scratch folder.
 	save_path = OS.get_temp_dir().path_join("neighborhood_selfcheck_%d" % OS.get_process_id()).path_join("saved_game.json")
 	var saved_hash: String = simulation.state_hash()
+	var user_thumb: String = ProjectSettings.globalize_path("user://saved_game.png")
+	var user_thumb_time: int = FileAccess.get_modified_time(user_thumb) if FileAccess.file_exists(user_thumb) else -1
+	hud.close_sheet()
+	_show_menu()
+	var menu: MenuCard = hud.sheet_page() as MenuCard
+	if menu == null or menu.button_labels() != MENU_BUTTONS:
+		problems.append("the menu card does not have the buttons %s" % str(MENU_BUTTONS))
+	else:
+		print("SELF-CHECK  the menu card has %s" % ", ".join(PackedStringArray(MENU_BUTTONS)))
+	var picture: Image = _capture_map()
+	if picture == null or picture.get_size() != THUMB_SIZE:
+		problems.append("the map could not be pictured for the saved game")
 	var save_problem: String = _save_game()
 	if save_problem != "":
 		problems.append("saving from the menu failed: " + save_problem)
+	if FileAccess.file_exists(_thumbnail_path()):
+		problems.append("the self-check wrote a picture beside its saved game")
+	var preview: Dictionary = _save_preview()
+	if not preview["exists"] or not (preview["text"] as String).contains(SimDate.weekday_name(simulation.clock.day_index)) or preview["texture"] != null:
+		problems.append("the saved game's preview is wrong: %s" % str(preview))
+	else:
+		print("SELF-CHECK  saved game preview reads \"%s\" with no picture written" % preview["text"])
 	simulation.advance_minutes(120)
 	var load_problem: String = _load_game()
 	if load_problem != "":
@@ -1338,6 +1534,13 @@ func _self_check() -> void:
 		problems.append("the loaded game is not the game that was saved")
 	else:
 		print("SELF-CHECK  saved and loaded through the menu; the state is identical")
+	if hud.story_cards.count() != 0:
+		problems.append("a loaded game showed story cards for what was already true")
+	var thumb_time: int = FileAccess.get_modified_time(user_thumb) if FileAccess.file_exists(user_thumb) else -1
+	if thumb_time != user_thumb_time:
+		problems.append("the self-check wrote user://saved_game.png")
+	else:
+		print("SELF-CHECK  no saved-game picture was written")
 	hud.close_sheet()
 	DirAccess.remove_absolute(save_path)
 	DirAccess.remove_absolute(save_path.get_base_dir())
@@ -1352,6 +1555,90 @@ func _self_check() -> void:
 		print("SELF-CHECK  PROBLEM: " + problem)
 	print("SELF-CHECK  %s" % ("passed" if problems.is_empty() else "FAILED"))
 	get_tree().quit(0 if problems.is_empty() else 1)
+
+
+## Part of the self-check: the person page opens for a neighbor and for one of
+## the household, from the street's person menu and from the panel, lists
+## only people met (warmest first) and counts the week as the log does, and
+## reading it changes nothing in the simulation. A story card shows, opens the
+## page with a click, and a loaded game announces nothing already true.
+func _check_people_and_stories(problems: Array[String]) -> void:
+	var hash_before: String = simulation.state_hash()
+	var records_before: int = simulation.state.relationships.size()
+	var members: Array = simulation.state.households[simulation.state.player_household_id()]["member_ids"]
+	var neighbor: String = ""
+	var best: int = -1
+	for person_id: String in simulation.state.sorted_person_ids():
+		if _is_players(person_id):
+			continue
+		var met: int = 0
+		for key: String in simulation.state.relationships:
+			if (key as String).split("|").has(person_id):
+				met += 1
+		if met > best:
+			best = met
+			neighbor = person_id
+	var member: String = members[members.size() - 1]
+	if not world_view.person_info_requested.is_connected(_show_person) or not world_view.person_talk_requested.is_connected(_on_person_talk_requested):
+		problems.append("the street's person menu is not connected to the person page and Talk")
+	for entry: Array in [["neighbor", neighbor, func() -> void: world_view.person_info_requested.emit(neighbor)],
+			["household member", member, func() -> void: hud.person_info_requested.emit(member)]]:
+		(entry[2] as Callable).call()
+		var page: PersonPage = hud.sheet_page() as PersonPage
+		if page == null:
+			problems.append("the person page did not open for a %s" % entry[0])
+			continue
+		var person_id: String = entry[1]
+		var listed: Array[String] = page.neighbor_ids()
+		var warmth: int = 1000000
+		var ordered: bool = true
+		for other: String in listed:
+			var key: String = Records.relationship_key(person_id, other)
+			var record: Dictionary = simulation.state.relationships.get(key, {})
+			if record.is_empty() or record["kin"]:
+				problems.append("the person page lists %s, whom %s has not met" % [other, person_id])
+				break
+			var both: int = simulation.state.regard(person_id, other) + simulation.state.regard(other, person_id)
+			ordered = ordered and both <= warmth
+			warmth = both
+		if not ordered:
+			problems.append("the person page's neighbors are not warmest first")
+		var talks: int = 0
+		var minutes: int = 0
+		var first_day: int = WeekSummary.week_start(simulation.clock.day_index)
+		for event: Dictionary in simulation.state.event_log:
+			if event["type"] == "conversation" and int(event["day"]) >= first_day and (event["a"] == person_id or event["b"] == person_id):
+				talks += 1
+				minutes += int(event["minutes"])
+		var counts: Dictionary = page.week_counts()
+		if counts["talks"] != talks or counts["minutes"] != minutes:
+			problems.append("the person page counts %s, the log %d talks and %d minutes" % [str(counts), talks, minutes])
+		else:
+			print("SELF-CHECK  person page for a %s (%s): %d met, %d talks, %d minutes this week" % [
+				entry[0], Describe.given_name(simulation, person_id), listed.size(), talks, minutes,
+			])
+		hud.close_sheet()
+	if simulation.state_hash() != hash_before or simulation.state.relationships.size() != records_before:
+		problems.append("opening person pages changed the simulation")
+	else:
+		print("SELF-CHECK  the person pages changed nothing in the simulation")
+
+	# Story cards: some were shown in the day and a half just played; one more
+	# is added here and clicked, which opens the person page.
+	var during_play: int = hud.story_cards.shown_total
+	_story("meet", [members[0], neighbor] as Array[String], "%s meets %s" % [Describe.given_name(simulation, members[0]), Describe.given_name(simulation, neighbor)], neighbor)
+	if hud.story_cards.count() < 1:
+		problems.append("a story card did not show")
+	elif not hud.story_cards.click_newest() or not hud.sheet_page() is PersonPage:
+		problems.append("clicking a story card did not open the person page")
+	else:
+		print("SELF-CHECK  %d story cards during play; a card opened %s's page when clicked" % [during_play, Describe.given_name(simulation, neighbor)])
+	hud.close_sheet()
+	for extra: int in 5:
+		_story("friends", [members[0], neighbor] as Array[String], "test", neighbor)
+	if hud.story_cards.count() > StoryCards.MAX_CARDS:
+		problems.append("more than %d story cards showed at once" % StoryCards.MAX_CARDS)
+	hud.story_cards.clear()
 
 
 func _audio_players() -> Array[AudioStreamPlayer]:
@@ -1567,6 +1854,57 @@ func _show_for_screenshot() -> void:
 			_tip("select")
 		"help":
 			_open_help()
+		"person":
+			_show_person(_screenshot_neighbor())
+		"member":
+			_show_person(selected_id)
+		"story":
+			_screenshot_stories()
+
+
+## The neighbor the selected person knows best, for screenshots of the person
+## page (the first neighbor if they have met nobody).
+func _screenshot_neighbor() -> String:
+	var best: String = ""
+	var warmth: int = -1000000
+	for person_id: String in simulation.state.sorted_person_ids():
+		if _is_players(person_id):
+			continue
+		if best == "":
+			best = person_id
+		var key: String = Records.relationship_key(selected_id, person_id)
+		if simulation.state.relationships.has(key):
+			var both: int = simulation.state.regard(selected_id, person_id) + simulation.state.regard(person_id, selected_id)
+			if both > warmth:
+				warmth = both
+				best = person_id
+	return best
+
+
+## Story cards for a screenshot, from what really happened: the household's
+## latest first meeting and payday in the log, and a friendship if there is
+## one; otherwise a first meeting with the best-known neighbor.
+func _screenshot_stories() -> void:
+	var log: Array = simulation.state.event_log
+	var shown: int = 0
+	for index: int in range(log.size() - 1, -1, -1):
+		var event: Dictionary = log[index]
+		if event["type"] == "conversation" and event["first_meeting"] and _is_players(event["a"]) != _is_players(event["b"]):
+			_story_pairs.erase(Records.relationship_key(event["a"], event["b"]))
+			_story_for_talk(event)
+			shown += 1
+			break
+	for key: String in simulation.state.relationships:
+		var record: Dictionary = simulation.state.relationships[key]
+		if not record["kin"] and _is_players(record["a"]) != _is_players(record["b"]) and _pair_standing(record) == "friends":
+			var ours: String = record["a"] if _is_players(record["a"]) else record["b"]
+			var other: String = record["b"] if ours == record["a"] else record["a"]
+			_story("friends", [ours, other] as Array[String], "%s and %s are friends" % [Describe.given_name(simulation, ours), Describe.given_name(simulation, other)], other)
+			shown += 1
+			break
+	if shown == 0:
+		var other: String = _screenshot_neighbor()
+		_story("meet", [selected_id, other] as Array[String], "%s meets %s" % [Describe.given_name(simulation, selected_id), Describe.given_name(simulation, other)], other)
 
 
 ## A short welcome at the start of a new game: what this is, and the controls.

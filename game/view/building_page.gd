@@ -11,6 +11,11 @@ extends Control
 ## them, so the sketch matches the map. The floor plan's shapes are read from
 ## the area's interior for that building; relationship words and whether the
 ## business is open now are read from the state. Presentation only.
+##
+## A resident's portrait or name can be clicked: person_chosen asks the owner
+## to show that person's page.
+
+signal person_chosen(person_id: String)
 
 const Describe := preload("res://view/describe.gd")
 const HudArt := preload("res://view/hud_art.gd")
@@ -54,6 +59,9 @@ var _italic: FontVariation
 ## lower-left corner and pixels per foot.
 var _origin: Vector2
 var _k: float = 1.0
+## Where each resident was drawn, for clicks: [Rect2, person ID].
+var _people_rects: Array[Array] = []
+var _hover_person: String = ""
 
 
 ## info is BuildingInfo.describe()'s result; viewer_id is the person whose
@@ -64,7 +72,7 @@ func setup(sim: RefCounted, info: Dictionary, viewer_id: String) -> void:
 	var players: Array = sim.state.households[sim.state.player_household_id()]["member_ids"]
 	_viewer_id = viewer_id if players.has(viewer_id) else str(players[0])
 	custom_minimum_size = PAGE_SIZE
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mouse_filter = Control.MOUSE_FILTER_STOP
 
 
 func _ready() -> void:
@@ -75,6 +83,30 @@ func _ready() -> void:
 	_italic = FontVariation.new()
 	_italic.base_font = base
 	_italic.variation_transform = Transform2D(Vector2(1, 0), Vector2(0.22, 1), Vector2.ZERO)
+
+
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion:
+		var over: String = _person_at((event as InputEventMouseMotion).position)
+		if over != _hover_person:
+			_hover_person = over
+			mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if over != "" else Control.CURSOR_ARROW
+			tooltip_text = "" if over == "" else "Read about %s" % Describe.given_name(_sim, over)
+			queue_redraw()
+	elif event is InputEventMouseButton:
+		var click: InputEventMouseButton = event
+		if click.button_index == MOUSE_BUTTON_LEFT and not click.pressed:
+			var at: String = _person_at(click.position)
+			if at != "":
+				accept_event()
+				person_chosen.emit(at)
+
+
+func _person_at(point: Vector2) -> String:
+	for entry: Array in _people_rects:
+		if (entry[0] as Rect2).has_point(point):
+			return entry[1]
+	return ""
 
 
 func _street_name() -> String:
@@ -304,6 +336,7 @@ func _draw_households(font: Font, inner: Rect2, households: Array) -> void:
 	var y: float = inner.position.y
 	var viewer_name: String = Describe.given_name(_sim, _viewer_id)
 	var any_neighbors: bool = false
+	_people_rects.clear()
 	for household: Dictionary in households:
 		var players: bool = state.households[household["household_id"]]["player_controlled"]
 		draw_string(_bold, Vector2(x, y + 10.0), "The %s" % household["name"], HORIZONTAL_ALIGNMENT_LEFT, w - 96.0, 12, INK)
@@ -321,6 +354,10 @@ func _draw_households(font: Font, inner: Rect2, households: Array) -> void:
 				break
 			var age: int = SimDate.age_on(person["birth_day"], _sim.clock.day_index)
 			var mood: Dictionary = Describe.mood(person)
+			var hit: Rect2 = Rect2(cell - Vector2(2, 2), Vector2(column_w - 2.0, PORTRAIT + 4.0))
+			_people_rects.append([hit, person_id])
+			if person_id == _hover_person:
+				draw_style_box(_pill(Color("#F3DDA0"), Color(HudArt.MUSTARD, 0.75), 4), hit)
 			HudArt.portrait(self, Rect2(cell, Vector2(PORTRAIT, PORTRAIT)), person_id, players, age < WorldView.CHILD_AGE, mood["face"])
 			var tx: float = cell.x + PORTRAIT + 6.0
 			var tw: float = column_w - PORTRAIT - 10.0
@@ -337,7 +374,7 @@ func _draw_households(font: Font, inner: Rect2, households: Array) -> void:
 				draw_string(_bold, Vector2(tx + after_age, cell.y + 25.0), word, HORIZONTAL_ALIGNMENT_LEFT, tw - after_age, 10, WORD_COLORS[word])
 		@warning_ignore("integer_division")
 		y += MEMBER_ROW * float((members.size() + 1) / 2) + 2.0
-	var foot: String = "How %s stands with each. All are invented." % viewer_name if any_neighbors else "Everyone here is invented."
+	var foot: String = "How %s stands with each. Click one for more." % viewer_name if any_neighbors else "Everyone here is invented. Click one for more."
 	draw_string(_italic, Vector2(x, inner.end.y - 2.0), foot, HORIZONTAL_ALIGNMENT_LEFT, w, 10, INK_SOFT)
 
 

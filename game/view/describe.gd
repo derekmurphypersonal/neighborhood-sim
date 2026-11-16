@@ -379,6 +379,37 @@ static func twelve_hour(minute_of_day: int) -> String:
 	return "%d:%02d %s" % [shown, minute_of_day % 60, "am" if hour < 12 else "pm"]
 
 
+const MONTH_NAMES: Array[String] = [
+	"January", "February", "March", "April", "May", "June",
+	"July", "August", "September", "October", "November", "December",
+]
+
+
+## "Tuesday 4 April 1950"
+static func long_date(day_index: int) -> String:
+	var date: Dictionary = SimDate.from_day_index(day_index)
+	return "%s %d %s %d" % [SimDate.weekday_name(day_index), date["day"], MONTH_NAMES[int(date["month"]) - 1], date["year"]]
+
+
+## "Tuesday 4 April 1950, 6:00 pm": a moment in the game, for the saved game.
+static func moment(day_index: int, minute_of_day: int) -> String:
+	return "%s, %s" % [long_date(day_index), twelve_hour(minute_of_day)]
+
+
+## A person's page as plain text, for when the drawn page is not shown. All
+## of it is invented scenario content (residents are fictional).
+static func person_info(sim: RefCounted, person_id: String) -> String:
+	var person: Dictionary = sim.state.people[person_id]
+	var household: Dictionary = sim.state.households[person["household_id"]]
+	var age: int = SimDate.age_on(person["birth_day"], sim.clock.day_index)
+	var traits: String = ", ".join(PackedStringArray(person["traits"])) if not (person["traits"] as Array).is_empty() else "no marked traits"
+	return "\n".join([
+		"[b]%s %s[/b], age %d. An invented person." % [person["given_name"], person["family_name"], age],
+		"The %s. %s%s." % [household["name"], traits.left(1).to_upper(), traits.substr(1)],
+		"%s; %s." % [mood(person)["word"], activity(sim, person).to_lower()],
+	])
+
+
 ## What is known about a building, as text. The parts come from
 ## sim/reports/building_info.gd and are kept apart here too: documented
 ## exterior first, then the fictional interior, then the fictional scenario.

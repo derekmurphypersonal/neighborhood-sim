@@ -49,7 +49,12 @@ var _time: float = 0.0
 var _stars: Array[Vector4] = []      # x, y, size, phase
 var _fireflies: Array[Vector4] = []  # x, y, phase, speed
 var _continue_button: Button
-var _continue_note: Label
+## Inside the Continue button: its word, the saved day and time, and a small
+## picture of the street as it was saved (when there is one).
+var _continue_title: Label
+var _continue_when: Label
+var _continue_frame: PanelContainer
+var _continue_picture: TextureRect
 var _message: Label
 var _column: VBoxContainer
 var _buttons: Array[Button] = []
@@ -75,11 +80,34 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
-## Enables Continue when there is a saved game; detail says when it is from.
-func set_can_continue(can: bool, detail: String) -> void:
+## Enables Continue when there is a saved game; detail says when it is from
+## ("Tuesday 4 April 1950, 6:00 pm") and picture, if any, shows the street as
+## it was saved. Without a picture the button shows just the text.
+func set_can_continue(can: bool, detail: String, picture: Texture2D = null) -> void:
 	_continue_button.disabled = not can
-	_continue_note.text = detail
-	_continue_note.visible = detail != ""
+	_continue_when.text = detail
+	_continue_when.visible = detail != ""
+	_continue_picture.texture = picture
+	_continue_frame.visible = picture != null
+	var ink: Color = INK if can else Color(PAPER, 0.5)
+	_continue_title.add_theme_color_override("font_color", ink)
+	_continue_when.add_theme_color_override("font_color", Color(ink, 0.8) if can else ink)
+	if picture != null:
+		_continue_button.custom_minimum_size = Vector2(410, 86)
+	elif detail != "":
+		_continue_button.custom_minimum_size = Vector2(330, 62)
+	else:
+		_continue_button.custom_minimum_size = Vector2(270, 50)
+	_continue_button.reset_size()
+
+
+## The picture shown in Continue, for the self-check (null if none).
+func continue_picture() -> Texture2D:
+	return _continue_picture.texture if _continue_frame.visible else null
+
+
+func continue_detail() -> String:
+	return _continue_when.text
 
 
 ## A line under the buttons, for example when a saved game cannot be read.
@@ -193,14 +221,10 @@ func _build_ui() -> void:
 	new_game.tooltip_text = "Start a fresh week with the household"
 	_column.add_child(new_game)
 	_column.add_child(_gap(12))
-	_continue_button = _menu_button("Continue", func() -> void: continue_requested.emit())
+	_continue_button = _menu_button("", func() -> void: continue_requested.emit())
 	_continue_button.tooltip_text = "Carry on from the saved game"
 	_column.add_child(_continue_button)
-	_continue_note = Label.new()
-	_continue_note.add_theme_font_size_override("font_size", 12)
-	_continue_note.add_theme_color_override("font_color", Color(PAPER, 0.75))
-	_continue_note.visible = false
-	_column.add_child(_spaced(_continue_note, 3, 0))
+	_build_continue_inside()
 	_column.add_child(_gap(12))
 	var settings: Button = _menu_button("Settings", func() -> void: settings_requested.emit())
 	settings.tooltip_text = "Music and sound volume, full screen, and tips"
@@ -241,6 +265,49 @@ func _build_ui() -> void:
 	build.position = Vector2(VIEW_SIZE.x - 364, VIEW_SIZE.y - 46)
 	build.size = Vector2(340, 20)
 	add_child(build)
+
+
+## The words and the picture inside Continue, laid over the button.
+func _build_continue_inside() -> void:
+	var inside: HBoxContainer = HBoxContainer.new()
+	inside.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	inside.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	inside.offset_left = 22
+	inside.offset_right = -9
+	inside.offset_top = 7
+	inside.offset_bottom = -9
+	inside.add_theme_constant_override("separation", 12)
+	_continue_button.add_child(inside)
+	var words: VBoxContainer = VBoxContainer.new()
+	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	words.alignment = BoxContainer.ALIGNMENT_CENTER
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.add_theme_constant_override("separation", 0)
+	inside.add_child(words)
+	_continue_title = Label.new()
+	_continue_title.text = "Continue"
+	_continue_title.add_theme_font_size_override("font_size", 20)
+	words.add_child(_continue_title)
+	_continue_when = Label.new()
+	_continue_when.add_theme_font_size_override("font_size", 12)
+	_continue_when.visible = false
+	words.add_child(_continue_when)
+	_continue_frame = PanelContainer.new()
+	_continue_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_continue_frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var edge: StyleBoxFlat = StyleBoxFlat.new()
+	edge.bg_color = INK
+	edge.set_content_margin_all(2)
+	edge.set_corner_radius_all(4)
+	_continue_frame.add_theme_stylebox_override("panel", edge)
+	_continue_frame.visible = false
+	inside.add_child(_continue_frame)
+	_continue_picture = TextureRect.new()
+	_continue_picture.custom_minimum_size = Vector2(102, 69)
+	_continue_picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_continue_picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_continue_picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_continue_frame.add_child(_continue_picture)
 
 
 func _menu_button(text: String, on_press: Callable) -> Button:

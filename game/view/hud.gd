@@ -18,6 +18,9 @@ signal help_requested
 ## "building". main.gd moves the camera and highlights it.
 signal focus_requested(kind: String, id: String)
 signal sheet_closed
+## "About" on the person card, a name on a building or person page, or a
+## story card: show that person's page.
+signal person_info_requested(person_id: String)
 
 const Simulation := preload("res://sim/simulation.gd")
 const SimDate := preload("res://sim/clock/sim_date.gd")
@@ -28,6 +31,8 @@ const WeekPaper := preload("res://view/week_paper.gd")
 const WeekSummary := preload("res://sim/reports/week_summary.gd")
 const WorldView := preload("res://view/world_view.gd")
 const BuildingPage := preload("res://view/building_page.gd")
+const PersonPage := preload("res://view/person_page.gd")
+const StoryCards := preload("res://view/story_cards.gd")
 const Tips := preload("res://view/tips.gd")
 const TextSize := preload("res://view/text_size.gd")
 
@@ -214,6 +219,8 @@ var _goal_fill_done: StyleBoxFlat
 var _sheet_content: VBoxContainer
 ## The first-time tips; main.gd offers them and keeps the list of those seen.
 var tips: Tips
+## Small cards at the top right of the map for moments in the household's week.
+var story_cards: StoryCards
 ## person id -> the small portrait on that member's tab, shown when selected
 var _member_faces: Dictionary = {}
 var _member_tips: Dictionary = {}
@@ -255,6 +262,11 @@ func setup(sim: Simulation) -> void:
 	_build_goals()
 	tips = Tips.new()
 	add_child(tips)
+	# Under the sheets, so an open sheet's dimming covers them too.
+	story_cards = StoryCards.new()
+	story_cards.setup(simulation)
+	story_cards.card_clicked.connect(func(person_id: String) -> void: person_info_requested.emit(person_id))
+	add_child(story_cards)
 	_build_sheet()
 
 
@@ -347,6 +359,14 @@ static func _make_theme() -> Theme:
 	# Household members, shown as tabs; the selected one is lit.
 	t.set_type_variation("MemberTab", "Button")
 	_set_button_styles(t, "MemberTab", PAPER_DARK, PAPER, MUSTARD, 8, 12, 4)
+
+	# The in-game menu's large buttons; Resume is lit.
+	t.set_type_variation("BigButton", "Button")
+	_set_button_styles(t, "BigButton", PAPER_DARK, PAPER, MUSTARD, 9, 18, 9)
+	t.set_font_size("font_size", "BigButton", 17)
+	t.set_type_variation("BigButtonPrimary", "Button")
+	_set_button_styles(t, "BigButtonPrimary", MUSTARD, MUSTARD.lightened(0.15), MUSTARD.darkened(0.12), 9, 18, 9)
+	t.set_font_size("font_size", "BigButtonPrimary", 17)
 
 	# Small teal buttons inside list rows.
 	t.set_type_variation("RowButton", "Button")
@@ -711,6 +731,18 @@ func _build_side_panel() -> void:
 	_activity_label.add_theme_font_size_override("font_size", 12)
 	_activity_label.add_theme_color_override("font_color", TEAL)
 	about.add_child(_activity_label)
+	# A small button for the whole page about the person shown.
+	var about_button: Button = Button.new()
+	about_button.theme_type_variation = "RowButton"
+	about_button.text = "About"
+	about_button.focus_mode = Control.FOCUS_NONE
+	about_button.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	about_button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	about_button.tooltip_text = "Read about this person: family, needs, neighbors and their week"
+	about_button.pressed.connect(func() -> void:
+		if _shown_person != "":
+			person_info_requested.emit(_shown_person))
+	card_row.add_child(about_button)
 
 	for need_name: String in Records.NEED_NAMES:
 		var row: HBoxContainer = HBoxContainer.new()
@@ -1508,9 +1540,13 @@ func show_sheet(title: String, text: String, actions: Array = [], close_label: S
 		if action.size() > 2:
 			action_button.tooltip_text = action[2]
 		_sheet_buttons.add_child(action_button)
-	var close: Button = _button(close_label, close_sheet)
-	close.tooltip_text = "Esc"
-	_sheet_buttons.add_child(close)
+	# A page with its own buttons (the menu) passes "" and has no close button
+	# here; Esc still closes it.
+	if close_label != "":
+		var close: Button = _button(close_label, close_sheet)
+		close.tooltip_text = "Esc"
+		_sheet_buttons.add_child(close)
+	_sheet_buttons.visible = _sheet_buttons.get_child_count() > 0
 	_fit_sheet()
 	if not _sheet_open:
 		_animate_sheet(true)
@@ -1526,6 +1562,14 @@ func close_sheet() -> void:
 
 func sheet_is_open() -> bool:
 	return _sheet_open
+
+
+## The drawn page shown in the open sheet (a building, a person, the menu),
+## or null.
+func sheet_page() -> Control:
+	if not _sheet_open or _sheet_content.get_child_count() == 0:
+		return null
+	return _sheet_content.get_child(_sheet_content.get_child_count() - 1) as Control
 
 
 ## Sizes the sheet to its text, up to a limit past which the text scrolls,
@@ -1651,6 +1695,8 @@ func refresh(selected_id: String, speed_index: int, music_on: bool, sound_on: bo
 	_sound_button.text = "Sounds on" if sound_on else "Sounds off"
 	_refresh_tabs(selected_id)
 	tips.set_blocked(_sheet_open)
+	story_cards.set_blocked(_sheet_open)
+	story_cards.set_top(_story_top())
 
 	_refresh_person(selected_id)
 	_refresh_money()
@@ -1660,6 +1706,17 @@ func refresh(selected_id: String, speed_index: int, music_on: bool, sound_on: bo
 	_fit_neighbor_list()
 	_refresh_feed()
 	_refresh_goal_shine()
+
+
+## The story cards start just inside the map, or below the tip bubble while
+## one shows there (both live in the map's top-right corner).
+func _story_top() -> float:
+	var top: float = StoryCards.TOP_Y
+	for child: Node in tips.get_children():
+		var card: Control = child as Control
+		if card != null and card.visible and card.modulate.a > 0.05:
+			top = maxf(top, card.position.y + card.size.y + 8.0)
+	return top
 
 
 ## Seconds of real time since the last refresh, for the small animations.
@@ -2007,6 +2064,16 @@ func is_large_text() -> bool:
 func building_page(info: Dictionary, viewer_id: String) -> Control:
 	var page: Control = BuildingPage.new()
 	page.setup(simulation, info, viewer_id)
+	page.person_chosen.connect(func(person_id: String) -> void: person_info_requested.emit(person_id))
+	return page
+
+
+## About one person as a drawn page, for show_sheet's content. A neighbor's
+## name on it asks for that person's page.
+func person_page(person_id: String) -> Control:
+	var page: PersonPage = PersonPage.new()
+	page.setup(simulation, person_id)
+	page.person_chosen.connect(func(other_id: String) -> void: person_info_requested.emit(other_id))
 	return page
 
 
