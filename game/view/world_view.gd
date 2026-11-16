@@ -40,6 +40,8 @@ const ZOOM_MIN: float = 0.8
 const ZOOM_MAX: float = 3.2
 const ZOOM_STEP: float = 1.15
 const DRAG_THRESHOLD: float = 5.0
+## Screen pixels the view moves per unit of a two-finger trackpad scroll.
+const PAN_GESTURE_SPEED: float = 14.0
 
 ## How long things stay on screen, in real milliseconds.
 const BUBBLE_FRESH_MS: int = 3500
@@ -4463,6 +4465,22 @@ func _unhandled_input(event: InputEvent) -> void:
 				_cancel_focus()
 				_apply_view()
 		Input.set_default_cursor_shape(Input.CURSOR_DRAG if _dragging else (Input.CURSOR_POINTING_HAND if not _hovered().is_empty() else Input.CURSOR_ARROW))
+		return
+	# A Mac trackpad sends gestures, not wheel clicks: pinch zooms about the
+	# fingers, and a two-finger scroll moves the view.
+	if event is InputEventMagnifyGesture:
+		var pinch: InputEventMagnifyGesture = event
+		if pinch.factor > 0.0:
+			_zoom_by(pinch.factor, pinch.position)
+		get_viewport().set_input_as_handled()
+		return
+	if event is InputEventPanGesture:
+		var swipe: InputEventPanGesture = event
+		_pan -= swipe.delta * PAN_GESTURE_SPEED
+		_following = false
+		_cancel_focus()
+		_apply_view()
+		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventKey:
 		var key: InputEventKey = event

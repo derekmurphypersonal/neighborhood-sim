@@ -1584,9 +1584,9 @@ func _show_welcome() -> void:
 		"[b]Keys[/b]",
 		"  [b]Space[/b] pause      [b]1 2 3[/b] speed      [b]Esc[/b] menu and settings",
 		"  [b]M[/b] music on or off      [b]N[/b] sounds on or off      [b]F11[/b] full screen",
-		"  [b]Scroll[/b] zoom      [b]Drag[/b] or [b]arrows[/b] look around      [b]R[/b] reset the view",
+		"  [b]Pinch[/b], [b]scroll[/b] or [b]+ -[/b] zoom      [b]Drag[/b], [b]two fingers[/b] or [b]arrows[/b] look around",
 		"  [b]F[/b] follow the selected person      [b]Tab[/b] next family member      [b]L[/b] street labels",
-		"  [b]H[/b] how to play      [b]F12[/b] save a picture",
+		"  [b]R[/b] reset the view      [b]H[/b] how to play      [b]F12[/b] save a picture",
 		"",
 		"Click a line in [i]What has happened[/i] to see where it happened.",
 	]
