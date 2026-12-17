@@ -193,8 +193,30 @@ static func _assign_interiors(root: String, scenario_doc: Dictionary, area: Area
 			world["errors"].append("Building %s is assigned unknown floor plan %s." % [building_id, plan_id])
 		elif not (plans[plan_id]["for_building_types"] as Array).has(area.buildings[building_id]["building_type"]):
 			world["errors"].append("Floor plan %s is not made for a %s building (%s)." % [plan_id, area.buildings[building_id]["building_type"], building_id])
+		elif not _plan_fits(plans[plan_id], area.buildings[building_id]["footprint"]):
+			world["errors"].append("Floor plan %s does not fit inside the footprint of %s." % [plan_id, building_id])
 		else:
 			area.set_interior(building_id, plans[plan_id])
+
+
+## True if every room of a plan lies inside the footprint's bounding
+## rectangle, measured from its low-x, low-y corner (footprints are
+## rectangles, P-035). Compared in whole inches.
+static func _plan_fits(plan: Dictionary, footprint: Array) -> bool:
+	var low: Vector2i = Vector2i(int(footprint[0][0]), int(footprint[0][1]))
+	var high: Vector2i = low
+	for point: Array in footprint:
+		low = Vector2i(mini(low.x, int(point[0])), mini(low.y, int(point[1])))
+		high = Vector2i(maxi(high.x, int(point[0])), maxi(high.y, int(point[1])))
+	for room: Dictionary in plan["rooms"]:
+		var rect: Array = room["rect_ft"]
+		var x0: int = roundi(float(rect[0]) * Area.INCHES_PER_FOOT)
+		var y0: int = roundi(float(rect[1]) * Area.INCHES_PER_FOOT)
+		var x1: int = x0 + roundi(float(rect[2]) * Area.INCHES_PER_FOOT)
+		var y1: int = y0 + roundi(float(rect[3]) * Area.INCHES_PER_FOOT)
+		if x0 < 0 or y0 < 0 or x1 > high.x - low.x or y1 > high.y - low.y:
+			return false
+	return true
 
 
 ## whole: convert every number to a whole number. Everything except area

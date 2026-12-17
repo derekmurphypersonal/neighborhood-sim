@@ -21,7 +21,8 @@ What part 1 did (commits "Research: scale, orientation…", "Data: Maynard St. a
 Part 2 is being built in six steps, one commit each (task list in §1a and the session brief): (1) Q-021 and the store as fiction, (2) floor plans, (3) the scenario, (4) Maynard as the default game and its wording, (5) the map view, (6) runs, hashes and documents.
 
 - **Step 1 done:** the loader keeps only records valid on the scenario's start date (P-038, answers Q-021) and lets a scenario add fictional institutions to its area (P-039); `Area` keeps the exterior facts (half story, construction, roof, porches, field provenance) for the building page; the validator checks `valid` dates; new `game/tests/test_scenario_overlay.gd`. Fixture behaviour unchanged.
-- Next: step 2.
+- **Step 2 done:** four fictional floor plans (`data/fiction/interiors/floor_plans.json`) for `dwelling` and `store`, with `front_side`; the loader refuses a plan that does not fit its footprint (P-040).
+- Next: step 3, the scenario.
 
 ## 1a. What part 2 needs
 

@@ -6,6 +6,7 @@ extends "res://tests/test_case.gd"
 
 const Area := preload("res://sim/world/area.gd")
 const WorldLoader := preload("res://sim/io/world_loader.gd")
+const DataFiles := preload("res://sim/io/data_files.gd")
 
 const AREA_PATH: String = "historical/areas/maynard_street"
 const SPRING_1950: String = "1950-04-03"
@@ -87,3 +88,31 @@ func test_bad_scenario_institutions_are_reported() -> void:
 	WorldLoader._add_scenario_institutions(_scenario_doc([_store_record("bd_oliver_178_store", {"weekday": [480, 1080]})]), area, world)
 	check_eq(world["errors"].size(), 3, "a missing kind of day")
 	check(area.institutions.is_empty(), "nothing bad was added")
+
+
+func _plans() -> Dictionary:
+	var plans: Dictionary = {}
+	var doc: Dictionary = DataFiles.read_json(DataFiles.data_root().path_join("fiction/interiors/floor_plans.json"))
+	for record: Dictionary in doc["records"]:
+		plans[record["id"]] = record
+	return plans
+
+
+func test_floor_plans_fit_the_measured_footprints() -> void:
+	var plans: Dictionary = _plans()
+	var area: Area = WorldLoader.load_area(AREA_PATH, SPRING_1950)["area"]
+	for plan_id: String in ["fp_house_20x22_front_ymax", "fp_house_20x22_front_ymin", "fp_house_24x28_front_ymax", "fp_store_32x21_front_xmax"]:
+		check(plans.has(plan_id), "%s exists" % plan_id)
+		check_eq(plans[plan_id]["provenance"]["status"], "fictional", "%s is fictional" % plan_id)
+	var dwellings: int = 0
+	for building_id: String in area.sorted_building_ids():
+		if area.buildings[building_id]["building_type"] != "dwelling":
+			continue
+		dwellings += 1
+		var footprint: Array = area.buildings[building_id]["footprint"]
+		check(WorldLoader._plan_fits(plans["fp_house_20x22_front_ymax"], footprint), "the small plan fits %s" % building_id)
+		check(WorldLoader._plan_fits(plans["fp_house_20x22_front_ymin"], footprint), "and turned about, too (%s)" % building_id)
+	check_eq(dwellings, 15, "fifteen dwellings in spring 1950")
+	check(WorldLoader._plan_fits(plans["fp_house_24x28_front_ymax"], area.buildings["bd_maynard_n05_dwelling"]["footprint"]), "the larger plan fits 60 Maynard St.")
+	check(WorldLoader._plan_fits(plans["fp_store_32x21_front_xmax"], area.buildings["bd_oliver_178_store"]["footprint"]), "the store plan fits the store")
+	check(not WorldLoader._plan_fits(plans["fp_small_house_30x40"], area.buildings["bd_maynard_n05_dwelling"]["footprint"]), "the fixture's 30 by 40 ft plan does not")
