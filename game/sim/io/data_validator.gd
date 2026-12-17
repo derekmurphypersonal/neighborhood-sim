@@ -6,7 +6,10 @@ extends RefCounted
 ##
 ## historical  - each record has provenance with status verified, probable or
 ##               hypothesis; at least one registered source; not tertiary
-##               sources alone; reasoning if hypothesis.
+##               sources alone; reasoning if hypothesis; at least one finding
+##               logged in docs/research/FINDINGS.md, and every finding cited
+##               is logged there. Field-level provenance (field_provenance,
+##               one block per field) follows the same rules.
 ## fiction     - each record has provenance.status "fictional".
 ## tuning      - each record has a label, "sourced" (with source_id) or
 ##               "gameplay_tuned".
@@ -22,6 +25,18 @@ const LAYERS: Array[String] = ["historical", "fiction", "tuning", "dev_fixture"]
 const HISTORICAL_STATUSES: Array[String] = ["verified", "probable", "hypothesis"]
 ## Real place names that must never appear in the fictional fixture.
 const FIXTURE_FORBIDDEN_WORDS: Array[String] = ["linden", "malden"]
+
+
+## Reads finding IDs from docs/research/FINDINGS.md (rows of its tables).
+static func read_finding_ids(findings_md_text: String) -> Dictionary:
+	var ids: Dictionary = {}
+	var row: RegEx = RegEx.new()
+	row.compile("^\\|\\s*(F-[0-9]+)\\s*\\|")
+	for line: String in findings_md_text.split("\n"):
+		var found: RegExMatch = row.search(line)
+		if found != null:
+			ids[found.get_string(1)] = true
+	return ids
 
 
 ## Reads source IDs from docs/research/SOURCES.md.
@@ -49,9 +64,14 @@ static func validate_repository() -> Array[String]:
 	var register: Dictionary = read_source_register(
 		DataFiles.read_text(DataFiles.repo_root().path_join("docs/research/SOURCES.md"))
 	)
+	register["findings"] = read_finding_ids(
+		DataFiles.read_text(DataFiles.repo_root().path_join("docs/research/FINDINGS.md"))
+	)
 	var errors: Array[String] = []
 	if register["all"].is_empty():
 		errors.append("No source IDs could be read from docs/research/SOURCES.md.")
+	if register["findings"].is_empty():
+		errors.append("No finding IDs could be read from docs/research/FINDINGS.md.")
 	for layer: String in LAYERS:
 		var layer_dir: String = DataFiles.data_root().path_join(layer)
 		for path: String in DataFiles.list_files(layer_dir, "json"):
@@ -124,8 +144,21 @@ static func _require_status(record: Dictionary, where: String, status: String) -
 static func _validate_historical(
 	record: Dictionary, where: String, register: Dictionary
 ) -> Array[String]:
+	var errors: Array[String] = _validate_provenance(record.get("provenance"), where, register)
+	var fields: Variant = record.get("field_provenance", {})
+	if typeof(fields) != TYPE_DICTIONARY:
+		errors.append(where + " has field_provenance that is not an object.")
+		return errors
+	for field: String in fields:
+		if not record.has(field):
+			errors.append("%s has field_provenance for \"%s\", which it does not have." % [where, field])
+		errors.append_array(_validate_provenance(fields[field], "%s field %s" % [where, field], register))
+	return errors
+
+
+## One provenance block, for a record or for one of its fields (D-019).
+static func _validate_provenance(provenance: Variant, where: String, register: Dictionary) -> Array[String]:
 	var errors: Array[String] = []
-	var provenance: Variant = record.get("provenance")
 	if typeof(provenance) != TYPE_DICTIONARY:
 		return [where + " has no provenance."]
 	var status: String = str(provenance.get("status", ""))
@@ -138,16 +171,26 @@ static func _validate_historical(
 		errors.append(where + " cites no sources.")
 		return errors
 	var has_non_tertiary: bool = false
+	var has_finding: bool = false
 	for source: Variant in sources:
 		var source_id: String = ""
+		var finding_id: String = ""
 		if typeof(source) == TYPE_DICTIONARY:
 			source_id = str(source.get("source_id", ""))
+			finding_id = str(source.get("finding_id", ""))
 		if not register["all"].has(source_id):
 			errors.append("%s cites \"%s\", which is not in the source register." % [where, source_id])
 		elif not register["tertiary"].has(source_id):
 			has_non_tertiary = true
+		if finding_id != "":
+			if register.get("findings", {}).has(finding_id):
+				has_finding = true
+			else:
+				errors.append("%s cites finding \"%s\", which is not logged in FINDINGS.md." % [where, finding_id])
 	if not has_non_tertiary:
 		errors.append(where + " relies only on tertiary or unregistered sources.")
+	if not has_finding:
+		errors.append(where + " cites no logged finding (log a finding before entering data from it).")
 	return errors
 
 

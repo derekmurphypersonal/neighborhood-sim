@@ -25,6 +25,14 @@ const INTERIORS_DIR: String = "fiction/interiors"
 const TUNING_DIR: String = "tuning"
 
 
+## Loads an area on its own, the same way load_world does (D-039): for
+## checking area data without a scenario. Returns {area, fingerprints, errors}.
+static func load_area(area_path: String) -> Dictionary:
+	var result: Dictionary = {"area": null, "fingerprints": {}, "errors": []}
+	result["area"] = _load_area(DataFiles.data_root(), area_path, result)
+	return result
+
+
 static func load_world(scenario_id: String) -> Dictionary:
 	var world: Dictionary = {
 		"scenario": {}, "area": null, "schedules": {}, "tuning": {},
@@ -47,26 +55,7 @@ static func load_world(scenario_id: String) -> Dictionary:
 		world["errors"].append("Scenario %s has no scenario record." % scenario_id)
 		return world
 
-	var area_path: String = world["scenario"]["area"]
-	var area: Area = Area.new()
-	area.id = area_path
-	var area_files: Array[String] = DataFiles.list_files(root.path_join(area_path), "json")
-	if area_files.is_empty():
-		world["errors"].append("Area %s has no data files." % area_path)
-	for path: String in area_files:
-		var doc: Variant = _read(root, path.trim_prefix(root + "/"), world)
-		if doc == null:
-			continue
-		# An area file that declares itself fictional is a stand-in, not real geography.
-		if doc.get("fictional", false) == true:
-			area.placeholder = true
-		if doc.has("notice"):
-			area.notice = doc["notice"]
-		if doc.has("area_name"):
-			area.display_name = doc["area_name"]
-		for record: Dictionary in doc["records"]:
-			area.add_record(record)
-	area.finish()
+	var area: Area = _load_area(root, world["scenario"]["area"], world)
 	world["area"] = area
 
 	_assign_interiors(root, scenario_doc, area, world)
@@ -83,6 +72,45 @@ static func load_world(scenario_id: String) -> Dictionary:
 
 	_check_references(world)
 	return world
+
+
+## Reads every file of an area directory into an Area. Problems go into
+## sink["errors"] and each file read into sink["fingerprints"].
+static func _load_area(root: String, area_path: String, sink: Dictionary) -> Area:
+	var area: Area = Area.new()
+	area.id = area_path
+	var area_files: Array[String] = DataFiles.list_files(root.path_join(area_path), "json")
+	if area_files.is_empty():
+		sink["errors"].append("Area %s has no data files." % area_path)
+	for path: String in area_files:
+		# Area geometry is authored in feet and may be fractional; it becomes
+		# whole inches in Area, so it is not rounded here.
+		var doc: Variant = _read(root, path.trim_prefix(root + "/"), sink, false)
+		if doc == null:
+			continue
+		# An area file that declares itself fictional is a stand-in, not real geography.
+		if doc.get("fictional", false) == true:
+			area.placeholder = true
+		if doc.has("notice"):
+			area.notice = doc["notice"]
+		if doc.has("area_name"):
+			area.display_name = doc["area_name"]
+		for record: Dictionary in doc["records"]:
+			area.add_record(record)
+	area.finish()
+	_check_area(area, sink["errors"])
+	return area
+
+
+static func _check_area(area: Area, errors: Array) -> void:
+	if area.streets.is_empty():
+		errors.append("The area has no street.")
+	if area.exits.is_empty():
+		errors.append("The area has no exit.")
+	for building_id: String in area.sorted_building_ids():
+		var lot_id: String = area.buildings[building_id]["lot_id"]
+		if lot_id != "" and not area.lots.has(lot_id):
+			errors.append("Building %s stands on unknown lot %s." % [building_id, lot_id])
 
 
 ## Gives buildings the fictional interiors the scenario assigns them.
@@ -109,16 +137,17 @@ static func _assign_interiors(root: String, scenario_doc: Dictionary, area: Area
 			area.set_interior(building_id, plans[plan_id])
 
 
-static func _read(root: String, relative_path: String, world: Dictionary) -> Variant:
+## whole: convert every number to a whole number. Everything except area
+## geometry (authored in feet, possibly fractional) is whole numbers, and a
+## JSON reader returns them as decimals.
+static func _read(root: String, relative_path: String, world: Dictionary, whole: bool = true) -> Variant:
 	var full_path: String = root.path_join(relative_path)
 	var doc: Variant = DataFiles.read_json(full_path)
 	if typeof(doc) != TYPE_DICTIONARY or typeof(doc.get("records")) != TYPE_ARRAY:
 		world["errors"].append("Could not read data file %s." % relative_path)
 		return null
 	world["fingerprints"][relative_path] = FileAccess.get_sha256(full_path)
-	# Everything except area geometry (authored in feet, possibly fractional)
-	# is whole numbers; a JSON reader returns them as decimals.
-	if not doc.has("area_name"):
+	if whole:
 		doc = SaveGame.whole_numbers(doc)
 	return doc
 
@@ -147,7 +176,3 @@ static func _check_references(world: Dictionary) -> void:
 			world["errors"].append("Person %s needs daily_wage_cents as a whole number, zero or more." % person["id"])
 		if not world["schedules"].has(person["schedule_id"]):
 			world["errors"].append("Person %s has unknown schedule %s." % [person["id"], person["schedule_id"]])
-	if area.streets.is_empty():
-		world["errors"].append("The area has no street.")
-	if area.exits.is_empty():
-		world["errors"].append("The area has no exit.")

@@ -6,13 +6,16 @@ const DataValidator := preload("res://sim/io/data_validator.gd")
 const REGISTER: Dictionary = {
 	"all": {"S-PRIMARY": true, "S-WIKI": true},
 	"tertiary": {"S-WIKI": true},
+	"findings": {"F-001": true},
 }
+const PRIMARY: Dictionary = {"source_id": "S-PRIMARY", "finding_id": "F-001"}
 
 
-func _historical(provenance: Variant) -> Array[String]:
+func _historical(provenance: Variant, extra: Dictionary = {}) -> Array[String]:
 	var record: Dictionary = {"id": "bd_test"}
 	if provenance != null:
 		record["provenance"] = provenance
+	record.merge(extra)
 	return DataValidator.validate_document(
 		{"layer": "historical", "records": [record]}, "historical", "test", REGISTER
 	)
@@ -31,7 +34,7 @@ func test_source_register_is_readable() -> void:
 
 
 func test_valid_historical_record_passes() -> void:
-	var errors: Array[String] = _historical({"status": "verified", "sources": [{"source_id": "S-PRIMARY"}]})
+	var errors: Array[String] = _historical({"status": "verified", "sources": [PRIMARY]})
 	check_eq(errors.size(), 0, "a sourced, verified record is accepted")
 
 
@@ -41,23 +44,50 @@ func test_historical_record_needs_provenance() -> void:
 
 
 func test_historical_record_rejects_unregistered_source() -> void:
-	check(_historical({"status": "verified", "sources": [{"source_id": "S-MADE-UP"}]}).size() > 0, "unknown source is rejected")
+	check(_historical({"status": "verified", "sources": [{"source_id": "S-MADE-UP", "finding_id": "F-001"}]}).size() > 0, "unknown source is rejected")
 
 
 func test_historical_record_rejects_tertiary_only() -> void:
-	check(_historical({"status": "probable", "sources": [{"source_id": "S-WIKI"}]}).size() > 0, "tertiary-only is rejected")
-	var both: Array = [{"source_id": "S-WIKI"}, {"source_id": "S-PRIMARY"}]
+	check(_historical({"status": "probable", "sources": [{"source_id": "S-WIKI", "finding_id": "F-001"}]}).size() > 0, "tertiary-only is rejected")
+	var both: Array = [{"source_id": "S-WIKI"}, PRIMARY]
 	check_eq(_historical({"status": "probable", "sources": both}).size(), 0, "tertiary plus primary is accepted")
 
 
 func test_hypothesis_needs_reasoning() -> void:
-	var sources: Array = [{"source_id": "S-PRIMARY"}]
+	var sources: Array = [PRIMARY]
 	check(_historical({"status": "hypothesis", "sources": sources}).size() > 0, "hypothesis without reasoning is rejected")
 	check_eq(_historical({"status": "hypothesis", "sources": sources, "reasoning": "on both maps"}).size(), 0, "with reasoning is accepted")
 
 
+func test_finding_ids_are_readable() -> void:
+	var text: String = "| F-001 | probable | x |\n| F-070 | verified | y |\n| Q-001 | not a finding |\nF-002 in prose\n"
+	var ids: Dictionary = DataValidator.read_finding_ids(text)
+	check(ids.has("F-001") and ids.has("F-070"), "table rows are read")
+	check(not ids.has("F-002") and ids.size() == 2, "only table rows count")
+
+
+func test_historical_record_needs_a_logged_finding() -> void:
+	check(_historical({"status": "verified", "sources": [{"source_id": "S-PRIMARY"}]}).size() > 0, "no finding is rejected")
+	var unknown: Array = [{"source_id": "S-PRIMARY", "finding_id": "F-999"}]
+	check(_historical({"status": "verified", "sources": unknown}).size() > 0, "a finding not in the log is rejected")
+
+
+func test_field_provenance_follows_the_same_rules() -> void:
+	var good: Dictionary = {"status": "verified", "sources": [PRIMARY]}
+	var field_ok: Dictionary = {"stories": 2, "field_provenance": {"stories": {"status": "probable", "sources": [PRIMARY]}}}
+	check_eq(_historical(good, field_ok).size(), 0, "a sourced field is accepted")
+	var no_reason: Dictionary = {"stories": 2, "field_provenance": {"stories": {"status": "hypothesis", "sources": [PRIMARY]}}}
+	check(_historical(good, no_reason).size() > 0, "a field hypothesis without reasoning is rejected")
+	var placeholder: Dictionary = {"stories": 2, "field_provenance": {"stories": {"status": "placeholder", "sources": [PRIMARY]}}}
+	check(_historical(good, placeholder).size() > 0, "a placeholder field is rejected")
+	var unsourced: Dictionary = {"stories": 2, "field_provenance": {"stories": {"status": "probable", "sources": []}}}
+	check(_historical(good, unsourced).size() > 0, "an unsourced field is rejected")
+	var missing: Dictionary = {"field_provenance": {"stories": {"status": "probable", "sources": [PRIMARY]}}}
+	check(_historical(good, missing).size() > 0, "provenance for a field the record lacks is rejected")
+
+
 func test_fictional_and_placeholder_cannot_be_historical() -> void:
-	var sources: Array = [{"source_id": "S-PRIMARY"}]
+	var sources: Array = [PRIMARY]
 	check(_historical({"status": "fictional", "sources": sources}).size() > 0, "fictional status rejected in historical")
 	check(_historical({"status": "placeholder", "sources": sources}).size() > 0, "placeholder status rejected in historical")
 
