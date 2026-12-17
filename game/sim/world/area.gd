@@ -21,7 +21,7 @@ var placeholder: bool = false
 var notice: String = ""
 var streets: Dictionary = {}    # id -> {id, name, centerline: [[x, y], ...], width}
 var lots: Dictionary = {}       # id -> {id, boundary: [[x, y], ...]}
-var buildings: Dictionary = {}  # id -> {id, lot_id, footprint, stories, building_type, label, door, front}
+var buildings: Dictionary = {}  # id -> {id, lot_id, footprint, stories, building_type, label, door, front, and the exterior facts below}
 var exits: Dictionary = {}      # id -> {id, point: [x, y]}
 ## building_id -> {id, building_id, name, kind, hours: {weekday, saturday, sunday}}.
 ## A building people other than its household may enter during opening hours.
@@ -186,6 +186,17 @@ func add_record(record: Dictionary) -> void:
 				"building_type": record.get("building_type", ""),
 				"label": record.get("label", ""),
 				"provenance": record.get("provenance", {}),
+				# Exterior facts as recorded, for drawing and for the building
+				# page; the simulation does not use them.
+				"half_story": record.get("half_story", false) == true,
+				"stories_as_printed": str(record.get("stories_as_printed", "")),
+				"construction": record.get("construction"),
+				"roof": record.get("roof"),
+				"porches": (record.get("porches", []) as Array).duplicate(),
+				"mapped_use": str(record.get("mapped_use", "")),
+				"mapped_details": (record.get("mapped_details", []) as Array).duplicate(),
+				"valid": (record.get("valid", {}) as Dictionary).duplicate(true),
+				"field_provenance": (record.get("field_provenance", {}) as Dictionary).duplicate(true),
 			}
 		"institution":
 			institutions[record["building_id"]] = {

@@ -16,6 +16,13 @@ What part 1 did (commits "Research: scale, orientation…", "Data: Maynard St. a
 - **Proposals** P-034 (coordinate reference), P-035 (building representation), P-036 (area extent and exits), P-037 (record shapes, findings rule); open question Q-021 (which records a scenario uses on its start date). None confirmed.
 - **Picture for checking**: an overlay of every lot and footprint on the 1951 image was drawn and looked at until the outlines sat on the drawn buildings (No. 63 also on the 1957 image). It is a scratch file in the cloud workspace (`/tmp/maynard_check/overlay_1951.png`), not committed; to redraw it, map the data back to pixels with the inverse of the conversion in `research/sanborn/maynard_measure.py`.
 
+## 1b. Part 2 progress (in progress)
+
+Part 2 is being built in six steps, one commit each (task list in §1a and the session brief): (1) Q-021 and the store as fiction, (2) floor plans, (3) the scenario, (4) Maynard as the default game and its wording, (5) the map view, (6) runs, hashes and documents.
+
+- **Step 1 done:** the loader keeps only records valid on the scenario's start date (P-038, answers Q-021) and lets a scenario add fictional institutions to its area (P-039); `Area` keeps the exterior facts (half story, construction, roof, porches, field provenance) for the building page; the validator checks `valid` dates; new `game/tests/test_scenario_overlay.gd`. Fixture behaviour unchanged.
+- Next: step 2.
+
 ## 1a. What part 2 needs
 
 1. **Q-021 first:** the loader loads every record. A spring 1950 scenario should show the two vacant lots (`pc_maynard_s03`, `pc_maynard_s04`) and the "A1" garage, and not No. 63 or its 1957 lot. Decide the rule (recommendation in Q-021) and where it lives (scenario-time filter in the loader is the simple choice; the core must still name no place).

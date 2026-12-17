@@ -9,7 +9,8 @@ extends RefCounted
 ##               sources alone; reasoning if hypothesis; at least one finding
 ##               logged in docs/research/FINDINGS.md, and every finding cited
 ##               is logged there. Field-level provenance (field_provenance,
-##               one block per field) follows the same rules.
+##               one block per field) follows the same rules. A "valid"
+##               interval has readable dates and precisions (P-038).
 ## fiction     - each record has provenance.status "fictional".
 ## tuning      - each record has a label, "sourced" (with source_id) or
 ##               "gameplay_tuned".
@@ -23,6 +24,8 @@ const DataFiles := preload("res://sim/io/data_files.gd")
 
 const LAYERS: Array[String] = ["historical", "fiction", "tuning", "dev_fixture"]
 const HISTORICAL_STATUSES: Array[String] = ["verified", "probable", "hypothesis"]
+## How well a validity date is known (WORLD_DATA_MODEL §4).
+const DATE_PRECISIONS: Array[String] = ["exact", "month", "year", "between_sources", "before_start", "unknown"]
 ## Real place names that must never appear in the fictional fixture.
 const FIXTURE_FORBIDDEN_WORDS: Array[String] = ["linden", "malden"]
 
@@ -145,6 +148,8 @@ static func _validate_historical(
 	record: Dictionary, where: String, register: Dictionary
 ) -> Array[String]:
 	var errors: Array[String] = _validate_provenance(record.get("provenance"), where, register)
+	if record.has("valid"):
+		errors.append_array(_validate_valid(record["valid"], where))
 	var fields: Variant = record.get("field_provenance", {})
 	if typeof(fields) != TYPE_DICTIONARY:
 		errors.append(where + " has field_provenance that is not an object.")
@@ -153,6 +158,31 @@ static func _validate_historical(
 		if not record.has(field):
 			errors.append("%s has field_provenance for \"%s\", which it does not have." % [where, field])
 		errors.append_array(_validate_provenance(fields[field], "%s field %s" % [where, field], register))
+	return errors
+
+
+## A validity interval (WORLD_DATA_MODEL §4). Scenarios choose records by it
+## (P-038), so its dates must be readable: "from" a YYYY-MM-DD date, "to" one
+## or null, known precisions, and both sources named for a date known only to
+## lie between them.
+static func _validate_valid(valid: Variant, where: String) -> Array[String]:
+	if typeof(valid) != TYPE_DICTIONARY:
+		return [where + " has \"valid\" that is not an object."]
+	var errors: Array[String] = []
+	var date: RegEx = RegEx.new()
+	date.compile("^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
+	if date.search(str(valid.get("from", ""))) == null:
+		errors.append(where + " needs valid.from as a YYYY-MM-DD date.")
+	if valid.get("to") != null and date.search(str(valid["to"])) == null:
+		errors.append(where + " needs valid.to as a YYYY-MM-DD date or null.")
+	for end: String in ["from", "to"]:
+		var precision: String = str(valid.get(end + "_precision", "unknown"))
+		if not DATE_PRECISIONS.has(precision):
+			errors.append("%s has unknown valid.%s_precision \"%s\"." % [where, end, precision])
+		elif precision == "between_sources" and typeof(valid.get(end + "_bounds")) != TYPE_DICTIONARY:
+			errors.append("%s dates its %s between sources without valid.%s_bounds." % [where, end, end])
+	if valid.get("to") != null and str(valid["to"]) < str(valid.get("from", "")):
+		errors.append(where + " ends before it begins.")
 	return errors
 
 

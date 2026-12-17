@@ -27,10 +27,31 @@ const TUNING_DIR: String = "tuning"
 
 ## Loads an area on its own, the same way load_world does (D-039): for
 ## checking area data without a scenario. Returns {area, fingerprints, errors}.
-static func load_area(area_path: String) -> Dictionary:
+## on_date ("YYYY-MM-DD"): keep only the records valid on that day (see
+## valid_on); "" keeps every record, whatever its dates.
+static func load_area(area_path: String, on_date: String = "") -> Dictionary:
 	var result: Dictionary = {"area": null, "fingerprints": {}, "errors": []}
-	result["area"] = _load_area(DataFiles.data_root(), area_path, result)
+	result["area"] = _load_area(DataFiles.data_root(), area_path, result, on_date)
 	return result
+
+
+## Whether a record is part of the world on a day (P-038, Q-021). A record
+## without "valid" always is. Otherwise it is from "from" (inclusive) to
+## "to" (exclusive; null means it has not ended). A start known only to lie
+## between two sources ("between_sources") counts as not yet begun, and an
+## end known that way as not yet ended: the dates of such changes are not
+## known, so a game shows the earlier state until the data dates the change.
+static func valid_on(record: Dictionary, on_date: String) -> bool:
+	if on_date == "" or typeof(record.get("valid")) != TYPE_DICTIONARY:
+		return true
+	var valid: Dictionary = record["valid"]
+	if str(valid.get("from_precision", "")) == "between_sources":
+		return false
+	if valid.get("from") != null and on_date < str(valid["from"]):
+		return false
+	if valid.get("to") != null and str(valid.get("to_precision", "")) != "between_sources" and on_date >= str(valid["to"]):
+		return false
+	return true
 
 
 static func load_world(scenario_id: String) -> Dictionary:
@@ -55,9 +76,10 @@ static func load_world(scenario_id: String) -> Dictionary:
 		world["errors"].append("Scenario %s has no scenario record." % scenario_id)
 		return world
 
-	var area: Area = _load_area(root, world["scenario"]["area"], world)
+	var area: Area = _load_area(root, world["scenario"]["area"], world, str(world["scenario"].get("start_date", "")))
 	world["area"] = area
 
+	_add_scenario_institutions(scenario_doc, area, world)
 	_assign_interiors(root, scenario_doc, area, world)
 
 	var schedule_doc: Variant = _read(root, SCHEDULES_PATH, world)
@@ -76,7 +98,7 @@ static func load_world(scenario_id: String) -> Dictionary:
 
 ## Reads every file of an area directory into an Area. Problems go into
 ## sink["errors"] and each file read into sink["fingerprints"].
-static func _load_area(root: String, area_path: String, sink: Dictionary) -> Area:
+static func _load_area(root: String, area_path: String, sink: Dictionary, on_date: String = "") -> Area:
 	var area: Area = Area.new()
 	area.id = area_path
 	var area_files: Array[String] = DataFiles.list_files(root.path_join(area_path), "json")
@@ -96,7 +118,8 @@ static func _load_area(root: String, area_path: String, sink: Dictionary) -> Are
 		if doc.has("area_name"):
 			area.display_name = doc["area_name"]
 		for record: Dictionary in doc["records"]:
-			area.add_record(record)
+			if valid_on(record, on_date):
+				area.add_record(record)
 	area.finish()
 	_check_area(area, sink["errors"])
 	return area
@@ -111,6 +134,43 @@ static func _check_area(area: Area, errors: Array) -> void:
 		var lot_id: String = area.buildings[building_id]["lot_id"]
 		if lot_id != "" and not area.lots.has(lot_id):
 			errors.append("Building %s stands on unknown lot %s." % [building_id, lot_id])
+
+
+## Institutions the scenario itself adds to its area (P-039): fictional
+## opening hours and kind for a building whose business the area's data
+## does not document. The area's own records are left as they are (D-023);
+## a scenario may not replace an institution the area documents.
+static func _add_scenario_institutions(scenario_doc: Dictionary, area: Area, world: Dictionary) -> void:
+	for record: Dictionary in scenario_doc["records"]:
+		if record.get("type", "") != "institution":
+			continue
+		var building_id: String = str(record.get("building_id", ""))
+		if not area.buildings.has(building_id):
+			world["errors"].append("Institution %s is in unknown building %s." % [record.get("id", ""), building_id])
+		elif area.institutions.has(building_id):
+			world["errors"].append("Institution %s: the area already has an institution in %s." % [record.get("id", ""), building_id])
+		elif str(record.get("kind", "")) == "" or not hours_are_valid(record.get("hours")):
+			world["errors"].append("Institution %s needs a kind, and hours for weekday, saturday and sunday ([open, close] in minutes, or null)." % record.get("id", ""))
+		else:
+			area.add_record(record)
+
+
+## Opening hours: for each kind of day, [open, close] in whole minutes after
+## midnight with open before close, or null when closed.
+static func hours_are_valid(hours: Variant) -> bool:
+	if typeof(hours) != TYPE_DICTIONARY:
+		return false
+	for day_kind: String in ["weekday", "saturday", "sunday"]:
+		if not (hours as Dictionary).has(day_kind):
+			return false
+		var day: Variant = hours[day_kind]
+		if day == null:
+			continue
+		if typeof(day) != TYPE_ARRAY or (day as Array).size() != 2:
+			return false
+		if not (day[0] is int and day[1] is int) or int(day[0]) < 0 or int(day[1]) > 1440 or int(day[0]) >= int(day[1]):
+			return false
+	return true
 
 
 ## Gives buildings the fictional interiors the scenario assigns them.

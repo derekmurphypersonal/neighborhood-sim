@@ -86,6 +86,19 @@ func test_field_provenance_follows_the_same_rules() -> void:
 	check(_historical(good, missing).size() > 0, "provenance for a field the record lacks is rejected")
 
 
+func test_validity_dates_must_be_readable() -> void:
+	var good: Dictionary = {"status": "verified", "sources": [PRIMARY]}
+	var open_ended: Dictionary = {"valid": {"from": "1950-01-01", "from_precision": "before_start", "to": null, "to_precision": "unknown"}}
+	check_eq(_historical(good, open_ended).size(), 0, "an open-ended interval is accepted")
+	var bounded: Dictionary = {"valid": {"from": "1951-03-01", "from_precision": "between_sources", "from_bounds": {"after": "a", "by": "b"}, "to": null}}
+	check_eq(_historical(good, bounded).size(), 0, "a start between two named sources is accepted")
+	var unbounded: Dictionary = {"valid": {"from": "1951-03-01", "from_precision": "between_sources", "to": null}}
+	check(_historical(good, unbounded).size() > 0, "a start between sources must name them")
+	check(_historical(good, {"valid": {"from": "spring 1950", "to": null}}).size() > 0, "a date that is not YYYY-MM-DD is rejected")
+	check(_historical(good, {"valid": {"from": "1950-01-01", "from_precision": "roughly", "to": null}}).size() > 0, "an unknown precision is rejected")
+	check(_historical(good, {"valid": {"from": "1952-01-01", "to": "1951-01-01"}}).size() > 0, "an end before the start is rejected")
+
+
 func test_fictional_and_placeholder_cannot_be_historical() -> void:
 	var sources: Array = [PRIMARY]
 	check(_historical({"status": "fictional", "sources": sources}).size() > 0, "fictional status rejected in historical")
