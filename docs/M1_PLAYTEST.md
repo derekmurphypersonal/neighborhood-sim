@@ -134,9 +134,9 @@ Taken under a virtual display (`xvfb-run -a -s "-screen 0 1600x900x24" godot --p
 
 ## 6. M1-C judgment
 
-Left for Derek.
+Given by Derek on 2026-12-17 and recorded as D-068.
 
-Judgment:
+Judgment: **accepted.** "I think it looks good. I gave it a good test."
 
-Notes:
+Notes: none given. The observations in §5 (children rarely play together unattended; "Bring meals" is rarely offered; regard now reaches 80 in a week) remain open for tuning.
 
