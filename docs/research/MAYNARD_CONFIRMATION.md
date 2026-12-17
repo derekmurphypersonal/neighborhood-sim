@@ -22,7 +22,7 @@ The record also links to "Copyright and other Restrictions" (https://www.loc.gov
 
 ## How to read the tables
 
-The street runs between Salem St. and Oliver St. The **north side** is Sanborn block 24 (backing onto Bellvale St.); the **south side** is block 25 (backing onto Claremont Av.). Rows run from the Oliver St. corner westward. "North/south" follows F-058; the sheet's compass was not re-checked.
+The street runs between Salem St. and Oliver St. The **north side** is Sanborn block 24 (backing onto Bellvale St.); the **south side** is block 25 (backing onto Claremont Av.). Rows run from the Oliver St. corner westward. "North/south" follows F-058; the sheet's compass was not re-checked. **Later reading (F-066, 2026-12-17):** the sheet's north arrow points to the left of the sheet, so block 24 is on the east side and block 25 on the west side; "N" and "S" in the row labels are kept as labels only.
 
 Symbols, from the 1951 volume's own key unless marked: yellow = frame; blue "(C.B.)" = hollow concrete or cement block; grey = metal-clad frame or iron (two grey swatches in the key; not told apart here); "A" = auto house or private garage; dot = composition roof; x = shingle roof; open circle = non-combustible roof (metal, slate, tile or asbestos shingles). The key says house numbers nearest the building are official and those farther away are old numbers. **Dashed outlines are called "porch?" below from Sanborn convention as Claude remembers it; the key as read does not define them.** No lot frontages are printed for these lots.
 
