@@ -181,7 +181,7 @@ static func _choose(sim: RefCounted, person: Dictionary) -> Dictionary:
 			var visit: Dictionary = _visit(sim, person, generator)
 			if not visit.is_empty():
 				return visit
-		return _sit_out(sim, home, "need", generator)
+		return _sit_out(sim, person, home, "need", generator)
 
 	var outdoors_chance: int = int(tuning["idle_outdoors_percent"])
 	if outgoing:
@@ -193,19 +193,49 @@ static func _choose(sim: RefCounted, person: Dictionary) -> Dictionary:
 		if not drop_in.is_empty():
 			return drop_in
 	if not housebound and generator.randi_range(1, 100) <= outdoors_chance:
-		return _sit_out(sim, home, "idle", generator)
+		return _sit_out(sim, person, home, "idle", generator)
 	var be_home: Dictionary = Records.new_action("be_home", "idle", Records.AT_INSIDE, home)
 	be_home["minutes"] = generator.randi_range(int(tuning["idle_min_minutes"]), int(tuning["idle_max_minutes"]))
 	return be_home
 
 
-static func _sit_out(sim: RefCounted, home: String, source: String, generator: RandomNumberGenerator) -> Dictionary:
+static func _sit_out(sim: RefCounted, person: Dictionary, home: String, source: String, generator: RandomNumberGenerator) -> Dictionary:
+	# Sometimes go and sit out with a Friend who is sitting out at home (D-060).
+	var friend: Dictionary = _friend_sitting_out(sim, person)
+	if not friend.is_empty() and generator.randi_range(1, 100) <= int(sim.tuning["sit_with_friend_percent"]):
+		var with_friend: Dictionary = Records.new_action("sit_out", source, Records.AT_OUTSIDE, friend["place_id"])
+		with_friend["other_id"] = friend["id"]
+		with_friend["tx"] = int(friend["x"]) + int(sim.tuning["sit_with_friend_offset_inches"])
+		with_friend["ty"] = friend["y"]
+		with_friend["minutes"] = generator.randi_range(int(sim.tuning["idle_min_minutes"]), int(sim.tuning["idle_max_minutes"]))
+		return with_friend
 	var action: Dictionary = Records.new_action("sit_out", source, Records.AT_OUTSIDE, home)
 	var front: Array = sim.area.front_of(home)
 	action["tx"] = front[0]
 	action["ty"] = front[1]
 	action["minutes"] = generator.randi_range(int(sim.tuning["idle_min_minutes"]), int(sim.tuning["idle_max_minutes"]))
 	return action
+
+
+## The Friend (mutual regard at the Friend level or more) from another
+## household who is sitting out in front of their own home now, the warmest
+## first, then by ID; {} if none. The result is {id, place_id, x, y}.
+static func _friend_sitting_out(sim: RefCounted, person: Dictionary) -> Dictionary:
+	var best: Dictionary = {}
+	var best_regard: int = int(sim.tuning["regard_friend"]) - 1
+	for other_id: String in sim.state.sorted_person_ids():
+		var other: Dictionary = sim.state.people[other_id]
+		if other["household_id"] == person["household_id"] or other["at"] != Records.AT_OUTSIDE:
+			continue
+		var action: Dictionary = other["action"]
+		var other_home: String = sim.state.households[other["household_id"]]["home_id"]
+		if action.is_empty() or action["kind"] != "sit_out" or not action["started"] or action["place_id"] != other_home:
+			continue
+		var mutual: int = sim.state.mutual_regard(person["id"], other_id)
+		if mutual > best_regard:
+			best_regard = mutual
+			best = {"id": other_id, "place_id": other_home, "x": other["x"], "y": other["y"]}
+	return best
 
 
 ## Something enjoyable: children play outdoors in the daytime; everyone else,
@@ -245,14 +275,33 @@ static func _drop_in(sim: RefCounted, generator: RandomNumberGenerator) -> Dicti
 
 
 ## Go and stand at the front of another household's home, hoping for a chat.
+## Each household is chosen with weight base + the caller's best mutual regard
+## with any of its members, counted from 0 to a limit (D-060): friends are
+## called on far more often, strangers still sometimes.
 static func _visit(sim: RefCounted, person: Dictionary, generator: RandomNumberGenerator) -> Dictionary:
-	var candidates: Array = []
+	var homes: Array[String] = []
+	var weights: Array[int] = []
+	var total: int = 0
 	for household_id: String in sim.state.sorted_household_ids():
-		if household_id != person["household_id"]:
-			candidates.append(sim.state.households[household_id]["home_id"])
-	if candidates.is_empty():
+		if household_id == person["household_id"]:
+			continue
+		var household: Dictionary = sim.state.households[household_id]
+		var best: int = 0
+		for member_id: String in household["member_ids"]:
+			best = maxi(best, sim.state.mutual_regard(person["id"], member_id))
+		var weight: int = int(sim.tuning["visit_base_weight"]) + clampi(best, 0, int(sim.tuning["visit_regard_weight_max"]))
+		homes.append(household["home_id"])
+		weights.append(weight)
+		total += weight
+	if homes.is_empty():
 		return {}
-	var target: String = candidates[generator.randi_range(0, candidates.size() - 1)]
+	var roll: int = generator.randi_range(1, total)
+	var target: String = homes[-1]
+	for index: int in homes.size():
+		roll -= weights[index]
+		if roll <= 0:
+			target = homes[index]
+			break
 	var action: Dictionary = Records.new_action("visit", "need", Records.AT_OUTSIDE, target)
 	var front: Array = sim.area.front_of(target)
 	action["tx"] = front[0]

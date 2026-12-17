@@ -476,7 +476,7 @@ func _week_so_far() -> String:
 	var household_id: String = simulation.state.player_household_id()
 	var first_day: int = WeekSummary.week_start(simulation.clock.day_index)
 	var summary: Dictionary = WeekSummary.summarize(simulation.state, household_id, first_day, first_day + 6)
-	var goals: Array = WeekGoals.evaluate(simulation.state, household_id, first_day, first_day + 6, simulation.clock.day_index)
+	var goals: Array = WeekGoals.evaluate(simulation.state, simulation.tuning, household_id, first_day, first_day + 6, simulation.clock.day_index)
 	var done: int = 0
 	for goal: Dictionary in goals:
 		if goal["status"] == "done":
@@ -1015,10 +1015,10 @@ func _on_person_talk_requested(person_id: String) -> void:
 ## How a pair stands for the story cards: "friends" when both regards reach
 ## the neighbor list's Friend threshold, "fallen" when both are below zero
 ## (Cool or worse), otherwise "".
-static func _pair_standing(record: Dictionary) -> String:
+func _pair_standing(record: Dictionary) -> String:
 	var a_to_b: int = record["a_to_b"]
 	var b_to_a: int = record["b_to_a"]
-	if mini(a_to_b, b_to_a) >= Describe.FRIEND_REGARD:
+	if mini(a_to_b, b_to_a) >= int(simulation.tuning["regard_friend"]):
 		return "friends"
 	if a_to_b < 0 and b_to_a < 0:
 		return "fallen"
@@ -1117,12 +1117,12 @@ func _show_week(first_day: int, title: String, end_of_week: bool = false) -> voi
 	var household_id: String = simulation.state.player_household_id()
 	var today: int = simulation.clock.day_index
 	var summary: Dictionary = WeekSummary.summarize(simulation.state, household_id, first_day, first_day + 6)
-	var goals: Array = WeekGoals.evaluate(simulation.state, household_id, first_day, first_day + 6, today)
+	var goals: Array = WeekGoals.evaluate(simulation.state, simulation.tuning, household_id, first_day, first_day + 6, today)
 	var last_summary: Dictionary = {}
 	var comparison: Array[String] = []
 	if week >= 2:
 		last_summary = WeekSummary.summarize(simulation.state, household_id, first_day - 7, first_day - 1)
-		var last_goals: Array = WeekGoals.evaluate(simulation.state, household_id, first_day - 7, first_day - 1, today)
+		var last_goals: Array = WeekGoals.evaluate(simulation.state, simulation.tuning, household_id, first_day - 7, first_day - 1, today)
 		comparison = Describe.week_comparison(summary, goals, last_summary, last_goals, today <= first_day + 6)
 	_open_sheet("%s: the %s" % [title, simulation.state.households[household_id]["name"]], Describe.week_summary(simulation, summary, goals),
 			[], "Continue", hud.week_paper(summary, goals, lead, week, last_summary, comparison))
@@ -1258,7 +1258,7 @@ func _watch(announce: bool) -> void:
 ## game started or was loaded, or when a new week begins.
 func _check_goals(announce: bool) -> void:
 	var first_day: int = WeekSummary.week_start(simulation.clock.day_index)
-	var goals: Array = WeekGoals.evaluate(simulation.state, simulation.state.player_household_id(), first_day, first_day + 6, simulation.clock.day_index)
+	var goals: Array = WeekGoals.evaluate(simulation.state, simulation.tuning, simulation.state.player_household_id(), first_day, first_day + 6, simulation.clock.day_index)
 	for goal: Dictionary in goals:
 		if announce and first_day == _goals_week and goal["status"] == "done" and _goal_status.get(goal["id"], "") != "done":
 			world_view.add_toast("Done: %s" % goal["title"])

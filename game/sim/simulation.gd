@@ -58,6 +58,12 @@ static func new_game(loaded_world: Dictionary, seed_value: int, start_day_index:
 	sim.clock = SimClock.new(day, minute)
 	sim.state.last_abstract_day = day - 1  # nothing before the start was followed
 	sim._populate()
+	# A game that starts after midnight would never see its first day's
+	# birthdays (D-064). Only the birthday part runs: no wages or rent for the
+	# starting day, so week one stays rent-free (D-056). At midnight the first
+	# tick does the day's work itself.
+	if minute > 0:
+		Lifecycle.on_day_start(sim)
 	return sim
 
 

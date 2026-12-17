@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated: 2026-12-17, by Claude (Opus 5.5), at M1-C step 1 (documents brought up to date; no behavior change).
+Last updated: 2026-12-17, by Claude (Opus 5.5), at M1-C step 3 (regard-weighted choices, D-060; first-day birthdays, D-064).
 
 This file says what is in progress and what is next. Settled matters are in [DECISIONS.md](../DECISIONS.md) and [ROADMAP.md](ROADMAP.md) and are not repeated here. Read `DECISIONS.md` first, then this.
 
@@ -8,11 +8,13 @@ This file says what is in progress and what is next. Settled matters are in [DEC
 
 M1 is accepted (D-048) and the M1-P polish pass (D-057, D-058, D-059) is finished after eight rounds. Derek has approved working on the next milestone, **M1-C "Neighbors who matter"** (see [ROADMAP.md](ROADMAP.md)): make the one-week game on Fixture Street matter, so relationships change what residents do and the player has a few household choices with real costs. No M2 systems.
 
-In progress:
+M1-C steps 3 to 8 are authorized (D-060 to D-065). Progress, one commit per step:
 
-- **M1-C step 1, documents** (this update): README, `CLAUDE.md`, this file, `ROADMAP.md`, the status lines of the design documents, and two stale code comments brought up to date. No behavior change; the reference hashes are unchanged.
-- **M1-C step 2, proposals:** write proposals in `DECISIONS.md` for (a) regard-weighted choices of whom to talk to, visit and sit out with; (b) children of friendly households playing together; (c) a "help a neighbor" order carrying meals from your pantry to a household that has run short; (d) a "host a visit" order; (e) whether day-level work runs for a game's first day. Also P-029, the policy for Godot's `.uid` and `.import` files (drafted in `ARCHITECTURE.md` §5). Then wait for Derek.
-- **Research track, in parallel:** reading the full-resolution 1951 Sanborn sheet 62 for the Oliver Street end of Maynard Street (finding F-058, `probable`). Done by another agent in `docs/research/`; it enters no data into the game.
+- **Step 3, done:** regard steers choices (D-060) and a game's first day gets its birthdays (D-064). Regard thresholds are tuning values shared by the simulation, `week_goals.gd` (now takes `tuning`) and `Describe.relationship_word(tuning, ...)`. Tests in `game/tests/test_neighbors.gd`. Behavior changed, so the reference hashes in the README are stale until step 8 records new ones.
+- **Next, step 4:** children of friendly households play together (D-061).
+- Then 5 bring meals (D-062), 6 invite a neighbor over (D-063), 7 visibility and goals (raise thresholds; target about half of the shown goals done unattended), 8 run everything, record hashes, M1-C section in `M1_PLAYTEST.md`, screenshots.
+
+Choices made while implementing that Derek may want to look at are recorded as proposals in `DECISIONS.md` as they arise.
 
 ## 2. M1-P rounds
 

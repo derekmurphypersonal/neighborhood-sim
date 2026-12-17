@@ -52,6 +52,16 @@
     {"id": "trait_warm_bonus", "value": 2, "label": "gameplay_tuned", "note": "Extra regard earned by a 'warm' person."},
     {"id": "trait_prickly_penalty", "value": 3, "label": "gameplay_tuned", "note": "Regard lost by a 'prickly' person."},
     {"id": "avoid_below_regard", "value": -30, "label": "gameplay_tuned", "note": "People whose regard for each other falls below this stop seeking each other out."},
-    {"id": "kin_starting_regard", "value": 60, "label": "gameplay_tuned", "note": "Starting regard between members of a household."}
+    {"id": "kin_starting_regard", "value": 60, "label": "gameplay_tuned", "note": "Starting regard between members of a household."},
+    {"id": "regard_friend", "value": 20, "label": "gameplay_tuned", "note": "Two people are Friends when each regards the other at least this much (D-060). Shared by the simulation and the interface's words."},
+    {"id": "regard_friendly", "value": 8, "label": "gameplay_tuned", "note": "Two people are Friendly when each regards the other at least this much (D-060)."},
+    {"id": "regard_unfriendly", "value": -10, "label": "gameplay_tuned", "note": "Two people are Unfriendly when either regards the other this much or less (D-060)."},
+    {"id": "visit_base_weight", "value": 10, "label": "gameplay_tuned", "note": "When calling at a neighbor's, every other household is chosen with at least this weight, so strangers are still sometimes visited (D-060)."},
+    {"id": "visit_regard_weight_max", "value": 60, "label": "gameplay_tuned", "note": "The caller's best mutual regard with a household's members is added to its weight, counted from 0 up to this (D-060)."},
+    {"id": "street_talk_regard_step", "value": 10, "label": "gameplay_tuned", "note": "Each this much mutual regard adds 1 point to the chance per minute of talking in the street (D-060)."},
+    {"id": "street_talk_regard_bonus_max", "value": 6, "label": "gameplay_tuned", "note": "Most points mutual regard can add to that chance (D-060)."},
+    {"id": "street_talk_dislike_percent", "value": 50, "label": "gameplay_tuned", "note": "Below zero mutual regard the chance of talking in the street is this percent of usual, i.e. halved (D-060)."},
+    {"id": "sit_with_friend_percent", "value": 30, "label": "gameplay_tuned", "note": "When spare time leads someone to sit out front, chance they go and sit out at a Friend's home instead, if that Friend is sitting out there (D-060)."},
+    {"id": "sit_with_friend_offset_inches", "value": 42, "label": "gameplay_tuned", "note": "How far beside their Friend someone sits out: 3.5 feet."}
   ]
 }

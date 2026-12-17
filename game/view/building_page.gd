@@ -370,7 +370,7 @@ func _draw_households(font: Font, inner: Rect2, households: Array) -> void:
 			elif not players:
 				any_neighbors = true
 				var met: bool = state.relationships.has(Records.relationship_key(_viewer_id, person_id))
-				var word: String = Describe.relationship_word(met, state.regard(_viewer_id, person_id) if met else 0, state.regard(person_id, _viewer_id) if met else 0)
+				var word: String = Describe.relationship_word(_sim.tuning, met, state.regard(_viewer_id, person_id) if met else 0, state.regard(person_id, _viewer_id) if met else 0)
 				draw_string(_bold, Vector2(tx + after_age, cell.y + 25.0), word, HORIZONTAL_ALIGNMENT_LEFT, tw - after_age, 10, WORD_COLORS[word])
 		@warning_ignore("integer_division")
 		y += MEMBER_ROW * float((members.size() + 1) / 2) + 2.0

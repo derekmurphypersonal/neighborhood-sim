@@ -201,7 +201,7 @@ The fixture scenario, `fixture_street_spring_1950`, has five households and seve
 
 **Floor plans** (`data/fiction/interiors/floor_plans.json`, D-032) are records of type `floor_plan`: `id` (prefix `fp_`), `name`, `for_building_types`, `fits_ft` (the footprint size it suits), and `rooms`, each with `id`, `name`, `kind` (`kitchen`, `bedroom`, `living`, or another kind no action uses yet) and `rect_ft` (`[x, y, width, depth]` in feet from the footprint's south-west corner). Every plan is `fictional`. One plan exists, for a small house, with one floor shown. On loading, room rectangles become whole inches in world coordinates.
 
-**Tuning** (`data/tuning/daily_life.json`, `data/tuning/economy.json`) holds the rates and thresholds for needs, talking and idle choices, and the invented meal price, pantry levels, shopping time, minimum shopping age and the minutes of work that count as a day worked. Every value is labelled `gameplay_tuned`.
+**Tuning** (`data/tuning/daily_life.json`, `data/tuning/economy.json`) holds the rates and thresholds for needs, talking and idle choices, the regard thresholds for Friend, Friendly and Unfriendly that both the simulation and the interface use, and how regard weights the choice of whom to call on, talk with in the street and sit out beside (D-060), and the invented meal price, pantry levels, shopping time, minimum shopping age and the minutes of work that count as a day worked. Every value is labelled `gameplay_tuned`.
 
 **Replacing the fixture with Maynard Street** means adding the area files and a scenario that names that area and places households in its buildings. No simulation code changes; a test guards this.
 

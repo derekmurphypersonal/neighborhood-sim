@@ -23,7 +23,7 @@ static func activity(sim: RefCounted, person: Dictionary) -> String:
 			"school": return "Leaving for school"
 			"call_on": return "Going to talk to " + given_name(sim, action["other_id"])
 			"visit": return "Going to call on a neighbor"
-			"sit_out": return "Stepping outside"
+			"sit_out": return "Going to sit out with " + given_name(sim, action["other_id"]) if action["other_id"] != "" else "Stepping outside"
 			"play": return "Going out to play"
 			"go_to": return "Walking where you sent them"
 			"be_inside": return "Going to " + _place_name(sim, action["place_id"])
@@ -39,7 +39,7 @@ static func activity(sim: RefCounted, person: Dictionary) -> String:
 		"be_home": return "At home"
 		"pastime": return "Enjoying a pastime at home"
 		"play": return "Playing outside"
-		"sit_out": return "Sitting out front"
+		"sit_out": return "Sitting out with " + given_name(sim, action["other_id"]) if action["other_id"] != "" else "Sitting out front"
 		"visit": return "Calling at a neighbor's door"
 		"go_to": return "Waiting where you sent them"
 		"call_on": return "Looking for " + given_name(sim, action["other_id"])
@@ -212,24 +212,20 @@ const MOOD_CONTENT_PERCENT: int = 45
 const MOOD_VERY_PERCENT: int = 20
 const MOOD_WORDS: Dictionary = {"hunger": "Hungry", "rest": "Tired", "company": "Lonely", "fun": "Bored"}
 
-## Regard thresholds for the words in the neighbors list. Friend matches
-## "Make a friend" in sim/reports/week_goals.gd.
-const FRIEND_REGARD: int = 20
-const FRIENDLY_REGARD: int = 8
-const UNFRIENDLY_REGARD: int = -10
-
-
 ## A word for how two people stand, from the regard each way. The lower of
-## the two decides, since a friendship needs both sides.
-static func relationship_word(met: bool, mine: int, theirs: int) -> String:
+## the two decides, since a friendship needs both sides. The thresholds are
+## the simulation's own (data/tuning/daily_life.json, D-060), so the words
+## match what residents act on; Friend matches "Make a friend" in
+## sim/reports/week_goals.gd.
+static func relationship_word(tuning: Dictionary, met: bool, mine: int, theirs: int) -> String:
 	if not met:
 		return "Stranger"
 	var lower: int = mini(mine, theirs)
-	if lower >= FRIEND_REGARD:
+	if lower >= int(tuning["regard_friend"]):
 		return "Friend"
-	if lower >= FRIENDLY_REGARD:
+	if lower >= int(tuning["regard_friendly"]):
 		return "Friendly"
-	if lower <= UNFRIENDLY_REGARD:
+	if lower <= int(tuning["regard_unfriendly"]):
 		return "Unfriendly"
 	if lower < 0:
 		return "Cool"

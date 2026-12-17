@@ -2227,7 +2227,7 @@ func _refresh_neighbors(selected_id: String) -> void:
 		entry["mine"] = mine
 		entry["theirs"] = theirs
 		entry["talks"] = talks
-		var word: String = Describe.relationship_word(met, mine, theirs)
+		var word: String = Describe.relationship_word(simulation.tuning, met, mine, theirs)
 		var word_label: Label = entry["word"]
 		word_label.text = word
 		word_label.add_theme_color_override("font_color", WORD_COLORS[word])

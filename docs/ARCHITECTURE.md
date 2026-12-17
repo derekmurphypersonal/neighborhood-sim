@@ -83,6 +83,11 @@ The model is described in [TIME_AND_LIFECYCLE.md §2–§4](TIME_AND_LIFECYCLE.m
 - **No fractional numbers in state** (D-042).
 - **The save contract** (D-040, D-047) is written at the top of `sim/io/save_game.gd`. `SaveGame.to_text(simulation)` gives the whole save as text. `SaveGame.restore(text, world)` is the one call that turns save text back into a simulation; it returns `ok`, `error`, `simulation` and `changed_data`, and never crashes on bad input. `SaveGame.parse(text)` checks that a save has every required part. `Simulation.from_save(world, saved)` takes only the save's `simulation` part and is the low-level step `restore()` uses. `write_file` and `read_file` report failures as text. Nothing in the core decides where saves are kept; the view's menu uses one file, `user://saved_game.json` (P-022), and tests use a scratch folder under the system temp folder, never the per-user data folder. Positions are whole inches, money whole cents, needs whole units, time whole minutes.
 
+### As built (M1-C)
+
+- **Regard steers choices** (D-060). `WorldState.mutual_regard(a, b)` is the lower of the two regards (0 if never met) and only reads. `Behavior._visit` picks the household to call on with weight `visit_base_weight` plus the caller's best mutual regard with its members (0 to `visit_regard_weight_max`); `Social.street_talk_chance` raises or halves the per-minute chance of a street conversation; `Behavior._sit_out` sometimes sends a person to sit out beside a Friend who is sitting out at their own home (the action keeps the Friend in `other_id`). The thresholds for Friend, Friendly and Unfriendly are tuning values read by the simulation, by `sim/reports/week_goals.gd` (which now takes the tuning as an argument) and by `view/describe.gd`'s `relationship_word`, so they cannot drift apart. Every draw still comes from the seeded `behavior` and `social` streams.
+- **A game's first day** (D-064). `Simulation.new_game` runs `Lifecycle.on_day_start` once when the game starts after midnight; wages and rent are not run.
+
 ## 5. Repository layout
 
 As built at the end of M1-P (2026-12-17):

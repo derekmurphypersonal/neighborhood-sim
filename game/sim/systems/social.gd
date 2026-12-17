@@ -172,12 +172,24 @@ static func _street_meetings(sim: RefCounted) -> void:
 			)
 			if not _can_talk(sim, person, other, ordered):
 				continue
-			if not ordered and generator.randi_range(1, 100) > chance:
+			if not ordered and generator.randi_range(1, 100) > street_talk_chance(sim, chance, person["id"], other["id"]):
 				continue
 			_begin(sim, person, other)
 			busy[person["id"]] = true
 			busy[other["id"]] = true
 			break
+
+
+## The chance per minute, in percent, that two people in reach outdoors start
+## talking (D-060): one point more per step of mutual regard, up to a limit,
+## and halved (by default) when they think poorly of each other.
+static func street_talk_chance(sim: RefCounted, base: int, person_a: String, person_b: String) -> int:
+	var mutual: int = sim.state.mutual_regard(person_a, person_b)
+	if mutual < 0:
+		@warning_ignore("integer_division")
+		return base * int(sim.tuning["street_talk_dislike_percent"]) / 100
+	@warning_ignore("integer_division")
+	return base + mini(mutual / int(sim.tuning["street_talk_regard_step"]), int(sim.tuning["street_talk_regard_bonus_max"]))
 
 
 ## People inside the same institution (staff and visitors) may talk.

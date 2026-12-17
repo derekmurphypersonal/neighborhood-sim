@@ -51,6 +51,21 @@ func regard(person_a: String, person_b: String) -> int:
 	return record["a_to_b"] if record["a"] == person_a else record["b_to_a"]
 
 
+## "Mutual regard" (D-060): the lower of the two directions, 0 if the two
+## have never met. Only reads; never creates a record.
+func mutual_regard(person_a: String, person_b: String) -> int:
+	var key: String = Records.relationship_key(person_a, person_b)
+	if not relationships.has(key):
+		return 0
+	var record: Dictionary = relationships[key]
+	return mini(record["a_to_b"], record["b_to_a"])
+
+
+## True if the two have a relationship record (they have met, or live together).
+func have_met(person_a: String, person_b: String) -> bool:
+	return relationships.has(Records.relationship_key(person_a, person_b))
+
+
 ## Appends an event and returns its ID. Every event has a running number,
 ## a day and a minute, a type and an importance (1 routine .. 3 major).
 func log_event(day: int, minute: int, type: String, importance: int, details: Dictionary) -> int:

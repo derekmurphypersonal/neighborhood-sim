@@ -120,7 +120,7 @@ func _read_neighbors() -> void:
 		var theirs: int = record["b_to_a"] if record["a"] == _id else record["a_to_b"]
 		_neighbors.append({
 			"id": other, "mine": mine, "theirs": theirs, "talks": int(record["familiarity"]),
-			"word": Describe.relationship_word(true, mine, theirs),
+			"word": Describe.relationship_word(_sim.tuning, true, mine, theirs),
 		})
 	_neighbors.sort_custom(func(x: Dictionary, y: Dictionary) -> bool:
 		var warm_x: int = int(x["mine"]) + int(x["theirs"])

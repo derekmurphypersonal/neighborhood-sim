@@ -20,7 +20,6 @@ extends RefCounted
 
 const NEIGHBORS_TO_MEET: int = 5
 const LONG_CHAT_MINUTES: int = 20
-const FRIEND_REGARD: int = 20
 const NEW_FACE_DAYS: int = 3
 const CHAT_DAYS: int = 5
 const HOUSEHOLDS_TO_TALK_WITH: int = 3
@@ -41,9 +40,10 @@ const HOME_GOALS: Array[String] = ["stock_pantry", "full_pay", "no_thin_meals", 
 
 
 ## This week's suggestions for first_day..last_day (inclusive), as seen on
-## day today: up to PER_WEEK of the pool, in pool order.
-static func evaluate(state: RefCounted, household_id: String, first_day: int, last_day: int, today: int) -> Array:
-	var all: Array = evaluate_pool(state, household_id, first_day, last_day, today)
+## day today: up to PER_WEEK of the pool, in pool order. tuning is the
+## simulation's, for the regard that makes a Friend (D-060).
+static func evaluate(state: RefCounted, tuning: Dictionary, household_id: String, first_day: int, last_day: int, today: int) -> Array:
+	var all: Array = evaluate_pool(state, tuning, household_id, first_day, last_day, today)
 	var chosen: Dictionary = {}
 	for id: String in choose(_ids(all), first_day):
 		chosen[id] = true
@@ -83,7 +83,7 @@ static func _rank(id: String, first_day: int) -> int:
 ## work for a household with nobody earning wages, meeting new people when
 ## everyone has been met, talking with several households on a street with
 ## too few.
-static func evaluate_pool(state: RefCounted, household_id: String, first_day: int, last_day: int, today: int) -> Array:
+static func evaluate_pool(state: RefCounted, tuning: Dictionary, household_id: String, first_day: int, last_day: int, today: int) -> Array:
 	var members: Array = state.households[household_id]["member_ids"]
 	var week_over: bool = today > last_day
 	var known_before: Dictionary = {}  # outsiders any member talked with before the week
@@ -193,9 +193,10 @@ static func evaluate_pool(state: RefCounted, household_id: String, first_day: in
 			"Talk with the same neighbor %d times this week." % SAME_NEIGHBOR_TALKS,
 			mini(most_talks, SAME_NEIGHBOR_TALKS), SAME_NEIGHBOR_TALKS, most_talks >= SAME_NEIGHBOR_TALKS))
 	var best: int = _best_mutual_regard(state, members)
+	var friend_regard: int = int(tuning["regard_friend"])
 	goals.append(_goal("make_friend", "Make a friend",
-			"One of your household and a neighbor who both think well of each other (+%d each way)." % FRIEND_REGARD,
-			clampi(best, 0, FRIEND_REGARD), FRIEND_REGARD, best >= FRIEND_REGARD))
+			"One of your household and a neighbor who both think well of each other (+%d each way)." % friend_regard,
+			clampi(best, 0, friend_regard), friend_regard, best >= friend_regard))
 	goals.append(_goal("chat_at_store", "Catch up at the store",
 			"Talk with someone while you are both inside the store.",
 			1 if chatted_at_store else 0, 1, chatted_at_store))
