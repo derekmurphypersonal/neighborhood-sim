@@ -1347,16 +1347,15 @@ func _announce_event(event: Dictionary) -> void:
 				_chime(_chime_notice)
 		"guest_arrived":
 			if _is_players(event["person_id"]):
-				var host_name: String = simulation.state.households[event["household_id"]]["name"]
 				_story("guest", [str(event["guest_id"]), str(event["person_id"])] as Array[String],
-						"%s comes over to the %s" % [Describe.given_name(simulation, event["guest_id"]), host_name], event["guest_id"])
+						"%s comes over" % Describe.given_name(simulation, event["guest_id"]), event["guest_id"])
 				_chime(_chime_notice)
 		"helped_neighbor":
 			var helped: Dictionary = simulation.state.households[event["helped_household_id"]]
 			var thanked: Array[String] = [str(event["person_id"])]
 			if not (helped["member_ids"] as Array).is_empty():
 				thanked.append(str(helped["member_ids"][0]))
-			_story("basket", thanked, "%s brings meals to the %s" % [Describe.given_name(simulation, event["person_id"]), helped["name"]], event["person_id"])
+			_story("basket", thanked, "%s brings meals over" % Describe.given_name(simulation, event["person_id"]), event["person_id"])
 			_chime(_chime_notice)
 		"payday", "rent_paid", "shopping", "empty_pantry", "household_short_of_money", "missed_work":
 			# Money news is announced for the player's own household only.
@@ -2137,8 +2136,9 @@ func _show_for_screenshot() -> void:
 
 
 ## For "--show visit": the selected member invites the neighbor they know
-## best, and the game runs until that neighbor has been in the home for ten
-## minutes (or two days pass). Screenshots are never saved.
+## best, and the game runs until that neighbor has accepted (or two days
+## pass); the few minutes the screenshot then plays bring them in, with the
+## story card. Screenshots are never saved.
 func _screenshot_visit() -> void:
 	var guest: String = _screenshot_neighbor()
 	var refusal: String = simulation.give_order(selected_id, {"kind": "invite", "other_id": guest})
@@ -2146,7 +2146,7 @@ func _screenshot_visit() -> void:
 		push_warning("Screenshot visit: " + refusal)
 		return
 	for minute: int in 2 * SimDate.MINUTES_PER_DAY:
-		if simulation.state.invitation.get("status", "") == "visiting" and simulation.clock.abs_minute() >= int(simulation.state.invitation["ends_at"]) - 50:
+		if simulation.state.invitation.get("status", "") == "coming":
 			break
 		simulation.tick()
 	_remember_pairs()

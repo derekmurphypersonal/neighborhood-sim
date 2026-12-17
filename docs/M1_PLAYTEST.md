@@ -1,6 +1,6 @@
 # M1 Playtest: the first week
 
-Status: 2026-11-15. **Pacing observations only. Nobody has played M1-B by hand.** Everything below comes from unattended runs of the simulation and from screenshots taken under a virtual display. This is M1-B step 11 as far as it can go without a person; the final M1 judgment is Derek's and is left blank at the end of this file.
+Status: 2026-11-15, with an M1-C section added 2026-12-17 (§5 and §6). **Pacing observations only. Nobody has played M1-B or M1-C by hand.** Everything below comes from unattended runs of the simulation and from screenshots taken under a virtual display. This is M1-B step 11 as far as it can go without a person; the final M1 judgment is Derek's and is left blank at the end of this file.
 
 All of it is on the fictional Fixture Street. Every household, resident, wage, rent and price is invented for play and says nothing about Linden or the 1950s.
 
@@ -70,3 +70,73 @@ Pacing notes:
 - Question 1: relationships grow at a fine pace. No change.
 - Question 6: the first week without rent is fine as it is. No change.
 - Questions 2, 3, 4, 5 and 7 were not answered and stay open as observations.
+
+## 5. M1-C: the same week after "Neighbors who matter"
+
+Measured 2026-12-17 on the code at M1-C step 8 (D-060 to D-064 built, with the readings in proposals P-030 to P-033), Linux, Godot 4.7.2 stable, seed 1950, the scenario's first week (Monday 3 April 06:00 to Monday 10 April 06:00) with nobody giving orders. Still unattended runs and screenshots, not a person playing. All of it is on the fictional Fixture Street; every number is invented gameplay tuning.
+
+| Command | Result |
+|---|---|
+| `godot --headless --path game --script res://tools/playtest_week.gd` | State hash `bda19f04070b93124cf311c5a7fb4b3c51662bc7fbac83393e288c5701306ab4` |
+| `godot --headless --path game --script res://tools/playtest_week.gd -- --scripted` | The same unattended week, then the scripted run below (its own hash `714f16b5be6ffb0fa57178985d18d06b8d8b6e02cf0d7ac2080f49da02475d52`) |
+| A one-off script (not in the repository) run on the M1-B code (commit `6a9a13e`, hash `109ad66b…`), counting calls at a neighbor's by whether the caller then counted the household Friendly or better | The M1-B call figures below |
+
+### The unattended week, M1-B against M1-C
+
+| Measure | M1-B (§2) | M1-C |
+|---|---|---|
+| Conversations in the week | 209 | 215 (Mon 26, Tue 28, Wed 31, Thu 21, Fri 28, Sat 46, Sun 35) |
+| The player's household: talks with neighbors, minutes | 87, 1,391 | 89, 1,482 |
+| Pairs of neighbors who have met | 52 | 52 |
+| Regard between them: lowest, middle, highest | -11, 5, 62 | -28, 6, 80 |
+| Calls at a neighbor's door: to a household the caller counted Friendly or better / to others | 6 / 30 (17%) | 8 / 16 (33%) |
+| Someone went to sit out beside a Friend | (not possible) | 13 times |
+| Person-hours sitting out front | 257 | 271 |
+| Person-hours of children playing outdoors | 7 | 4 |
+| Children playing together (D-061) | (not possible) | 0 |
+| Person-hours calling at a door | 2 | 1 |
+| Daytime with none of the player's household out, talking or shopping | 42% | 38% |
+| Lowest need for anyone; person-hours with hunger below 20 | 15; 4 | 8 (Blank Fivesmith, hunger); 6 |
+| Things to try done in the first week (of 7 shown) | 7 (the old thresholds) | 4: An evening chat, Make friends, A full week's work, Nobody goes hungry. Not done: Meet the whole street (10 of 11), Get around the street (one child talked with 2 households), Have a neighbor over |
+| Money | as §2 | unchanged in the first week for every household |
+
+What the comparison shows:
+
+- **Friends do seek each other** (done-when 1), in a modest way: a third of calls now go to a household the caller is on Friendly terms with, against a sixth before, and people go to sit beside a sitting-out Friend about twice a day across the street. Because friends meet more, the warmest pairs warm faster (highest regard 80 against 62) and the coolest pairs cool further (-28 against -11). Pacing question 1 (D-056 said the pace was fine) may want another look once Derek has played it.
+- **Children of friendly households did not play together** in this week. Children play outdoors only when bored and it is light, and in all they spent 4 person-hours at it in the week; two such children are rarely out at the same moment. The tests set the moment up and show it works (60% join, company for both, regard settled as a talk). This is pacing question 3 again; D-061 does not change how often children choose to play.
+- **"Bring meals" is seldom on offer.** Households restock when below two days' meals, so they rarely fall below one day's; and a family of four needs 18 meals in its pantry (a day's 12 plus the 6 carried) to spare them. On this seed, unattended, the order could have been given only from Sunday 17:54 to 18:10 (to the Twosons) and on the second Monday from 08:58 to 09:15. Whether that is the right scarcity is a question for Derek.
+- **The goals are no longer all done unattended.** Over seeds 1950 to 1955 an unattended first week does 3 to 6 of the 7 shown, 62 of the 96 pool goals; on the default seed 4 of 7.
+
+### A scripted run: helping a neighbor and having one over
+
+`playtest_week.gd -- --scripted` runs the week and one more day twice from the same start: once unattended, once with Testa Oneworth giving two orders. On Tuesday at 09:00 she invites the neighbor she knows best (Stub Threeley); from 07:00 to 21:00 each day she offers meals to the first household that needs them, which first happens on the second Monday at 08:17 (the Twosons; the Oneworth pantry then held 48 meals).
+
+- **The visit.** Stub accepted at 19:00, came in at 19:01, was given a meal (the Oneworth pantry ended the eight days one meal lower than it otherwise would), and stayed until 20:00 with Testa, Sample and Leapling at home (Testo was not in). Mutual regard with Stub, before the visit and after: Testa 5 to 10, Sample 0 to 1, Leapling 0 to -2, Testo 0 (absent). So an hour's talk, settled as one conversation per host, can lower regard as well as raise it (P-032).
+- **The meals.** Testa carried six meals to the Twosons, who had less than a day's food. Their regard for the Oneworths, just before and just after: Dummy toward Testa 55 to 63 and toward the others +4 each; Mock toward Testa 7 to 15 and toward the others +4 each. The Oneworth pantry ended 6 meals lower (36 against 42).
+- **What changed afterwards.** From Tuesday evening on the two runs diverge (different conversations, different moods), so later differences are not caused by the orders alone. By the end of the first week the scripted household had done 6 of its 7 things to try, against 4 unattended ("Get around the street" and "Have a neighbor over" were added; "Meet the whole street" was still 10 of 11). Done-when 3 (a small story that unfolds differently with what the player does) is met in this sense; whether it reads as a story on screen needs a person playing.
+
+### Screenshots
+
+Taken under a virtual display (`xvfb-run -a -s "-screen 0 1600x900x24" godot --path game -- --screenshot <file> ...`) and looked at; not kept in the repository.
+
+- `--minutes 300 --show visit`: at 19:04 on Monday, "Dummy (guest)" in the living room of the cutaway beside Testa; "Guest: Dummy is visiting until 8:00 pm" in the household panel; the feed line "Dummy came over to the Oneworth household and was given a meal."; the story card "A GUEST AT HOME / Dummy comes over" (its first wording was cut off and was shortened).
+- `--minutes 2100 --show person_menu`: the person menu over Draft Fivesmith with "Bring 6 meals to the Fivesmith household" greyed and "Invite Draft over" available.
+- `--minutes 9360 --show person_menu`: on Sunday at 18:00, the menu over Dummy Twoson with both new rows available.
+- `--minutes 2100 --show person`: the person page's buttons, "Bring 6 meals" greyed (its tooltip gives the reason) and "Invite Example over".
+
+### Questions for Derek
+
+1. Does the week now feel like neighbors matter? Friends' calls rose from a sixth to a third; is that visible enough at playing speed, or should the weighting be stronger?
+2. Children's play together never happened unattended. Should children play more often (pacing question 3), or is it enough that it can happen?
+3. "Bring meals" is rarely available on this street. Should households run lower before shopping, or should the condition be looser (for example, the pantry below two days' meals)?
+4. Regard now reaches 80 in a week between the closest pair. Revisit pacing question 1?
+5. Are the new goal thresholds about right: roughly half done if you leave the household alone?
+
+## 6. M1-C judgment
+
+Left for Derek.
+
+Judgment:
+
+Notes:
+

@@ -225,3 +225,4 @@ Kept so that older references resolve.
 | 2026-12-17 | M1-C steps 3 and 4 built (D-060, D-061, D-064). P-030 records how their wording was read where it left room; it awaits Derek. |
 | 2026-12-17 | M1-C steps 5 and 6 built (D-062, D-063). P-031 and P-032 record how their wording was read; they await Derek. |
 | 2026-12-17 | M1-C step 7 built: new weekly goals and raised thresholds, P-033. |
+| 2026-12-17 | M1-C step 8: the week measured and the new reference hashes recorded (README, `docs/HANDOFF.md`); `docs/M1_PLAYTEST.md` §5 compares it with M1-B. M1-C is built; its judgment and P-030 to P-033 await Derek. No new decisions. |

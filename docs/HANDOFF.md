@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated: 2026-12-17, by Claude (Opus 5.5), at M1-C step 7 (visibility and goals).
+Last updated: 2026-12-17, by Claude (Opus 5.5), at M1-C step 8 (playtest, new reference hashes). **M1-C is built and awaits Derek's judgment.**
 
 This file says what is in progress and what is next. Settled matters are in [DECISIONS.md](../DECISIONS.md) and [ROADMAP.md](ROADMAP.md) and are not repeated here. Read `DECISIONS.md` first, then this.
 
@@ -15,7 +15,8 @@ M1-C steps 3 to 8 are authorized (D-060 to D-065). Progress, one commit per step
 - **Step 5, done:** "Bring meals to a neighbor" (D-062). `Simulation.order_refusal()` gives the reason an order would be refused without changing anything; the view uses it to grey the person-menu row ("Bring 6 meals to the ... household") and the person page's "Bring 6 meals" button and to say why when chosen. Feed line, story card ("A HELPING HAND"), toast. Tests in `test_household_orders.gd`; save tests for the order waiting (also while a talk plays out) and at the door after delivery. On Fixture Street the walk takes under a minute, so a helper is never "on the way" between two ticks.
 - **Step 6, done:** "Invite a neighbor over" (D-063), in the new `sim/systems/visits.gd`; the invitation is saved in `WorldState.invitation`. The cutaway shows the guest as "Name (guest)"; the household panel shows "Guest: ..." while one is pending or there; person menu row and person-page button (greyed with the reason; page buttons now take a fourth item to disable them); feed lines, a story card ("A GUEST AT HOME") on arrival, toasts for regrets and the end of the visit. The self-check now checks the person menu's two new rows against `order_refusal`. Screenshot flags `--show visit` (invites the best-known neighbor and runs into the visit) and `--show person_menu`.
 - **Step 7, done:** goals "Help a neighbor in need" and "Have a neighbor over" join the pool (sixteen now), and thresholds are raised (see `ARCHITECTURE.md`, weekly goals). Unattended, the default seed's first week now does 4 of the 7 shown (meet the whole street, get around the street and have a neighbor over are missed); over seeds 1950 to 1955 it is 3 to 6 of 7, and 62 of 96 pool goals. Help and visits already had feed lines and story cards (steps 5 and 6); friends seeking each other show in the feed and activity bubbles ("Sitting out with ...", "Playing with ...", "played together"), with no extra story card.
-- **Next, step 8:** run everything, record the new reference hashes, M1-C section in `M1_PLAYTEST.md`, screenshots.
+- **Step 8, done:** everything run and recorded (§3); new reference hashes in the README; `playtest_week.gd` reports the M1-C figures and has a `--scripted` run; `M1_PLAYTEST.md` §5 compares the unattended week with M1-B and describes the scripted run. Screenshots were taken under xvfb (`--show visit`, `--show person_menu`, `--show person`) and looked at; the story-card lines for help and visits were shortened to fit.
+- **Next: Derek's M1-C judgment** (`M1_PLAYTEST.md` §6) and his answers on proposals P-030 to P-033. Then, separately authorized: entering Maynard Street as data.
 - Then 5 bring meals (D-062), 6 invite a neighbor over (D-063), 7 visibility and goals (raise thresholds; target about half of the shown goals done unattended), 8 run everything, record hashes, M1-C section in `M1_PLAYTEST.md`, screenshots.
 
 Choices made while implementing that Derek may want to look at are recorded as proposals in `DECISIONS.md` as they arise.
@@ -46,22 +47,22 @@ Known from the rounds, not acted on:
 
 ## 3. Test status
 
-Run in the cloud on Linux, Godot 4.7.2 stable, on 2026-12-17 at M1-C step 1:
+Run in the cloud on Linux, Godot 4.7.2 stable, on 2026-12-17 at M1-C step 8:
 
 | Command | Result |
 |---|---|
-| `godot --headless --path game --script res://tests/run_tests.gd` | `112 tests, 2246 checks, 0 failed` |
+| `godot --headless --path game --script res://tests/run_tests.gd` | `143 tests, 2835 checks, 0 failed` (exit 0) |
 | `godot --headless --path game --script res://tools/validate_data.gd` | `Data validation: 0 error(s).` |
-| `xvfb-run godot --path game -- --self-check` | `SELF-CHECK  passed` (with `--headless` it fails spuriously; see §6) |
-| `godot --headless --path game --script res://tools/run_days.gd -- --days 3 --seed 1950` | hash `609012b31177b5e61809d25fd118507f1cc5fb658eb55d7ac31fc58458e494b5` (unchanged) |
-| `godot --headless --path game --script res://tools/run_decade.gd -- --seed 1950` | `Events logged: 5388`, hash `9d475ec1085756455fbc51a0322e45d9fca9fc497ca07a744adf06b2506014bb` (unchanged) |
-| `godot --headless --path game --script res://tools/playtest_week.gd` | hash `109ad66bc899bdf3db4356d62c3913b40abf64999e34050c683832868f176911` (unchanged) |
+| `xvfb-run -a -s "-screen 0 1600x900x24" godot --path game -- --self-check` | `SELF-CHECK  passed` (with `--headless` it fails spuriously; under `xvfb-run` it occasionally reports a panel a few pixels short, see §6) |
+| `godot --headless --path game --script res://tools/run_days.gd -- --days 3 --seed 1950` | hash `61f098b6710f27db1f87c93d8fe4f9ccd3335a1e0bcb46d1205c1e3a1e632c35` (new at M1-C) |
+| `godot --headless --path game --script res://tools/run_decade.gd -- --seed 1950` | `Events logged: 5388`, hash `02223baacb817ae233c185ef423ea7f57cee2bf11ceaf7ff4f8ea8eaef4f28ae` (new at M1-C) |
+| `godot --headless --path game --script res://tools/playtest_week.gd` | hash `bda19f04070b93124cf311c5a7fb4b3c51662bc7fbac83393e288c5701306ab4` (new at M1-C); with `-- --scripted` the scripted run's own hash is `714f16b5be6ffb0fa57178985d18d06b8d8b6e02cf0d7ac2080f49da02475d52` |
 
-M1-C will change behavior, so step 8 records new reference hashes in the README and here.
+Each was run twice with the same result. The previous references (`609012b3…`, `9d475ec1…`, `109ad66b…`) belong to M1-B and M1-P; M1-C changed behavior as D-060 foresaw.
 
 ## 4. Remaining tasks, in order
 
-1. Derek confirmed P-024 to P-029 (D-060 to D-065) and the Maynard Street readings in general (D-066, D-067). M1-C steps 3 to 8 are authorized and in progress: 3 regard-weighted choices, 4 children play together, 5 bring meals to a neighbor, 6 invite a neighbor over (guest shown in the home cutaway), 7 visibility and goals (raise thresholds), with D-064 (first-day birthdays) done alongside step 3; 8 playtest and new reference hashes.
+1. M1-C steps 3 to 8 are built. Derek to play it and give the M1-C judgment, and to confirm or change P-030 to P-033 (how the wording of D-060 to D-063 was read, and the new weekly goals). Observations for him are in `M1_PLAYTEST.md` §5: children seldom play, so D-061 rarely fires unattended; "Bring meals" is seldom offered on the fixture because households restock before they fall below a day's meals and a family of four needs 18 meals in the pantry to spare six.
 2. Research track: readings confirmed. Entering Maynard Street as historical area data (`data/historical/`, provenance per row as set out in `docs/research/MAYNARD_CONFIRMATION.md`) is the next step, **to be authorized by Derek**; swapping the scenario from Fixture Street to Maynard Street is a later step again.
 3. Still open from M1: pacing questions 2, 4, 5 and 7 in `M1_PLAYTEST.md` (question 3, children's play, is addressed by D-061).
 

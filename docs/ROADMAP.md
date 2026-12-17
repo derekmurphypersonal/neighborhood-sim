@@ -1,6 +1,6 @@
 # Roadmap and First Playable Milestone
 
-Status: updated 2026-12-17. **M0 and M1 are accepted (D-048). The M1-P polish pass (D-057, D-058, D-059) is done after eight rounds. M1-C, "Neighbors who matter", is being built: Derek confirmed the step 2 proposals as D-060 to D-065 on 2026-12-17, and steps 3 to 8 are in progress (see the M1-C section). A research track on Maynard Street runs alongside.** See [DECISIONS.md](../DECISIONS.md).
+Status: updated 2026-12-17. **M0 and M1 are accepted (D-048). The M1-P polish pass (D-057, D-058, D-059) is done after eight rounds. M1-C, "Neighbors who matter", is built (steps 1 to 8, D-060 to D-065) and awaits Derek's judgment; proposals P-030 to P-033, made while building it, await his confirmation. A research track on Maynard Street runs alongside.** See [DECISIONS.md](../DECISIONS.md).
 
 Milestones are defined by what a player can do at the end of each, not by which systems exist.
 
@@ -12,7 +12,7 @@ Milestones are defined by what a player can do at the end of each, not by which 
 | **M0** | Groundwork | — nothing yet; a decade runs headless on a fixture, and candidate blocks in the real Linden are identified | Done; no historical data entered yet |
 | **M1** | **A Week on the Block** | live one week of spring 1950 with one household on one block, with pause and speed controls | Accepted (D-048) |
 | M1-P | Polish pass | play that week in a finished-looking small game: title screen, settings, a drawn street, pages, a weekly paper, things to try | Done, eight rounds (D-057, D-058, D-059) |
-| M1-C | Neighbors who matter | see friends seek each other, help a neighbor, host a visit; on Fixture Street; no M2 systems | In progress: proposals confirmed (D-060 to D-065); steps 3 to 8 being built |
+| M1-C | Neighbors who matter | see friends seek each other, help a neighbor, host a visit; on Fixture Street; no M2 systems | Built; awaiting Derek's judgment ([M1_PLAYTEST.md](M1_PLAYTEST.md) §5–6) |
 | M2 | A Year on the Block | play through 1950 continuously, fast-forwarding at will, with birthdays, life events and summaries of skipped time | |
 | M3 | The Decade on the Block | play 1950–1959 on that block, with documented changes arriving on their dates | |
 | M4+ | Widening Linden | play on a growing map, block by researched block | |
@@ -184,7 +184,7 @@ Make the accepted week look and play like a finished small game, still on Fixtur
 7. Trackpad pinch and scroll; person menu and person page; story cards; a furnished home cutaway; the saved game's picture.
 8. Postcard view; folding cards; week-on-week paper; mood icons and conversation pictures; one set of motion timings.
 
-## M1-C: Neighbors who matter *(approved by Derek 2026-12-17; proposals confirmed as D-060 to D-065; being built)*
+## M1-C: Neighbors who matter *(approved by Derek 2026-12-17; proposals confirmed as D-060 to D-065; built, awaiting Derek's judgment)*
 
 **Goal:** make the one-week game on Fixture Street matter. Relationships change what residents do, and the player has a few household choices with real costs. Still on the fictional Fixture Street; no M2 systems (fast-forward detail levels, life events, resident goals).
 
@@ -213,7 +213,7 @@ Progress:
 | 5. Bring meals to a neighbor | Built |
 | 6. Invite a neighbor over | Built |
 | 7. Visibility and goals | Built |
-| 8. Playtest and reference hashes | Not started |
+| 8. Playtest and reference hashes | Done: [M1_PLAYTEST.md](M1_PLAYTEST.md) §5, hashes in the README |
 
 **Parallel research track:** reading the full-resolution 1951 Sanborn sheet 62 for the Oliver Street end of Maynard Street (finding F-058, still `probable`). It enters no data into the game; see "Research still needed for Maynard Street" above and `docs/research/`.
 
