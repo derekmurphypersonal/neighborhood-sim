@@ -28,6 +28,7 @@ static func activity(sim: RefCounted, person: Dictionary) -> String:
 			"go_to": return "Walking where you sent them"
 			"be_inside": return "Going to " + _place_name(sim, action["place_id"])
 			"shop": return "Going shopping at " + _place_name(sim, action["place_id"])
+			"bring_meals": return "Carrying %d meals to the %s" % [int(action.get("meals", 0)), _household_at(sim, action["place_id"])]
 		return "Heading home"
 	match kind:
 		"sleep": return "Asleep"
@@ -43,6 +44,7 @@ static func activity(sim: RefCounted, person: Dictionary) -> String:
 		"sit_out": return "Sitting out with " + given_name(sim, action["other_id"]) if action["other_id"] != "" else "Sitting out front"
 		"visit": return "Calling at a neighbor's door"
 		"go_to": return "Waiting where you sent them"
+		"bring_meals": return "At the door of the " + _household_at(sim, action["place_id"])
 		"call_on": return "Looking for " + given_name(sim, action["other_id"])
 		"talk": return "Talking with " + given_name(sim, action["other_id"])
 	return kind
@@ -52,6 +54,12 @@ static func _place_name(sim: RefCounted, building_id: String) -> String:
 	if sim.area.institutions.has(building_id):
 		return "the " + sim.area.institutions[building_id]["name"]
 	return "the " + str(sim.area.buildings[building_id]["label"]) if sim.area.buildings.has(building_id) else "work"
+
+
+## The name of the household living in a building ("Twoson household").
+static func _household_at(sim: RefCounted, building_id: String) -> String:
+	var household_id: String = sim.state.household_at(building_id)
+	return sim.state.households[household_id]["name"] if household_id != "" else "neighbors"
 
 
 static func _household(sim: RefCounted, entry: Dictionary) -> String:
@@ -152,7 +160,15 @@ static func _event(sim: RefCounted, entry: Dictionary, players: Array, rich: boo
 			return "The %s has nothing in the pantry: meals are thin." % _house(sim, entry, players, rich)
 		"missed_work":
 			return "%s missed a day's work and lost %s in wages." % [_who(sim, entry["person_id"], players, rich), money(entry["lost_cents"])]
+		"helped_neighbor":
+			return "%s brought %d meals to the %s. They will remember it." % [
+				_who(sim, entry["person_id"], players, rich), entry["meals"], sim.state.households[entry["helped_household_id"]]["name"],
+			]
 		"order_failed":
+			if entry.get("reason", "") == "meals":
+				return "%s did not take the meals to the %s: they were no longer needed, or your pantry could not spare them." % [
+					_who(sim, entry["person_id"], players, rich), sim.state.households[entry["helped_household_id"]]["name"],
+				]
 			if entry.get("reason", "") == "closed":
 				return "%s found %s closed." % [_who(sim, entry["person_id"], players, rich), _place_name(sim, entry["place_id"])]
 			return "%s could not find %s: away from the street." % [
@@ -180,8 +196,13 @@ static func event_icon(entry: Dictionary) -> String:
 			return "clock"
 		"household_short_of_money":
 			return "short"
+		"helped_neighbor":
+			return "basket"
 		"order_failed":
-			return "closed" if entry.get("reason", "") == "closed" else "away"
+			match entry.get("reason", ""):
+				"closed": return "closed"
+				"meals": return "plate"
+			return "away"
 	return "dot"
 
 

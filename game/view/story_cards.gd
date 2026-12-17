@@ -29,7 +29,7 @@ const RIGHT_X: float = 894.0
 const TOP_Y: float = 80.0
 const KICKERS: Dictionary = {
 	"meet": "FIRST MEETING", "friends": "NEW FRIENDS", "fallout": "A FALLING-OUT",
-	"cake": "BIRTHDAY", "coin": "PAYDAY",
+	"cake": "BIRTHDAY", "coin": "PAYDAY", "basket": "A HELPING HAND", "guest": "A GUEST AT HOME",
 }
 const PORTRAIT: float = 36.0
 const PAPER: Color = Color("#FFF8E6")

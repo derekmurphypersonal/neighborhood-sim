@@ -160,7 +160,19 @@ func _on_day_start() -> void:
 ##   {"kind": "talk_to", "other_id": <person id>}
 ##   {"kind": "enter", "place_id": <institution building id>}
 ##   {"kind": "use_room", "room_id": <room in the person's own home>}
+##   {"kind": "bring_meals", "household_id": <another household>}  (D-062)
 func give_order(person_id: String, order: Dictionary) -> String:
+	var refusal: String = order_refusal(person_id, order)
+	if refusal != "":
+		return refusal
+	state.people[person_id]["orders"].append(order.duplicate())
+	input_log.append({"at": clock.abs_minute(), "person_id": person_id, "order": order.duplicate()})
+	return ""
+
+
+## Why an order would be refused now, or "" if it would be accepted. Changes
+## nothing, so the view can grey out what cannot be ordered and say why.
+func order_refusal(person_id: String, order: Dictionary) -> String:
 	if not state.people.has(person_id):
 		return "No such person."
 	var person: Dictionary = state.people[person_id]
@@ -184,10 +196,10 @@ func give_order(person_id: String, order: Dictionary) -> String:
 		"talk_to":
 			if not state.people.has(order.get("other_id", "")) or order["other_id"] == person_id:
 				return "No such person to talk to."
+		"bring_meals":
+			return Economy.bring_meals_refusal(self, person, str(order.get("household_id", "")))
 		_:
 			return "Unknown order."
-	person["orders"].append(order.duplicate())
-	input_log.append({"at": clock.abs_minute(), "person_id": person_id, "order": order.duplicate()})
 	return ""
 
 

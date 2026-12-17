@@ -409,6 +409,7 @@ func _show_simulation(shown: Simulation) -> void:
 	world_view.building_info_requested.connect(_show_building)
 	world_view.person_info_requested.connect(_show_person)
 	world_view.person_talk_requested.connect(_on_person_talk_requested)
+	world_view.person_order_requested.connect(_on_person_order_requested)
 	add_child(world_view)
 	# Over the street, under the panels.
 	if _focus_ring != null:
@@ -994,7 +995,54 @@ func _show_person(person_id: String) -> void:
 	elif _is_players(selected_id):
 		actions.append(["Talk", func() -> void: hud.close_sheet(); _on_person_talk_requested(person_id),
 				"Send %s to talk to %s" % [Describe.given_name(simulation, selected_id), given]])
+		for kind: String in ["bring_meals"]:
+			var order: Dictionary = _household_order(person_id, kind)
+			var refusal: String = simulation.order_refusal(selected_id, order)
+			actions.append([_household_order_label(person_id, kind), func() -> void: _on_person_order_requested(person_id, kind),
+					refusal if refusal != "" else _household_order_hint(person_id, kind)])
 	_open_sheet("About this person", Describe.person_info(simulation, person_id), actions, "Close", hud.person_page(person_id))
+
+
+## A household order about a neighbor, for the selected member to carry out.
+func _household_order(person_id: String, kind: String) -> Dictionary:
+	match kind:
+		"bring_meals":
+			return {"kind": "bring_meals", "household_id": simulation.state.people[person_id]["household_id"]}
+	return {"kind": kind, "other_id": person_id}
+
+
+func _household_order_label(person_id: String, kind: String) -> String:
+	match kind:
+		"bring_meals":
+			return "Bring %d meals" % int(simulation.tuning["help_meals"])
+	return "Invite %s over" % Describe.given_name(simulation, person_id)
+
+
+func _household_order_hint(person_id: String, kind: String) -> String:
+	var member: String = Describe.given_name(simulation, selected_id)
+	match kind:
+		"bring_meals":
+			return "%s carries %d meals from your pantry to the %s" % [member, int(simulation.tuning["help_meals"]),
+					simulation.state.households[simulation.state.people[person_id]["household_id"]]["name"]]
+	return "Ask %s over to your home for an hour at 7 pm" % Describe.given_name(simulation, person_id)
+
+
+## A household order chosen from the person menu or a person page. When it
+## cannot be given now, the reason is shown instead.
+func _on_person_order_requested(person_id: String, kind: String) -> void:
+	if simulation == null:
+		return
+	if not _is_players(selected_id):
+		hud.show_message("Choose one of your household first.")
+		return
+	var order: Dictionary = _household_order(person_id, kind)
+	var refusal: String = simulation.order_refusal(selected_id, order)
+	if refusal != "":
+		hud.show_message(refusal)
+		world_view.add_toast(refusal)
+		return
+	hud.close_sheet()
+	_give_order(selected_id, order)
 
 
 ## "Talk to" from the person menu: the same order as clicking a neighbor on
@@ -1198,6 +1246,8 @@ func _give_order(person_id: String, order: Dictionary) -> void:
 			world_view.add_toast("You sent %s to the %s." % [given_name, (simulation.area.interiors[home]["rooms"][order["room_id"]]["name"] as String).to_lower()])
 		"enter":
 			world_view.add_toast("You sent %s into %s." % [given_name, simulation.area.institutions[order["place_id"]]["name"]])
+		"bring_meals":
+			world_view.add_toast("%s will carry %d meals to the %s." % [given_name, int(simulation.tuning["help_meals"]), simulation.state.households[order["household_id"]]["name"]])
 	hud.show_message("Order given to %s." % given_name)
 	_sound("order")
 
@@ -1288,6 +1338,13 @@ func _announce_event(event: Dictionary) -> void:
 			_chime(_chime_notice)
 		"order_failed":
 			world_view.add_toast(Describe.event(simulation, event))
+			_chime(_chime_notice)
+		"helped_neighbor":
+			var helped: Dictionary = simulation.state.households[event["helped_household_id"]]
+			var thanked: Array[String] = [str(event["person_id"])]
+			if not (helped["member_ids"] as Array).is_empty():
+				thanked.append(str(helped["member_ids"][0]))
+			_story("basket", thanked, "%s brings meals to the %s" % [Describe.given_name(simulation, event["person_id"]), helped["name"]], event["person_id"])
 			_chime(_chime_notice)
 		"payday", "rent_paid", "shopping", "empty_pantry", "household_short_of_money", "missed_work":
 			# Money news is announced for the player's own household only.

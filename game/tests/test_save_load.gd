@@ -359,3 +359,47 @@ func test_saving_while_children_play_together() -> void:
 	playing.advance_minutes(5)
 	check_eq(joiner["action"].get("kind", ""), "play_together", "and are still at it five minutes later")
 	_check_exact(playing, "playing together")
+
+
+const MEALS_ORDER: Dictionary = {"kind": "bring_meals", "household_id": "fx_hh_2"}
+
+
+## Monday 09:00 with the Twosons out of food and an order to bring them meals
+## just given to Testa Oneworth.
+func _meals_ordered() -> Simulation:
+	var simulation: Simulation = _new()
+	simulation.advance_minutes(180)
+	simulation.state.households["fx_hh_2"]["pantry_meals"] = 0
+	check_eq(simulation.give_order("fx_p_01", MEALS_ORDER), "", "the meals order is given")
+	return simulation
+
+
+func test_saving_with_a_meals_order_waiting() -> void:
+	var simulation: Simulation = _meals_ordered()
+	check_eq((simulation.state.people["fx_p_01"]["orders"] as Array).size(), 1, "the order waits to be carried out")
+	_check_exact(simulation, "a meals order waiting")
+
+
+func test_saving_while_a_meals_order_waits_out_a_talk() -> void:
+	var simulation: Simulation = _new()
+	simulation.advance_minutes(180)
+	simulation.state.households["fx_hh_2"]["pantry_meals"] = 0
+	var testa: Dictionary = simulation.state.people["fx_p_01"]
+	var found: bool = _run_until(simulation, func() -> bool: return testa["action"].get("kind", "") == "talk")
+	check(found, "Testa falls into a talk")
+	simulation.state.households["fx_hh_2"]["pantry_meals"] = 0
+	check_eq(simulation.give_order("fx_p_01", MEALS_ORDER), "", "the meals order is given during the talk")
+	simulation.tick()
+	check_eq(testa["action"].get("kind", ""), "talk", "the talk plays out first (D-043)")
+	_check_exact(simulation, "a meals order waiting out a talk")
+
+
+func test_saving_at_the_door_with_meals_delivered() -> void:
+	var simulation: Simulation = _meals_ordered()
+	var testa: Dictionary = simulation.state.people["fx_p_01"]
+	var found: bool = _run_until(simulation, func() -> bool: return testa["action"].get("kind", "") == "bring_meals" and testa["action"]["started"])
+	check(found, "Testa reaches the Twosons' door")
+	check_eq(simulation.state.households["fx_hh_2"]["pantry_meals"], 6, "with the meals")
+	var carry: Dictionary = Records.new_action("x", "x", "x", "x")
+	check(carry.has("meals"), "the action record has the meals field")
+	_check_exact(simulation, "at the door after bringing meals")

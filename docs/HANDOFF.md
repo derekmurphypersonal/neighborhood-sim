@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated: 2026-12-17, by Claude (Opus 5.5), at M1-C step 4 (children of friendly households play together, D-061).
+Last updated: 2026-12-17, by Claude (Opus 5.5), at M1-C step 5 ("Bring meals to a neighbor", D-062).
 
 This file says what is in progress and what is next. Settled matters are in [DECISIONS.md](../DECISIONS.md) and [ROADMAP.md](ROADMAP.md) and are not repeated here. Read `DECISIONS.md` first, then this.
 
@@ -12,7 +12,8 @@ M1-C steps 3 to 8 are authorized (D-060 to D-065). Progress, one commit per step
 
 - **Step 3, done:** regard steers choices (D-060) and a game's first day gets its birthdays (D-064). Regard thresholds are tuning values shared by the simulation, `week_goals.gd` (now takes `tuning`) and `Describe.relationship_word(tuning, ...)`. Tests in `game/tests/test_neighbors.gd`. Behavior changed, so the reference hashes in the README are stale until step 8 records new ones.
 - **Step 4, done:** children of friendly households play together (D-061), as `play_together` actions settled through the conversation code (a `conversation` event with `play: true`). Observation for step 8: children play rarely in the unattended week (9 play sessions on the default seed, M1 pacing question 3), so D-061 seldom fires on its own; tests set up the moment directly.
-- **Next, step 5:** "Bring meals to a neighbor" (D-062).
+- **Step 5, done:** "Bring meals to a neighbor" (D-062). `Simulation.order_refusal()` gives the reason an order would be refused without changing anything; the view uses it to grey the person-menu row ("Bring 6 meals to the ... household") and the person page's "Bring 6 meals" button and to say why when chosen. Feed line, story card ("A HELPING HAND"), toast. Tests in `test_household_orders.gd`; save tests for the order waiting (also while a talk plays out) and at the door after delivery. On Fixture Street the walk takes under a minute, so a helper is never "on the way" between two ticks.
+- **Next, step 6:** "Invite a neighbor over" (D-063).
 - Then 5 bring meals (D-062), 6 invite a neighbor over (D-063), 7 visibility and goals (raise thresholds; target about half of the shown goals done unattended), 8 run everything, record hashes, M1-C section in `M1_PLAYTEST.md`, screenshots.
 
 Choices made while implementing that Derek may want to look at are recorded as proposals in `DECISIONS.md` as they arise.
@@ -74,6 +75,6 @@ Everything in section 8 of an earlier version of this file (in git history) stil
 - Decorations use `String.hash()` and their own `RandomNumberGenerator`s, never the simulation's streams. Keep it that way so the simulation hash cannot change because of drawing.
 - Map clicks now fire on mouse **release** (so dragging the view does not click). Right-click still fires on press.
 - The HUD agent's sheet backdrop blocks clicks on the map while a sheet is open; keyboard handling is unchanged.
-- The self-check needs a display since the M1-P rounds: with `--headless` it reports spurious problems (panel sizes, "the map could not be pictured"), differently each run. Run it under `xvfb-run` in the cloud.
+- The self-check needs a display since the M1-P rounds: with `--headless` it reports spurious problems (panel sizes, "the map could not be pictured"), differently each run. Run it under `xvfb-run` in the cloud. Even under `xvfb-run` it occasionally (about one run in four at M1-C step 5) reports "the panels did not come back where they were" with the feed a few pixels shorter after the postcard view; rerunning passes. A timing matter in the slide animation, not looked into.
 - `.uid` files are half committed (17 under `game/view/`, the rest untracked) and `.import` files never; leave them as they are until Derek decides P-029 (see `ARCHITECTURE.md` §5).
 - Another agent may be editing `docs/research/` at the same time; do not touch it from documentation or code work.

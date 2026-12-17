@@ -157,6 +157,66 @@ static func finish_meal(sim: RefCounted, person: Dictionary) -> void:
 		})
 
 
+# --- Bringing meals to a neighbor (D-062) -----------------------------------
+
+## The first day (Monday) of the week a day falls in.
+static func week_start(day: int) -> int:
+	return day - (SimDate.weekday(day) + 6) % 7
+
+
+## True when a household could do with meals brought to it: its pantry holds
+## less than one day's meals, or it has had a thin meal this week.
+static func needs_meals(sim: RefCounted, household: Dictionary) -> bool:
+	return household["pantry_meals"] < meals_per_day(sim, household) \
+			or household["last_empty_pantry_day"] >= week_start(sim.clock.day_index)
+
+
+## Why this person cannot carry meals to that household now, or "" if they
+## can: an adult of the player's household, another household that needs
+## them, and enough in their own pantry to keep a day's meals afterwards.
+static func bring_meals_refusal(sim: RefCounted, person: Dictionary, household_id: String) -> String:
+	if not sim.state.households.has(household_id) or household_id == person["household_id"]:
+		return "Choose another household to bring meals to."
+	if SimDate.age_on(person["birth_day"], sim.clock.day_index) < int(sim.tuning["adult_min_age"]):
+		return "Only a grown-up can carry meals to a neighbor."
+	var target: Dictionary = sim.state.households[household_id]
+	if not needs_meals(sim, target):
+		return "The %s is not short of food." % target["name"]
+	var own: Dictionary = sim.state.households[person["household_id"]]
+	var meals: int = int(sim.tuning["help_meals"])
+	if own["pantry_meals"] - meals < meals_per_day(sim, own):
+		return "Your pantry cannot spare %d meals and keep a day's food (%d in it)." % [meals, own["pantry_meals"]]
+	return ""
+
+
+## The meals come out of the pantry as the helper sets off.
+static func pack_meals(sim: RefCounted, person: Dictionary, action: Dictionary) -> void:
+	var own: Dictionary = sim.state.households[person["household_id"]]
+	var meals: int = int(sim.tuning["help_meals"])
+	own["pantry_meals"] -= meals
+	action["meals"] = meals
+
+
+## The helper has reached the door: the meals go into that household's
+## pantry, and its members think better of the helper and their household.
+static func deliver_meals(sim: RefCounted, person: Dictionary, action: Dictionary) -> void:
+	var household_id: String = sim.state.household_at(action["place_id"])
+	if household_id == "" or int(action["meals"]) <= 0:
+		return
+	var target: Dictionary = sim.state.households[household_id]
+	target["pantry_meals"] += int(action["meals"])
+	var helpers: Array = sim.state.households[person["household_id"]]["member_ids"]
+	for member_id: String in target["member_ids"]:
+		for helper_id: String in helpers:
+			var amount: int = int(sim.tuning["help_regard_helper"]) if helper_id == person["id"] else int(sim.tuning["help_regard_household"])
+			sim.state.add_regard(member_id, helper_id, amount)
+	sim.state.log_event(sim.clock.day_index, sim.clock.minute_of_day, "helped_neighbor", 2, {
+		"person_id": person["id"], "household_id": person["household_id"],
+		"helped_household_id": household_id, "meals": int(action["meals"]),
+	})
+	action["meals"] = 0
+
+
 # --- The abstract level ------------------------------------------------------
 
 ## One day at the abstract level, when nobody's movements are followed:

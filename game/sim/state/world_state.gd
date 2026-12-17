@@ -51,6 +51,22 @@ func regard(person_a: String, person_b: String) -> int:
 	return record["a_to_b"] if record["a"] == person_a else record["b_to_a"]
 
 
+## The household living in a building, or "".
+func household_at(home_id: String) -> String:
+	for household_id: String in sorted_household_ids():
+		if households[household_id]["home_id"] == home_id:
+			return household_id
+	return ""
+
+
+## Raises (or lowers) how one person regards another, creating the record if
+## the two have never met. Regard stays within -100..100.
+func add_regard(from_id: String, about_id: String, amount: int) -> void:
+	var record: Dictionary = relationship(from_id, about_id)
+	var field: String = "a_to_b" if record["a"] == from_id else "b_to_a"
+	record[field] = clampi(int(record[field]) + amount, -100, 100)
+
+
 ## "Mutual regard" (D-060): the lower of the two directions, 0 if the two
 ## have never met. Only reads; never creates a record.
 func mutual_regard(person_a: String, person_b: String) -> int:

@@ -24,6 +24,10 @@ signal person_info_requested(person_id: String)
 ## From the person menu: "Talk to <name>", offered only when one of the
 ## player's household is selected and the person is a neighbour.
 signal person_talk_requested(person_id: String)
+## From the person menu: a household order about this neighbor ("meals":
+## bring meals to their household; "invite": invite them over). Main gives
+## the order or, when it cannot be given now, says why.
+signal person_order_requested(person_id: String, kind: String)
 
 const Simulation := preload("res://sim/simulation.gd")
 const Area := preload("res://sim/world/area.gd")
@@ -82,6 +86,8 @@ const TEAL_DARK: Color = Color("#22474B")
 const MUSTARD: Color = Color("#E0A526")
 const CHERRY: Color = Color("#B5442F")
 const INK: Color = Color("#3B2F2A")
+## The basket mark in the person menu.
+const LEAF_MENU: Color = Color("#5E8C4A")
 
 # The world palette.
 const COLOR_GRASS: Color = Color(0.53, 0.65, 0.42)
@@ -1663,7 +1669,7 @@ func _order_destination(person: Dictionary) -> Dictionary:
 		return {}
 	var kind: String = action["kind"]
 	var place: String = action["place_id"]
-	if action["where"] == Records.AT_OUTSIDE and (kind == "go_to" or kind == "visit" or kind == "call_on"):
+	if action["where"] == Records.AT_OUTSIDE and (kind == "go_to" or kind == "visit" or kind == "call_on" or kind == "bring_meals"):
 		var path: Array = action["path"]
 		var end: Vector2 = Vector2(float(action["tx"]), float(action["ty"])) if path.is_empty() else _world_point(path[path.size() - 1])
 		return {"point": end, "flag": place if area.buildings.has(place) else ""}
@@ -5296,6 +5302,11 @@ func open_person_menu(person_id: String) -> void:
 	var viewer: Dictionary = simulation.state.people.get(selected_id, {})
 	if not viewer.is_empty() and selected_id != person_id and _is_players_person(viewer) and not _is_players_person(person):
 		items.append(["talk", "Talk to %s" % name])
+		# Household orders, greyed when they cannot be given now (the reason
+		# is shown if chosen anyway).
+		var meals_order: Dictionary = {"kind": "bring_meals", "household_id": person["household_id"]}
+		items.append(["meals", "Bring %d meals to the %s" % [int(simulation.tuning["help_meals"]), simulation.state.households[person["household_id"]]["name"]],
+				simulation.order_refusal(selected_id, meals_order)])
 	items.append(["follow", "Follow %s" % name])
 	items.append(["about", "About %s" % name])
 	_menu = {"person_id": person_id, "items": items}
@@ -5341,6 +5352,8 @@ func _menu_choose(action: String, person_id: String) -> void:
 	match action:
 		"talk":
 			person_talk_requested.emit(person_id)
+		"meals":
+			person_order_requested.emit(person_id, "bring_meals")
 		"follow":
 			follow_person(person_id)
 		"about":
@@ -5384,7 +5397,18 @@ func _draw_person_menu() -> void:
 			"about":
 				_cv.draw_circle(mark, 5.5, dot)
 				_cv.draw_string(_font, mark + Vector2(-1.8, 4.0), "i", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color.WHITE)
-		_cv.draw_string(_font, row.position + Vector2(24, MENU_ROW_HEIGHT / 2.0 + 4.5), items[index][1], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, INK)
+			"meals":
+				# A small basket.
+				_cv.draw_arc(mark + Vector2(0, -0.5), 3.4, PI, TAU, 8, LEAF_MENU, 1.4)
+				_fill(PackedVector2Array([mark + Vector2(-5, -0.5), mark + Vector2(5, -0.5), mark + Vector2(3.6, 4.6), mark + Vector2(-3.6, 4.6)]), LEAF_MENU)
+			"invite":
+				# A small house with a lit door.
+				_fill(PackedVector2Array([mark + Vector2(-5.5, -0.5), mark + Vector2(0, -5.5), mark + Vector2(5.5, -0.5)]), MUSTARD.darkened(0.2))
+				_cv.draw_rect(Rect2(mark + Vector2(-4, -0.5), Vector2(8, 5.5)), MUSTARD.darkened(0.2))
+				_cv.draw_rect(Rect2(mark + Vector2(-1, 1.5), Vector2(2, 3.5)), Color("#FFE9A8"))
+		# A row that cannot be chosen now is greyed; choosing it says why.
+		var unavailable: bool = (items[index] as Array).size() > 2 and str(items[index][2]) != ""
+		_cv.draw_string(_font, row.position + Vector2(24, MENU_ROW_HEIGHT / 2.0 + 4.5), items[index][1], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(INK, 0.42) if unavailable else INK)
 
 
 func _unhandled_key_input(event: InputEvent) -> void:

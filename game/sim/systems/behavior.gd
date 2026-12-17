@@ -403,6 +403,21 @@ static func _from_order(sim: RefCounted, person: Dictionary, order: Dictionary, 
 			use["room_kind"] = kind
 			use["minutes"] = int(sim.tuning["order_stay_minutes"])
 			return use
+		"bring_meals":
+			# Conditions may have changed since the order was given.
+			if Economy.bring_meals_refusal(sim, person, order["household_id"]) != "":
+				sim.state.log_event(sim.clock.day_index, sim.clock.minute_of_day, "order_failed", 1, {
+					"person_id": person["id"], "helped_household_id": order["household_id"], "reason": "meals",
+				})
+				return {}
+			var target_home: String = sim.state.households[order["household_id"]]["home_id"]
+			var carry: Dictionary = Records.new_action("bring_meals", "player", Records.AT_OUTSIDE, target_home)
+			var door_front: Array = sim.area.front_of(target_home)
+			carry["tx"] = door_front[0]
+			carry["ty"] = door_front[1]
+			carry["minutes"] = int(sim.tuning["visit_wait_minutes"])
+			Economy.pack_meals(sim, person, carry)
+			return carry
 		"talk_to":
 			var other: Dictionary = sim.state.people[order["other_id"]]
 			var call: Dictionary = Records.new_action("call_on", "player", Records.AT_OUTSIDE, "")
@@ -492,6 +507,8 @@ static func _arrive(sim: RefCounted, person: Dictionary, action: Dictionary) -> 
 	action["started"] = true
 	var now: int = sim.clock.abs_minute()
 	action["ends_at"] = action["until"] if action["until"] >= 0 else now + action["minutes"]
+	if action["kind"] == "bring_meals":
+		Economy.deliver_meals(sim, person, action)
 	# A child come to play beside another: together if the other is still
 	# playing there on their own, otherwise just playing (D-061).
 	if action["kind"] == "play" and action["other_id"] != "":

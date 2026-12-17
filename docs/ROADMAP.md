@@ -210,7 +210,7 @@ Progress:
 |---|---|
 | 3. Regard-weighted choices, first-day birthdays | Built |
 | 4. Children play together | Built |
-| 5. Bring meals to a neighbor | Not started |
+| 5. Bring meals to a neighbor | Built |
 | 6. Invite a neighbor over | Not started |
 | 7. Visibility and goals | Not started |
 | 8. Playtest and reference hashes | Not started |

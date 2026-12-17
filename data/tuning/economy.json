@@ -9,6 +9,9 @@
     {"id": "shop_minutes", "value": 15, "label": "gameplay_tuned", "note": "Length of a shopping trip once inside the store."},
     {"id": "work_attendance_minutes", "value": 240, "label": "gameplay_tuned", "note": "Minutes of work in a day that count as a day worked, for wages."},
     {"id": "hunger_after_thin_meal", "value": 55000, "label": "gameplay_tuned", "note": "With nothing in the pantry a meal is a thin one: hunger is left no better than this."},
-    {"id": "shop_min_age", "value": 16, "label": "gameplay_tuned", "note": "Youngest age at which a person is sent to do the household's shopping."}
+    {"id": "shop_min_age", "value": 16, "label": "gameplay_tuned", "note": "Youngest age at which a person is sent to do the household's shopping."},
+    {"id": "help_meals", "value": 6, "label": "gameplay_tuned", "note": "Meals carried from the player's pantry by the 'Bring meals to a neighbor' order (D-062)."},
+    {"id": "help_regard_helper", "value": 8, "label": "gameplay_tuned", "note": "Regard each member of a helped household gains toward the one who brought the meals (D-062)."},
+    {"id": "help_regard_household", "value": 4, "label": "gameplay_tuned", "note": "Regard each member of a helped household gains toward the rest of the helper's household (D-062)."}
   ]
 }
