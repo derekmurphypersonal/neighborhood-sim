@@ -16,3 +16,7 @@ Source: the Library of Congress "Sanborn maps" data package published by LC Labs
 | `sanborn03774_007_79.jpg` | 1957 volume, sheet 70 |
 
 In the 1951 volume, image number equals sheet number for sheets 60 to 75. In the 1957 volume the images are not in sheet order and many sheets appear twice.
+
+## Measurement script
+
+`maynard_measure.py` (Python 3, standard library only) holds the pixel readings Claude took on 2026-12-17 from the full-resolution 1951 and 1957 sheet 62 images (S-SANBORN-LOC-IIIF; those images are kept outside the repository) and converts them to the Maynard St. area's local frame in feet (P-034; findings F-066 to F-070). Running it prints the converted geometry as JSON, from which `data/historical/areas/maynard_street/` was written. If a reading is corrected, change it in the script, rerun, and carry the new numbers into the data with a new finding.

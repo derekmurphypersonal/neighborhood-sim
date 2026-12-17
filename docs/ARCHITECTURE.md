@@ -1,6 +1,6 @@
 # Architecture
 
-Status: updated 2026-12-17, after M1 was accepted (D-048) and the eight M1-P polish rounds (D-057, D-058, D-059), and with M1-C built (§4, "As built (M1-C)"). Confirmed: engine (D-015, pinned at 4.7.2 by D-036), presentation (D-016), separate seeded core (D-017, D-025), JSON data layers (D-020), requirements D-023 to D-029, testing approach (D-031), area and scenario data (D-039), exact saves (D-040). Also confirmed: plain-dictionary records under a no-fractions rule (D-042) and the save-loading contract (D-047). Choices made while building M1-B were proposals P-016 to P-022, now confirmed as D-049 to D-055, and the M1-P look, P-023, is confirmed as D-058; the P-numbers are kept below where they apply. The policy for Godot's `.uid` and `.import` files is D-065 (§5). Sections below say what is built and what is design only. See [DECISIONS.md](../DECISIONS.md).
+Status: updated 2026-12-17, after M1 was accepted (D-048) and the eight M1-P polish rounds (D-057, D-058, D-059), and with M1-C built (§4, "As built (M1-C)"); M1-D part 1 (the researched Maynard St. area as data, P-034 to P-037) added on 2026-12-17. Confirmed: engine (D-015, pinned at 4.7.2 by D-036), presentation (D-016), separate seeded core (D-017, D-025), JSON data layers (D-020), requirements D-023 to D-029, testing approach (D-031), area and scenario data (D-039), exact saves (D-040). Also confirmed: plain-dictionary records under a no-fractions rule (D-042) and the save-loading contract (D-047). Choices made while building M1-B were proposals P-016 to P-022, now confirmed as D-049 to D-055, and the M1-P look, P-023, is confirmed as D-058; the P-numbers are kept below where they apply. The policy for Godot's `.uid` and `.import` files is D-065 (§5). Sections below say what is built and what is design only. See [DECISIONS.md](../DECISIONS.md).
 
 This document must be kept current: when the structure of the code changes, this file changes in the same commit, and any change of decision is recorded in `DECISIONS.md`.
 
@@ -102,7 +102,7 @@ CLAUDE.md  DECISIONS.md  README.md  .gitignore
 docs/                    design and research documents
 research/                working copies of source scans (images not in version control)
 data/
-  historical/            sourced records with provenance (immutable; empty so far)
+  historical/            sourced records with provenance (immutable); areas/maynard_street/ is the first
   fiction/
     scenarios/           where and when a game starts, who lives there, which interiors are used
     schedules.json       timetables for weekdays, Saturdays and Sundays
@@ -132,7 +132,7 @@ tools/                   make_audio.py (regenerates placeholder audio; Python, n
 
 Notes:
 
-- **Areas and scenarios (D-039).** `world_loader.gd` takes a scenario name, reads the scenario, then the area it names, the floor plans, schedules and tuning, gives each building the interior the scenario assigns it (refusing a plan not made for that building type), and returns one "world" for the simulation. An area file that declares `"fictional": true` marks the area as a stand-in, and the view shows a banner. A researched area would sit under `data/historical/areas/` with the same record shapes. A test checks that no file in the core mentions a particular place.
+- **Areas and scenarios (D-039).** `world_loader.gd` takes a scenario name, reads the scenario, then the area it names, the floor plans, schedules and tuning, gives each building the interior the scenario assigns it (refusing a plan not made for that building type), and returns one "world" for the simulation. An area file that declares `"fictional": true` marks the area as a stand-in, and the view shows a banner. A researched area sits under `data/historical/areas/` with the same record shapes; one exists, the Maynard St. area (M1-D part 1), not yet used by any scenario. `load_area()` loads an area alone through the same code, for the validation tool and tests. Area files are not rounded on reading (their feet may have tenths; `Area` turns them into whole inches), and the loader reports a building that names an unknown lot. A test checks that no file in the core mentions a particular place.
 - **`data/` sits beside the Godot project,** so research files can be reviewed without the engine. This works when running from the repository; an exported build needs a decision (Q-016).
 - **Scripts refer to each other with `preload` constants, not `class_name`,** so headless runs do not depend on the editor's import step.
 - **The view** builds its controls in code. `main.gd` owns the simulation and advances it with real time, and handles the menu (save and load through `SaveGame`), the week summary, the building sheet and the person page; `world_view.gd` draws the street and the cutaway of the player's home, owns the camera (scroll to zoom, drag or arrow keys to pan, R to reset) and turns clicks into orders on mouse release (right-click asks for building information); its decorations (trees, shrubs, fences, lamps, parked cars, paint colors) are invented, chosen deterministically from IDs and never stored in simulation state (P-023); `hud.gd` shows the clock, panel, feed, the week's things to try (a card under the home cutaway) and sheets; `main.gd` works the goals out each time the simulation advances and announces one only when it becomes done during play; `describe.gd` turns actions, events and reports into words. They read state, call the read-only reports, and call `give_order()`; loading a save replaces the simulation through `SaveGame.restore()`.
@@ -152,7 +152,7 @@ Notes:
 
 ## 6. Testing and validation *(confirmed, D-031)*
 
-**A lightweight in-repository test runner, no add-ons.** Verified on the pinned engine version: Godot provides headless execution of a script (`--headless --script`) and process exit codes; it does not ship a GDScript unit-test framework. The runner is about seventy lines built on those. There are currently 105 tests, making 2014 checks.
+**A lightweight in-repository test runner, no add-ons.** Verified on the pinned engine version: Godot provides headless execution of a script (`--headless --script`) and process exit codes; it does not ship a GDScript unit-test framework. The runner is about seventy lines built on those. There are currently 151 tests, making 2995 checks (2026-12-17, M1-D part 1).
 
 - `game/tests/run_tests.gd` finds every `test_*.gd` in `game/tests/`, runs each method whose name starts with `test_` on a fresh instance, prints a report, and exits 0 if all passed or 1 otherwise. A test that makes no checks counts as a failure.
 - `game/tests/test_case.gd` is the base class, with `check` and `check_eq`.
@@ -162,7 +162,8 @@ Commands are in the [README](../README.md).
 
 | Kind | What it checks | State |
 |---|---|---|
-| **Data validation** | Layer matches directory; provenance rules; sources registered and not tertiary-only; hypothesis has reasoning; no fictional or placeholder status in `historical/`; fixture declared fictional and free of real place names; tuning values labeled; every scenario loads with valid references, including interior assignments that fit the building type and whole-number money fields | Built |
+| **Data validation** | Layer matches directory; provenance rules; sources registered and not tertiary-only; every historical record and every `field_provenance` block cites a finding logged in `FINDINGS.md`, under the same rules; hypothesis has reasoning; no fictional or placeholder status in `historical/`; fixture declared fictional and free of real place names; tuning values labeled; every scenario loads with valid references, including interior assignments that fit the building type and whole-number money fields; every area under `data/historical/areas/` loads | Built |
+| **Historical area tests** | The Maynard St. area loads through the same loader with no errors; every building stands on a known lot and gets a door and front; fractional feet survive loading; no fixture names or IDs; the area states its coordinate reference; every file is historical-layer | Built |
 | **Calendar and age tests** | Real weekdays and leap years; every day from 1880 to 1960 round-trips; ages from dates of birth | Built |
 | **Randomness tests** | Same seed repeats; different seeds differ; streams are independent | Built |
 | **World tests** | Scenario loads; the player's home has a fictional interior; placeholder flag; derived doors and fronts; routes; a second area works; the core names no particular place | Built |
@@ -179,7 +180,7 @@ Commands are in the [README](../README.md).
 | **Immutability test** | Every file under `data/` is byte-identical after running | Built |
 | **Presentation** | `-- --self-check` loads the main scene, confirms the audio loaded (both pieces of music, chimes, every interface sound and both ambience loops, each on its bus, and that no player was ever started) and checks the ambience and music day/night mixes, gives an order, runs a day and a half through the same path as play, opens every building sheet and the week summary, and saves and loads through the menu into a scratch folder, checking the state is identical; a screenshot can be captured under a virtual display (`-- --screenshot <file> --minutes <n>`, optionally with `--show week`, `building`, `store` or `menu` to open a sheet first, or `--show title` for the title screen, and `--zoom <factor>` to zoom the map) | Built as a command, not part of the test suite. Looks and sound are judged by a person; mouse and keyboard control is not exercised automatically |
 
-Still to add when the data exists: checks on IDs resolving between records, validity intervals and geometry.
+Still to add: checks on validity intervals, and on IDs resolving between records beyond a building's lot (for example a lot's `street_id`).
 
 ## 7. Dependencies
 

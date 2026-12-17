@@ -1,6 +1,6 @@
 # World Data Model
 
-Status: updated 2026-11-15 for M1-B steps 1 to 10; checked 2026-12-17 (the M1-P polish pass added no data shapes); updated 2026-12-17 for M1-C (new tuning values, the action fields `meals` and `other_id` uses, new event types, the saved invitation). Confirmed: layer separation (D-020), provenance (D-019), geometry independent of presentation (D-016), historical identity apart from simulation state (D-023), provenance-preserving divergence (D-024), fictional interiors (D-032), date-of-birth aging (D-030), player-driven divergence (D-033), area and scenario data (D-039), exact saves (D-040). Also confirmed: plain-dictionary records with no fractional numbers (D-042). Sections 13 and 14 describe what is built, including shapes introduced in M1-B under proposals P-016, P-017 and P-019, since confirmed as D-049, D-050 and D-052; the rest is the agreed design, of which only part exists in code. See [DECISIONS.md](../DECISIONS.md).
+Status: updated 2026-12-17 for M1-D part 1 (the researched Maynard St. area; field provenance and the findings rule as built, P-034 to P-037); earlier updated 2026-11-15 for M1-B steps 1 to 10; checked 2026-12-17 (the M1-P polish pass added no data shapes); updated 2026-12-17 for M1-C (new tuning values, the action fields `meals` and `other_id` uses, new event types, the saved invitation). Confirmed: layer separation (D-020), provenance (D-019), geometry independent of presentation (D-016), historical identity apart from simulation state (D-023), provenance-preserving divergence (D-024), fictional interiors (D-032), date-of-birth aging (D-030), player-driven divergence (D-033), area and scenario data (D-039), exact saves (D-040). Also confirmed: plain-dictionary records with no fractional numbers (D-042). Sections 13 and 14 describe what is built, including shapes introduced in M1-B under proposals P-016, P-017 and P-019, since confirmed as D-049, D-050 and D-052; the rest is the agreed design, of which only part exists in code. See [DECISIONS.md](../DECISIONS.md).
 
 ## 1. Layers *(confirmed, D-020, D-023)*
 
@@ -16,7 +16,7 @@ World data is kept in four separate authored layers, plus generated simulation s
 
 **Historical identity is immutable; simulation state is mutable** (D-023). The historical layer says what a place *is* according to the record. Simulation state says what is *happening* there in this playthrough. State refers to historical records by ID and never copies or alters them. Nothing the player or the simulation does can write to `data/historical/`.
 
-Files are JSON, each of the form `{"layer": "<layer>", "records": [...]}`, where the layer must match the directory *(implemented and enforced by the validator)*. A fixture file must also declare `"fictional": true` with a notice, and may not contain the real place names (D-035). One file per entity type per area (for example `data/historical/blocks/<block_id>/buildings.json`), so a research change shows up as a small, reviewable diff.
+Files are JSON, each of the form `{"layer": "<layer>", "records": [...]}`, where the layer must match the directory *(implemented and enforced by the validator)*. A fixture file must also declare `"fictional": true` with a notice, and may not contain the real place names (D-035). One file per entity type per area (for example `data/historical/areas/maynard_street/buildings.json`), so a research change shows up as a small, reviewable diff.
 
 ## 2. Provenance *(confirmed, D-019)*
 
@@ -40,7 +40,8 @@ Rules, enforced by a validation tool ([ARCHITECTURE.md §6](ARCHITECTURE.md)):
 - `hypothesis` requires `reasoning`.
 - Records in `data/fiction/` carry `"status": "fictional"`. Records in `data/dev_fixture/` carry `"status": "placeholder"`. Neither status may appear in `data/historical/`.
 - Tertiary sources may not be the only source for a record.
-- Provenance can be attached to an individual field when one attribute is less certain than the rest of the record.
+- Provenance can be attached to an individual field when one attribute is less certain than the rest of the record. *(As built, P-037.)* A record's `field_provenance` is an object with one provenance block per field, keyed by the field's name; each block follows the same rules as the record's own. The record's `provenance` then speaks for everything not listed there.
+- *(As built, P-037.)* Each source entry names the finding it rests on (`finding_id`), and every historical record, and every field block, must cite at least one finding logged in [research/FINDINGS.md](research/FINDINGS.md) (CLAUDE.md rule 4). Optional text fields: `read` (who read it, how and when), `note`.
 
 Status meanings are defined in [HISTORICAL_RESEARCH_PLAN.md §2](HISTORICAL_RESEARCH_PLAN.md).
 
@@ -62,6 +63,7 @@ The neighborhood changes over the decade, so every historical entity that can ch
 
 - `from` / `to` are dates; `null` for `to` means "through the end of 1959 as far as known".
 - Precision says how well the date is known: `exact`, `month`, `year`, `between_sources`, `before_start`, `unknown`.
+- *(As built, P-037.)* With `between_sources`, the date is that of the earlier source (the last one showing the earlier state), and `from_bounds` or `to_bounds` gives both sources as text (`after`, `by`), so no year is invented. With `before_start`, `from` is 1950-01-01.
 - When an entity changes rather than appears or disappears, that is a new record with its own interval, linked to the old one by `replaces`.
 
 This lets the continuous calendar ask "what does the record say was at this address on this date?" for any day of the decade.
@@ -180,9 +182,37 @@ No file in this repository contains the name of a real private individual taken 
 
 - The placeholder area is `data/dev_fixture/areas/fixture_street/`; its file declares `"fictional": true`, a notice and an `area_name`, and every record is `placeholder`. It has five houses, one store building, and an institution record for the store, "Fixture Store", all invented.
 - An institution is area data because a real one would be documented with the place: a researched area would give it sourced provenance like any other record. The fixture's store is a placeholder and documents nothing.
-- A researched area would be `data/historical/areas/<name>/`, same record types, each record with sourced provenance.
+- A researched area is `data/historical/areas/<name>/`, same record types, each record with sourced provenance. One exists: the Maynard St. area, below.
 - **Doors and fronts are derived, not authored.** On loading, each building gets a "door" (middle of the footprint edge nearest the street) and a "front" (the point on the street edge opposite it). These are walking aids computed from the footprint and street line. They are not historical claims and are not stored in the data, so a researched area needs nothing beyond what a map shows.
 - On loading, feet become whole inches.
+
+### The Maynard St. area *(built at M1-D part 1; shapes proposed as P-034 to P-037)*
+
+`data/historical/areas/maynard_street/` holds the Oliver St. end of Maynard St., Linden, as drawn on Sanborn sheet 62 of the volume corrected to March 1951, with the changes shown on the 1957 sheet. It is loaded by the same loader as the fixture (`WorldLoader.load_area`, or through a scenario that names it); no scenario uses it yet.
+
+| File | Records |
+|---|---|
+| `area.json` | header `area_name`; one `area` record (`name`, `boundary`, `coordinate_reference`, `contents`); three `exit` records |
+| `streets.json` | `st_maynard` (40 ft printed), `st_oliver` (40 ft printed) |
+| `lots.json` | 22 `lot` records: rows N1–N10 (block 24) with the vacant lot between N9 and N10, S1–S10 (block 25; 67 and 73 share one outline), the 1957 lot of No. 63 (`replaces` the two 1951 vacant lots), and the store lot at 178 Oliver St. (block 27) |
+| `buildings.json` | 25 `building` records: 16 dwellings (including No. 63, from 1957), 8 garages, the store at 178 Oliver St. |
+
+**Coordinate reference (P-034).** Feet. Origin: where the centre lines of Maynard St. and Oliver St. cross, as drawn. x runs along the Maynard centre line away from Oliver St.; y is 90 degrees anticlockwise from x, across Maynard St. toward block 25. Block 24 lots lie at y about −20 to −101, block 25 lots at y about 20 to 100, Maynard St. from x 0 to about 495, and the store lot at x about −20 to −118. Pixels of the 1951 image become feet with 3.110 px per ft along the sheet's horizontal (its scale bar) and 2.905 px per ft along its vertical (Maynard St.'s printed width), F-066; the frame is tied to the corner as drawn, not to a modern survey. On the sheet's own north arrow, x points roughly north and block 24 is on the east side (F-066).
+
+**Extra fields used here (P-035, P-037).** Every record may carry `valid` and `field_provenance`.
+
+| Type | Fields beyond §13's table |
+|---|---|
+| `street` | `names_as_printed` |
+| `lot` | `sanborn_block`, `street_id`, `street_address_numbers` (as printed, possibly empty), `old_numbers`, `label_as_printed` and `label_meaning` ("A1", "J.": meaning unknown), `replaces` |
+| `building` | `mapped_use` (the map's letter, e.g. "D (dwelling)"), `stories` (whole stories), `half_story`, `stories_as_printed`, `construction` (`frame`, `concrete block`, `metal-clad frame or iron`, or `null` when not read), `roof` (`composition`, `non-combustible`, `shingle`), `porches` (sides with a dashed outline; field-level `hypothesis`), `mapped_details` (text: parts of the outline not in the footprint) |
+| `area` | `name`, `boundary` (a design choice, P-036), `coordinate_reference`, `contents` |
+
+`building_type` is as mapped: `dwelling`, `garage` or `store`. The footprint is the largest axis-aligned rectangle inside the solid outline of the main block (P-035). There is no `institution` record: the store's name, trade and hours are not documented, so the hours a game needs will be added as labelled fiction, outside the historical layer. Building labels are addresses as printed ("66 Maynard St.") or descriptions ("Store, 178 Oliver St."; "Garage (lot marked "A1")"), never invented names.
+
+**Statuses.** Record-level `verified` for readings Derek confirmed (D-066): use, stories, construction, roof, numbers. Field-level `probable` for every measured geometry and for each medium-confidence element; `hypothesis` for porches and for presence on the game's start date (every record shown in March 1951 has `valid.from` 1950-01-01, `before_start`, as a hypothesis). Dated changes: No. 63 and its lot from `between_sources` (after March 1951, by 1957); the "A1" garage to `between_sources`; the "J." garage's end is unknown.
+
+The loader loads every record whatever its `valid` interval; which records a scenario should use at its start date is open (Q-021).
 
 **A scenario** is one file in `data/fiction/scenarios/`, always `fictional`:
 

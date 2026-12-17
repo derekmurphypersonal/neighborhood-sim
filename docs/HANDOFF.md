@@ -1,25 +1,29 @@
 # Handoff
 
-Last updated: 2026-12-17, by Claude (Opus 5.5), at M1-C step 8 (playtest, new reference hashes). **M1-C is built and awaits Derek's judgment.**
+Last updated: 2026-12-17, by Claude (Opus 5.5), at **M1-D part 1** (the Maynard St. area entered as historical data). M1-C is accepted (D-068); M1-D is authorized (D-069).
 
 This file says what is in progress and what is next. Settled matters are in [DECISIONS.md](../DECISIONS.md) and [ROADMAP.md](ROADMAP.md) and are not repeated here. Read `DECISIONS.md` first, then this.
 
 ## 1. Session goal
 
-M1 is accepted (D-048) and the M1-P polish pass (D-057, D-058, D-059) is finished after eight rounds. Derek has approved working on the next milestone, **M1-C "Neighbors who matter"** (see [ROADMAP.md](ROADMAP.md)): make the one-week game on Fixture Street matter, so relationships change what residents do and the player has a few household choices with real costs. No M2 systems.
+M1-D, "Maynard Street" (D-069): move the game from the fictional Fixture Street to the real Oliver St. end of Maynard St., in two parts. **Part 1 (this session) is done: the area as data only.** Part 2, the scenario, is for a later session.
 
-M1-C steps 3 to 8 are authorized (D-060 to D-065). Progress, one commit per step:
+What part 1 did (commits "Research: scale, orientation…", "Data: Maynard St. area…", "Load and check researched areas…", and the documentation commit):
 
-- **Step 3, done:** regard steers choices (D-060) and a game's first day gets its birthdays (D-064). Regard thresholds are tuning values shared by the simulation, `week_goals.gd` (now takes `tuning`) and `Describe.relationship_word(tuning, ...)`. Tests in `game/tests/test_neighbors.gd`. Behavior changed, so the reference hashes in the README are stale until step 8 records new ones.
-- **Step 4, done:** children of friendly households play together (D-061), as `play_together` actions settled through the conversation code (a `conversation` event with `play: true`). Observation for step 8: children play rarely in the unattended week (9 play sessions on the default seed, M1 pacing question 3), so D-061 seldom fires on its own; tests set up the moment directly.
-- **Step 5, done:** "Bring meals to a neighbor" (D-062). `Simulation.order_refusal()` gives the reason an order would be refused without changing anything; the view uses it to grey the person-menu row ("Bring 6 meals to the ... household") and the person page's "Bring 6 meals" button and to say why when chosen. Feed line, story card ("A HELPING HAND"), toast. Tests in `test_household_orders.gd`; save tests for the order waiting (also while a talk plays out) and at the door after delivery. On Fixture Street the walk takes under a minute, so a helper is never "on the way" between two ticks.
-- **Step 6, done:** "Invite a neighbor over" (D-063), in the new `sim/systems/visits.gd`; the invitation is saved in `WorldState.invitation`. The cutaway shows the guest as "Name (guest)"; the household panel shows "Guest: ..." while one is pending or there; person menu row and person-page button (greyed with the reason; page buttons now take a fourth item to disable them); feed lines, a story card ("A GUEST AT HOME") on arrival, toasts for regrets and the end of the visit. The self-check now checks the person menu's two new rows against `order_refusal`. Screenshot flags `--show visit` (invites the best-known neighbor and runs into the visit) and `--show person_menu`.
-- **Step 7, done:** goals "Help a neighbor in need" and "Have a neighbor over" join the pool (sixteen now), and thresholds are raised (see `ARCHITECTURE.md`, weekly goals). Unattended, the default seed's first week now does 4 of the 7 shown (meet the whole street, get around the street and have a neighbor over are missed); over seeds 1950 to 1955 it is 3 to 6 of 7, and 62 of 96 pool goals. Help and visits already had feed lines and story cards (steps 5 and 6); friends seeking each other show in the feed and activity bubbles ("Sitting out with ...", "Playing with ...", "played together"), with no extra story card.
-- **Step 8, done:** everything run and recorded (§3); new reference hashes in the README; `playtest_week.gd` reports the M1-C figures and has a `--scripted` run; `M1_PLAYTEST.md` §5 compares the unattended week with M1-B and describes the scripted run. Screenshots were taken under xvfb (`--show visit`, `--show person_menu`, `--show person`) and looked at; the story-card lines for help and visits were shortened to fit.
-- **Next: Derek's M1-C judgment** (`M1_PLAYTEST.md` §6) and his answers on proposals P-030 to P-033. Then, separately authorized: entering Maynard Street as data.
-- Then 5 bring meals (D-062), 6 invite a neighbor over (D-063), 7 visibility and goals (raise thresholds; target about half of the shown goals done unattended), 8 run everything, record hashes, M1-C section in `M1_PLAYTEST.md`, screenshots.
+- **Research.** Findings F-066 to F-070 (`docs/research/FINDINGS.md`), measured by Claude from the full-resolution 1951 and 1957 sheets 62, **not checked by a person**: the sheet's printed scale bar (100 ft to the inch) and the narrower drawing of streets down the sheet (two scales adopted, F-066); **the sheet's north arrow points left, so block 24 ("north side" in the worksheet) is the east side of Maynard St.** (row labels kept); the sheet is a 1926 "New Sheet" brought up to date; Oliver St. is printed 40 ft; 67 and 73 share one lot outline on both sheets; by 1957 the two vacant lots are one lot holding No. 63. All readings and the pixel-to-feet conversion are in `research/sanborn/maynard_measure.py`.
+- **Data.** `data/historical/areas/maynard_street/`: `area.json` (area record with boundary and coordinate reference, 3 exits), `streets.json` (Maynard St., Oliver St.), `lots.json` (22), `buildings.json` (25: 16 dwellings, 8 garages, the store at 178 Oliver St.). Statuses as set by D-066: verified identities and attributes, probable geometry and medium elements (field level), hypothesis porches and presence in April 1950, `between_sources` dates for No. 63 and the "A1" garage. No `institution` record: the store's name and hours are not documented. How to read it: `data/historical/README.md` and `docs/WORLD_DATA_MODEL.md` §13.
+- **Code.** `WorldLoader.load_area()`; area files are no longer rounded to whole numbers on reading (they were, unless the file had an `area_name` header, which would have cut the tenths off a multi-file area); unknown lots are reported. The validator requires a logged finding on every historical record and validates `field_provenance`; the validation tool loads every historical area. New `game/tests/test_historical_area.gd`; validator tests extended.
+- **Proposals** P-034 (coordinate reference), P-035 (building representation), P-036 (area extent and exits), P-037 (record shapes, findings rule); open question Q-021 (which records a scenario uses on its start date). None confirmed.
+- **Picture for checking**: an overlay of every lot and footprint on the 1951 image was drawn and looked at until the outlines sat on the drawn buildings (No. 63 also on the 1957 image). It is a scratch file in the cloud workspace (`/tmp/maynard_check/overlay_1951.png`), not committed; to redraw it, map the data back to pixels with the inverse of the conversion in `research/sanborn/maynard_measure.py`.
 
-Choices made while implementing that Derek may want to look at are recorded as proposals in `DECISIONS.md` as they arise.
+## 1a. What part 2 needs
+
+1. **Q-021 first:** the loader loads every record. A spring 1950 scenario should show the two vacant lots (`pc_maynard_s03`, `pc_maynard_s04`) and the "A1" garage, and not No. 63 or its 1957 lot. Decide the rule (recommendation in Q-021) and where it lives (scenario-time filter in the loader is the simple choice; the core must still name no place).
+2. **The store's hours as fiction.** The historical layer has the building `bd_oliver_178_store` but no institution, because nothing about its business is documented. Part 2 must add an institution record with `"status": "fictional"` hours and a non-name label ("Store, 178 Oliver St." or similar; never an invented business name). The loader reads institutions only from area files today, so it needs a place for fictional institutions, e.g. scenario records of type `institution` (fiction layer); that is a shape change for `WORLD_DATA_MODEL.md` and a proposal.
+3. **Interiors per building type.** Buildings here are `dwelling`, `garage` and `store` (P-035); the only floor plan is for the fixture's `single-family`/`two-family`. New fictional floor plans are needed for `dwelling` (1, 1½ and 2 stories; footprints about 21–34 ft by 22–39 ft) and probably `store`; garages need none. `stories` is whole with `half_story` for 1½.
+4. **The scenario** (`data/fiction/scenarios/`): households in dwellings only (not garages), residents named per Q-017, nothing taken from real records (CLAUDE.md rule 7). The map does not say how many households lived in 46·48, 55 57 or 59-61 (F-063); any choice is fiction.
+5. **Presentation checks.** The view treats footprints as rectangles (they are) and frames the map from lots and streets; Maynard St. is about 495 ft long, larger than Fixture Street (330 ft), and there are two streets and garages. Look at it running. The fixture banner must not appear. `Area.add_record` keeps only some building fields (no `half_story`, `construction`, `roof`, `porches`, `field_provenance`), and `sim/reports/building_info.gd` reports the record-level status and `stories` only, so a 1½-story house would show as 1 story and a measured (probable) footprint under a verified record: part 2 should decide what the building page shows from the historical record.
+6. A person should look at the overlay picture and the measured lots before the geometry is relied on; the "A1"/"J." meaning and porch readings stay as they are (D-066).
 
 ## 2. M1-P rounds
 
@@ -47,24 +51,20 @@ Known from the rounds, not acted on:
 
 ## 3. Test status
 
-Run in the cloud on Linux, Godot 4.7.2 stable, on 2026-12-17 at M1-C step 8:
+Run in the cloud on Linux, Godot 4.7.2 stable, on 2026-12-17 at M1-D part 1:
 
 | Command | Result |
 |---|---|
-| `godot --headless --path game --script res://tests/run_tests.gd` | `143 tests, 2835 checks, 0 failed` (exit 0) |
-| `godot --headless --path game --script res://tools/validate_data.gd` | `Data validation: 0 error(s).` |
-| `xvfb-run -a -s "-screen 0 1600x900x24" godot --path game -- --self-check` | `SELF-CHECK  passed` (with `--headless` it fails spuriously; under `xvfb-run` it occasionally reports a panel a few pixels short, see §6) |
-| `godot --headless --path game --script res://tools/run_days.gd -- --days 3 --seed 1950` | hash `61f098b6710f27db1f87c93d8fe4f9ccd3335a1e0bcb46d1205c1e3a1e632c35` (new at M1-C) |
-| `godot --headless --path game --script res://tools/run_decade.gd -- --seed 1950` | `Events logged: 5388`, hash `02223baacb817ae233c185ef423ea7f57cee2bf11ceaf7ff4f8ea8eaef4f28ae` (new at M1-C) |
-| `godot --headless --path game --script res://tools/playtest_week.gd` | hash `bda19f04070b93124cf311c5a7fb4b3c51662bc7fbac83393e288c5701306ab4` (new at M1-C); with `-- --scripted` the scripted run's own hash is `714f16b5be6ffb0fa57178985d18d06b8d8b6e02cf0d7ac2080f49da02475d52` |
+| `godot --headless --path game --script res://tests/run_tests.gd` | `151 tests, 2995 checks, 0 failed` (exit 0) |
+| `godot --headless --path game --script res://tools/validate_data.gd` | `Data validation: 0 error(s).` (now also loads `historical/areas/maynard_street`) |
 
-Each was run twice with the same result. The previous references (`609012b3…`, `9d475ec1…`, `109ad66b…`) belong to M1-B and M1-P; M1-C changed behavior as D-060 foresaw.
+Part 1 changed no simulation behaviour and no fixture data, so the reference hashes from M1-C step 8 still stand; they were not rerun in this session: `run_days` `61f098b6…`, `run_decade` `02223baa…` (5388 events), `playtest_week` `bda19f04…` (full values in the README). The self-check was not run (no presentation change).
 
 ## 4. Remaining tasks, in order
 
-1. M1-C steps 3 to 8 are built. Derek to play it and give the M1-C judgment, and to confirm or change P-030 to P-033 (how the wording of D-060 to D-063 was read, and the new weekly goals). Observations for him are in `M1_PLAYTEST.md` §5: children seldom play, so D-061 rarely fires unattended; "Bring meals" is seldom offered on the fixture because households restock before they fall below a day's meals and a family of four needs 18 meals in the pantry to spare six.
-2. Research track: readings confirmed. Entering Maynard Street as historical area data (`data/historical/`, provenance per row as set out in `docs/research/MAYNARD_CONFIRMATION.md`) is the next step, **to be authorized by Derek**; swapping the scenario from Fixture Street to Maynard Street is a later step again.
-3. Still open from M1: pacing questions 2, 4, 5 and 7 in `M1_PLAYTEST.md` (question 3, children's play, is addressed by D-061).
+1. Derek: confirm or change P-030 to P-033 (M1-C) and P-034 to P-037 (M1-D part 1); answer Q-021.
+2. M1-D part 2, as in §2a.
+3. Still open from M1: pacing questions 2, 4, 5 and 7 in `M1_PLAYTEST.md`.
 
 ## 5. Earlier sessions
 
