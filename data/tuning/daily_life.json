@@ -62,6 +62,9 @@
     {"id": "street_talk_regard_bonus_max", "value": 6, "label": "gameplay_tuned", "note": "Most points mutual regard can add to that chance (D-060)."},
     {"id": "street_talk_dislike_percent", "value": 50, "label": "gameplay_tuned", "note": "Below zero mutual regard the chance of talking in the street is this percent of usual, i.e. halved (D-060)."},
     {"id": "sit_with_friend_percent", "value": 30, "label": "gameplay_tuned", "note": "When spare time leads someone to sit out front, chance they go and sit out at a Friend's home instead, if that Friend is sitting out there (D-060)."},
-    {"id": "sit_with_friend_offset_inches", "value": 42, "label": "gameplay_tuned", "note": "How far beside their Friend someone sits out: 3.5 feet."}
+    {"id": "sit_with_friend_offset_inches", "value": 42, "label": "gameplay_tuned", "note": "How far beside their Friend someone sits out: 3.5 feet."},
+    {"id": "adult_min_age", "value": 18, "label": "gameplay_tuned", "note": "Age from which a resident counts as an adult in the game: for how households stand with each other (D-061) and for who may carry meals to a neighbor (D-062)."},
+    {"id": "play_with_friend_percent", "value": 60, "label": "gameplay_tuned", "note": "When a child goes out to play and a child of a Friendly household (or a child they count as a Friend) is playing out front at home, chance they go and play there instead (D-061)."},
+    {"id": "play_beside_inches", "value": 48, "label": "gameplay_tuned", "note": "How far beside the other child a child who comes to play stands: 4 feet."}
   ]
 }

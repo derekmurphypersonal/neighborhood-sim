@@ -83,7 +83,8 @@ static func new_relationship(person_a: String, person_b: String) -> Dictionary:
 ## An action: something a person is doing or on the way to do.
 ##   kind      sleep, eat, work, school, be_home, sit_out, visit, go_to,
 ##             call_on, talk, be_inside (inside an institution), pastime
-##             (at home), play (children, outdoors)
+##             (at home), play (children, outdoors), play_together
+##             (two children playing side by side, D-061)
 ##   source    who chose it: schedule, need, idle, player, social
 ##   where     AT_INSIDE, AT_OUTSIDE or AT_OFFMAP: where it is carried out
 ##   place_id  the building or exit it happens at
@@ -107,7 +108,7 @@ static func new_action(kind: String, source: String, where: String, place_id: St
 		"ends_at": -1,
 		"minutes": 0,
 		"until": -1,
-		"other_id": "",
+		"other_id": "",              # the other person: in a talk or play together; who is joined when sitting out or playing
 		"room_kind": "",             # kind of room it is done in, where the building has an interior
 		"resume": {},                # for a conversation: the action it interrupted, to be taken up again
 	}

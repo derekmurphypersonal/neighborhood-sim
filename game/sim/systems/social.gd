@@ -5,6 +5,10 @@ extends RefCounted
 ## outdoors, or when one stands at the front of a house and the other is
 ## awake inside it. A conversation holds both for a while; when it ends,
 ## each one's regard for the other shifts and the event is logged.
+##
+## Children playing side by side ("play_together", D-061) are settled the
+## same way: company for both while it lasts, and a "conversation" event
+## marked play: true when it ends, which changes regard as a talk does.
 
 const Records := preload("res://sim/state/records.gd")
 const Area := preload("res://sim/world/area.gd")
@@ -12,6 +16,8 @@ const Area := preload("res://sim/world/area.gd")
 const TALKABLE_OUTDOORS: Array[String] = ["sit_out", "visit", "go_to", "call_on", "play"]
 ## What people may be doing inside an institution when they fall into talk.
 const TALKABLE_INDOORS: Array[String] = ["be_inside", "work", "shop"]
+## Actions that hold two people together and are settled as a conversation.
+const TOGETHER: Array[String] = ["talk", "play_together"]
 ## Actions taken up again after a conversation that interrupted them.
 const RESUMED_AFTER_TALK: Array[String] = ["be_inside", "work", "shop", "go_to"]
 const NOT_AT_THE_DOOR: Array[String] = ["sleep", "talk"]
@@ -29,13 +35,13 @@ static func _finish_conversations(sim: RefCounted) -> void:
 	for person_id: String in sim.state.sorted_person_ids():
 		var person: Dictionary = sim.state.people[person_id]
 		var action: Dictionary = person["action"]
-		if action.is_empty() or action["kind"] != "talk" or now < action["ends_at"]:
+		if action.is_empty() or not TOGETHER.has(action["kind"]) or now < action["ends_at"]:
 			continue
 		var other_id: String = action["other_id"]
 		if person_id > other_id:
 			continue  # the pair is settled once, from the lower ID
 		var other: Dictionary = sim.state.people[other_id]
-		_settle(sim, person, other, action["minutes"])
+		_settle(sim, person, other, action["minutes"], action["kind"] == "play_together")
 		for talker: Dictionary in [person, other]:
 			var resume: Dictionary = talker["action"]["resume"]
 			if not resume.is_empty() and resume["until"] < 0:
@@ -43,7 +49,7 @@ static func _finish_conversations(sim: RefCounted) -> void:
 			talker["action"] = resume
 
 
-static func _settle(sim: RefCounted, person: Dictionary, other: Dictionary, minutes: int) -> void:
+static func _settle(sim: RefCounted, person: Dictionary, other: Dictionary, minutes: int, play: bool = false) -> void:
 	var generator: RandomNumberGenerator = sim.rng.stream("social")
 	var record: Dictionary = sim.state.relationship(person["id"], other["id"])
 	var first: Dictionary = person if record["a"] == person["id"] else other
@@ -58,6 +64,8 @@ static func _settle(sim: RefCounted, person: Dictionary, other: Dictionary, minu
 		"a": record["a"], "b": record["b"], "minutes": minutes,
 		"a_change": a_change, "b_change": b_change,
 		"first_meeting": record["familiarity"] == 1 and not record["kin"],
+		# True when the two were children playing side by side (D-061).
+		"play": play,
 		# Set when the two talked inside an institution; "" otherwise.
 		"place_id": person["place_id"] if (
 			person["at"] == Records.AT_INSIDE and other["at"] == Records.AT_INSIDE
@@ -97,6 +105,42 @@ static func _begin(sim: RefCounted, person: Dictionary, other: Dictionary) -> vo
 		if not interrupted.is_empty() and interrupted["started"] and RESUMED_AFTER_TALK.has(interrupted["kind"]):
 			talk["resume"] = interrupted
 		pair[0]["action"] = talk
+
+
+## A child who came to play arrives at another child's front (D-061): if the
+## other is still playing there on their own, the two play side by side
+## until the newcomer's playtime is up. Returns whether they did.
+static func begin_play_together(sim: RefCounted, joiner: Dictionary, host: Dictionary) -> bool:
+	var hosting: Dictionary = host["action"]
+	var host_home: String = sim.state.households[host["household_id"]]["home_id"]
+	if hosting.is_empty() or hosting["kind"] != "play" or not hosting["started"] or hosting["place_id"] != host_home \
+			or host["at"] != Records.AT_OUTSIDE:
+		return false
+	var minutes: int = joiner["action"]["minutes"]
+	var ends_at: int = sim.clock.abs_minute() + minutes
+	for pair: Array in [[joiner, host], [host, joiner]]:
+		var play: Dictionary = Records.new_action("play_together", "social", Records.AT_OUTSIDE, host_home)
+		play["routed"] = true
+		play["started"] = true
+		play["minutes"] = minutes
+		play["ends_at"] = ends_at
+		play["other_id"] = pair[1]["id"]
+		play["tx"] = pair[0]["x"]
+		play["ty"] = pair[0]["y"]
+		pair[0]["action"] = play
+	return true
+
+
+## Ends two children's playing together early (the timetable or an order
+## calls one of them away): settled for the minutes they had.
+static func end_play_together(sim: RefCounted, person: Dictionary) -> void:
+	var action: Dictionary = person["action"]
+	var other: Dictionary = sim.state.people[action["other_id"]]
+	var played: int = maxi(sim.clock.abs_minute() - (action["ends_at"] - action["minutes"]), 0)
+	_settle(sim, person, other, played, true)
+	person["action"] = {}
+	if not other["action"].is_empty() and other["action"]["kind"] == "play_together" and other["action"]["other_id"] == person["id"]:
+		other["action"] = {}
 
 
 static func _can_talk(sim: RefCounted, person: Dictionary, other: Dictionary, ordered: bool) -> bool:

@@ -316,3 +316,46 @@ func test_a_week_with_a_save_in_the_middle_matches_a_week_straight_through() -> 
 	stopped = _reload(stopped)
 	stopped.advance_minutes(7 * SimDate.MINUTES_PER_DAY - (3 * SimDate.MINUTES_PER_DAY + 257))
 	check_eq(stopped.state_hash(), straight.state_hash(), "a full week, with wages, rent and shopping, is identical either way")
+
+
+# --- M1-C state ---------------------------------------------------------------
+
+const Social := preload("res://sim/systems/social.gd")
+
+
+## Saturday 10:00, a Fivesmith child playing out front and an Oneworth
+## child just setting out to play beside her (D-061).
+func _children_setting_out_to_play() -> Simulation:
+	var simulation: Simulation = _new()
+	simulation.advance_minutes(5 * SimDate.MINUTES_PER_DAY + 600 - simulation.clock.minute_of_day)
+	var host: Dictionary = simulation.state.people["fx_p_17"]
+	var home: String = simulation.state.households["fx_hh_5"]["home_id"]
+	var front: Array = simulation.area.front_of(home)
+	var play: Dictionary = Records.new_action("play", "need", Records.AT_OUTSIDE, home)
+	play["routed"] = true
+	play["started"] = true
+	play["ends_at"] = simulation.clock.abs_minute() + 120
+	host["action"] = play
+	host["at"] = Records.AT_OUTSIDE
+	host["place_id"] = ""
+	host["x"] = front[0]
+	host["y"] = front[1]
+	var coming: Dictionary = Records.new_action("play", "need", Records.AT_OUTSIDE, home)
+	coming["other_id"] = "fx_p_17"
+	coming["minutes"] = 40
+	coming["tx"] = int(front[0]) + 48
+	coming["ty"] = front[1]
+	simulation.state.people["fx_p_03"]["action"] = coming
+	return simulation
+
+
+func test_saving_while_children_play_together() -> void:
+	var walking: Simulation = _children_setting_out_to_play()
+	_check_exact(walking, "setting out to play together")
+	var playing: Simulation = _children_setting_out_to_play()
+	var joiner: Dictionary = playing.state.people["fx_p_03"]
+	var found: bool = _run_until(playing, func() -> bool: return joiner["action"].get("kind", "") == "play_together")
+	check(found, "the two play together")
+	playing.advance_minutes(5)
+	check_eq(joiner["action"].get("kind", ""), "play_together", "and are still at it five minutes later")
+	_check_exact(playing, "playing together")

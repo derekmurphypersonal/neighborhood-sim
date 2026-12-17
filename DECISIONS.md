@@ -9,7 +9,7 @@ Rules for this file:
 - A proposal becomes confirmed only when Derek says so. It then gets a new D-number; the proposal row stays, pointing to it.
 - Each entry has an ID, a date and a source. Longer reasoning lives in the linked doc.
 
-Last updated: 2026-12-17 (P-024 to P-029 confirmed; Maynard Street readings confirmed in general)
+Last updated: 2026-12-17 (P-024 to P-029 confirmed; Maynard Street readings confirmed in general; P-030 onward proposed while building M1-C)
 
 ## Confirmed
 
@@ -131,7 +131,7 @@ None is a confirmed decision until Derek confirms it.
 
 | ID | Proposal | Status |
 |---|---|---|
-| — | None open. | |
+| P-030 | **How D-060 and D-061 are read where the wording leaves room** (M1-C steps 3 and 4). (1) "A Friend outdoors at home" (D-060 part 4) is a Friend from another household who is sitting out in front of their own home; if there are several, the warmest. The newcomer sits 42 inches beside them. (2) "Adult" (D-061, and the helper in D-062) is a resident aged 18 or more, a new tuning value `adult_min_age` (`gameplay_tuned`). A household "counts as Friendly" with another when the best mutual regard between an adult of each is at the Friendly level. (3) Two children playing side by side become a `play_together` action for both, ended at the newcomer's playtime or earlier if the timetable or an order calls one away; it is settled through the conversation code and logged as a `conversation` event with a new field `play: true`, so the week summary, regard displays, first meetings and history treat it as a meeting. A child may only be joined while playing alone at their own front. | Proposed 2026-12-17; built at steps 3 and 4 |
 
 ### Closed proposals
 
@@ -219,3 +219,4 @@ Kept so that older references resolve.
 | 2026-11-15 | Derek accepted the new look (P-023 confirmed as D-058) and authorized "things to try this week" (D-059). |
 | 2026-12-17 | Status review after a break. Derek approved milestone M1-C "Neighbors who matter" and a research track for Maynard Street (full-resolution Sanborn sheet 62; findings F-059 to F-065, all probable, with a confirmation worksheet). Proposals P-024 to P-029 recorded for M1-C; none implemented. |
 | 2026-12-17 | Derek confirmed P-024 to P-029 as D-060 to D-065, confirmed the Maynard Street readings in general (D-066) and accepted best-effort answers to the worksheet questions, including reproduction of Library of Congress Sanborn images (D-067, Q-011 settled for that source). M1-C steps 3 to 8 authorized. |
+| 2026-12-17 | M1-C steps 3 and 4 built (D-060, D-061, D-064). P-030 records how their wording was read where it left room; it awaits Derek. |

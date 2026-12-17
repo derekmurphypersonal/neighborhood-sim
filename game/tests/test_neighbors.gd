@@ -232,3 +232,164 @@ func test_a_midnight_start_does_not_count_birthdays_twice() -> void:
 		if event["type"] == "birthday":
 			count += 1
 	check_eq(count, 1, "one birthday on 1 January 1950 (fx_p_05), logged once")
+
+
+# --- Children of friendly households play together (D-061) -------------------
+
+## Makes every adult pair of two households stand at the given regard.
+func _households_at(simulation: Simulation, household_a: String, household_b: String, regard: int) -> void:
+	for a: String in simulation.state.households[household_a]["member_ids"]:
+		for b: String in simulation.state.households[household_b]["member_ids"]:
+			if Behavior.is_adult(simulation, simulation.state.people[a]) and Behavior.is_adult(simulation, simulation.state.people[b]):
+				_set_regard(simulation, a, b, regard)
+
+
+## Puts a child out front of their own home, playing.
+func _playing_at_home(simulation: Simulation, person_id: String) -> void:
+	var person: Dictionary = simulation.state.people[person_id]
+	var home: String = simulation.state.households[person["household_id"]]["home_id"]
+	_sit_out_at(simulation, person_id, home, simulation.area.front_of(home))
+	person["action"]["kind"] = "play"
+	person["action"]["place_id"] = home
+
+
+## Runs to Saturday 10:00 of the first week: no school, children about.
+func _to_saturday_morning(simulation: Simulation) -> void:
+	simulation.advance_minutes(5 * DAY + 10 * 60 - simulation.clock.minute_of_day)
+
+
+func _play_events(simulation: Simulation) -> Array:
+	var found: Array = []
+	for event: Dictionary in simulation.state.event_log:
+		if event["type"] == "conversation" and event.get("play", false):
+			found.append(event)
+	return found
+
+
+func test_households_standing_counts_adults_only() -> void:
+	var simulation: Simulation = _new()
+	check_eq(Behavior.households_standing(simulation, "fx_hh_1", "fx_hh_5"), 0, "households whose adults have not met stand at 0")
+	_set_regard(simulation, "fx_p_03", "fx_p_17", 50)  # two children
+	check_eq(Behavior.households_standing(simulation, "fx_hh_1", "fx_hh_5"), 0, "children's friendships do not count")
+	_set_regard(simulation, "fx_p_01", "fx_p_14", 9)
+	_set_regard(simulation, "fx_p_02", "fx_p_13", -5)
+	check_eq(Behavior.households_standing(simulation, "fx_hh_1", "fx_hh_5"), 9, "the best adult pair decides")
+
+
+func test_a_child_joins_a_friendly_households_child() -> void:
+	var simulation: Simulation = _new()
+	_to_saturday_morning(simulation)
+	var joiner: Dictionary = simulation.state.people["fx_p_03"]  # an Oneworth child
+	var home: String = simulation.state.households["fx_hh_1"]["home_id"]
+	_playing_at_home(simulation, "fx_p_17")  # a Fivesmith child
+	var friend_home: String = simulation.state.households["fx_hh_5"]["home_id"]
+	var generator: RandomNumberGenerator = simulation.rng.stream("behavior")
+	var joined: int = 0
+	for i: int in 500:
+		if Behavior._amusement(simulation, joiner, home, generator)["place_id"] == friend_home:
+			joined += 1
+	check_eq(joined, 0, "a child of a household that is not Friendly is not joined")
+	_households_at(simulation, "fx_hh_1", "fx_hh_5", 8)
+	var sample: Dictionary = {}
+	for i: int in 1000:
+		var play: Dictionary = Behavior._amusement(simulation, joiner, home, generator)
+		if play["place_id"] == friend_home:
+			joined += 1
+			sample = play
+	check(joined > 540 and joined < 660, "with the households Friendly, about 60%% go and join (%d of 1000)" % joined)
+	check_eq(sample.get("kind", ""), "play", "to play")
+	check_eq(sample.get("other_id", ""), "fx_p_17", "beside that child")
+	_households_at(simulation, "fx_hh_1", "fx_hh_5", 0)
+	_set_regard(simulation, "fx_p_03", "fx_p_17", 20)
+	joined = 0
+	for i: int in 300:
+		if Behavior._amusement(simulation, joiner, home, generator)["place_id"] == friend_home:
+			joined += 1
+	check(joined > 100, "a child they count as a Friend is joined too (%d of 300)" % joined)
+
+
+func test_playing_side_by_side_is_company_and_changes_regard() -> void:
+	var simulation: Simulation = _new()
+	_to_saturday_morning(simulation)
+	_playing_at_home(simulation, "fx_p_17")
+	var joiner: Dictionary = simulation.state.people["fx_p_03"]
+	var host: Dictionary = simulation.state.people["fx_p_17"]
+	var friend_home: String = simulation.state.households["fx_hh_5"]["home_id"]
+	var play: Dictionary = Records.new_action("play", "need", Records.AT_OUTSIDE, friend_home)
+	play["other_id"] = "fx_p_17"
+	play["minutes"] = 30
+	var front: Array = simulation.area.front_of(friend_home)
+	play["tx"] = int(front[0]) + 48
+	play["ty"] = front[1]
+	joiner["action"] = play
+	joiner["needs"]["company"] = 30000
+	host["needs"]["company"] = 30000
+	var arrived: bool = false
+	for minute: int in 120:
+		simulation.tick()
+		if joiner["action"].get("kind", "") == "play_together":
+			arrived = true
+			break
+	check(arrived, "the child walks over and the two play together")
+	check_eq(host["action"].get("kind", ""), "play_together", "both of them")
+	check_eq(host["action"].get("other_id", ""), "fx_p_03", "with each other")
+	simulation.advance_minutes(10)
+	check(joiner["needs"]["company"] > 30000 and host["needs"]["company"] > 30000, "playing side by side is company for both")
+	simulation.advance_minutes(30)
+	var events: Array = _play_events(simulation)
+	check_eq(events.size(), 1, "when it ends it is logged once, as play")
+	if events.size() == 1:
+		check_eq(events[0]["minutes"], 30, "for the playtime the newcomer had")
+		check(events[0]["first_meeting"], "their first meeting")
+	var record: Dictionary = simulation.state.relationships.get(Records.relationship_key("fx_p_03", "fx_p_17"), {})
+	check_eq(int(record.get("familiarity", 0)), 1, "it counts like a conversation")
+	check_eq((record.get("history", []) as Array).size(), 1, "and is in their history")
+	check(joiner["action"].get("kind", "") != "play_together", "and they part")
+
+
+func test_playing_together_ends_when_the_timetable_calls() -> void:
+	var simulation: Simulation = _new()
+	simulation.advance_minutes(8 * 60 + 10 - simulation.clock.minute_of_day)  # 08:10 Monday; school at 08:15
+	_playing_at_home(simulation, "fx_p_17")
+	var joiner: Dictionary = simulation.state.people["fx_p_03"]
+	joiner["action"] = Records.new_action("play", "need", Records.AT_OUTSIDE, "fx_bd_5")
+	joiner["action"]["minutes"] = 45
+	joiner["x"] = simulation.state.people["fx_p_17"]["x"]
+	joiner["y"] = simulation.state.people["fx_p_17"]["y"]
+	check(Social.begin_play_together(simulation, joiner, simulation.state.people["fx_p_17"]), "they start playing together")
+	simulation.advance_minutes(10)
+	var events: Array = _play_events(simulation)
+	check_eq(events.size(), 1, "school calls them away and the play is settled")
+	if events.size() == 1:
+		check(int(events[0]["minutes"]) >= 4 and int(events[0]["minutes"]) <= 6, "for the minutes they had (%d)" % events[0]["minutes"])
+	check(joiner["action"].get("kind", "") != "play_together" and simulation.state.people["fx_p_17"]["action"].get("kind", "") != "play_together", "neither is still playing together")
+	check(not Social.begin_play_together(simulation, joiner, simulation.state.people["fx_p_17"]), "a child who is not playing at home cannot be joined")
+
+
+## Left to themselves on a Saturday morning, once a child is out playing,
+## children of a Friendly household who want to play go and join them.
+func test_children_of_friendly_households_seek_each_other_out() -> void:
+	var results: Dictionary = {}
+	for friendly: bool in [false, true]:
+		var simulation: Simulation = _new()
+		_to_saturday_morning(simulation)
+		if friendly:
+			_households_at(simulation, "fx_hh_1", "fx_hh_5", 15)
+		simulation.state.people["fx_p_17"]["needs"]["fun"] = 10000
+		simulation.state.people["fx_p_17"]["action"] = {}
+		simulation.advance_minutes(3)
+		check_eq(simulation.state.people["fx_p_17"]["action"].get("kind", ""), "play", "a Fivesmith child goes out to play")
+		simulation.advance_minutes(3)
+		for person_id: String in ["fx_p_03", "fx_p_04"]:
+			simulation.state.people[person_id]["needs"]["fun"] = 10000
+			simulation.state.people[person_id]["action"] = {}
+		var joined: Dictionary = {}
+		for minute: int in 60:
+			simulation.tick()
+			for person_id: String in ["fx_p_03", "fx_p_04"]:
+				var action: Dictionary = simulation.state.people[person_id]["action"]
+				if action.get("kind", "") == "play_together" or action.get("other_id", "") == "fx_p_17":
+					joined[person_id] = true
+		results[friendly] = joined.size()
+	check_eq(results[false], 0, "children of households that are not Friendly keep to their own fronts")
+	check(results[true] >= 1, "with the households Friendly, the Oneworth children go to play with her (%d of 2 did)" % results[true])

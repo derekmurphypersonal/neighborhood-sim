@@ -24,7 +24,7 @@ static func activity(sim: RefCounted, person: Dictionary) -> String:
 			"call_on": return "Going to talk to " + given_name(sim, action["other_id"])
 			"visit": return "Going to call on a neighbor"
 			"sit_out": return "Going to sit out with " + given_name(sim, action["other_id"]) if action["other_id"] != "" else "Stepping outside"
-			"play": return "Going out to play"
+			"play": return "Going to play with " + given_name(sim, action["other_id"]) if action["other_id"] != "" else "Going out to play"
 			"go_to": return "Walking where you sent them"
 			"be_inside": return "Going to " + _place_name(sim, action["place_id"])
 			"shop": return "Going shopping at " + _place_name(sim, action["place_id"])
@@ -39,6 +39,7 @@ static func activity(sim: RefCounted, person: Dictionary) -> String:
 		"be_home": return "At home"
 		"pastime": return "Enjoying a pastime at home"
 		"play": return "Playing outside"
+		"play_together": return "Playing with " + given_name(sim, action["other_id"])
 		"sit_out": return "Sitting out with " + given_name(sim, action["other_id"]) if action["other_id"] != "" else "Sitting out front"
 		"visit": return "Calling at a neighbor's door"
 		"go_to": return "Waiting where you sent them"
@@ -123,8 +124,9 @@ static func _event(sim: RefCounted, entry: Dictionary, players: Array, rich: boo
 	match entry["type"]:
 		"conversation":
 			var first: String = " (their first meeting)" if entry["first_meeting"] else ""
-			return "%s and %s talked for %d minutes%s. Regard: %s %s, %s %s." % [
-				_who(sim, entry["a"], players, rich), _who(sim, entry["b"], players, rich), entry["minutes"], first,
+			var did: String = "played together" if entry.get("play", false) else "talked"
+			return "%s and %s %s for %d minutes%s. Regard: %s %s, %s %s." % [
+				_who(sim, entry["a"], players, rich), _who(sim, entry["b"], players, rich), did, entry["minutes"], first,
 				given_name(sim, entry["a"]), _change(entry["a_change"], rich), given_name(sim, entry["b"]), _change(entry["b_change"], rich),
 			]
 		"birthday":

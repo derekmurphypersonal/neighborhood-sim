@@ -5,7 +5,8 @@ extends RefCounted
 ## Each need is met by particular actions in particular places:
 ##   hunger   eating, at home (in the kitchen where the home has rooms)
 ##   rest     sleeping, at home (in the bedroom)
-##   company  talking with someone from another household, wherever they meet
+##   company  talking with someone from another household, wherever they meet;
+##            children playing side by side
 ##   fun      a pastime at home (in the living room); playing outdoors, for
 ##            children; looking around an institution; a little from talking
 
@@ -18,6 +19,8 @@ const RESTORES: Dictionary = {
 	"talk": [["company", "company_gain_talking"], ["fun", "fun_gain_talking"]],
 	"pastime": [["fun", "fun_gain_pastime"]],
 	"play": [["fun", "fun_gain_play"]],
+	# Children playing side by side: fun, and company as in a conversation (D-061).
+	"play_together": [["company", "company_gain_talking"], ["fun", "fun_gain_play"]],
 	"be_inside": [["fun", "fun_gain_browsing"]],
 }
 

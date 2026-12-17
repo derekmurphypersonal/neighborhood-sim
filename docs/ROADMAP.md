@@ -209,7 +209,7 @@ Progress:
 | Step | Status |
 |---|---|
 | 3. Regard-weighted choices, first-day birthdays | Built |
-| 4. Children play together | Not started |
+| 4. Children play together | Built |
 | 5. Bring meals to a neighbor | Not started |
 | 6. Invite a neighbor over | Not started |
 | 7. Visibility and goals | Not started |

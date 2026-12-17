@@ -9,6 +9,7 @@ extends RefCounted
 const Records := preload("res://sim/state/records.gd")
 const SimDate := preload("res://sim/clock/sim_date.gd")
 const Economy := preload("res://sim/systems/economy.gd")
+const Social := preload("res://sim/systems/social.gd")
 
 const MINUTES_PER_DAY: int = 1440
 ## The kind of room each action is carried out in, where the building has an
@@ -85,6 +86,14 @@ static func set_meal_due(sim: RefCounted, person: Dictionary, plan: Dictionary) 
 static func _give_way(sim: RefCounted, person: Dictionary) -> void:
 	var action: Dictionary = person["action"]
 	if action.is_empty() or action["kind"] == "talk":
+		return
+	# Children playing together stop when the timetable or the player calls
+	# one of them; both are settled for the time they had (D-061).
+	if action["kind"] == "play_together":
+		var timetable: Dictionary = plan_today(sim, person)
+		if not person["orders"].is_empty() or is_sleep_time(timetable, sim.clock.minute_of_day) \
+				or not away_now(sim, timetable).is_empty() or set_meal_due(sim, person, timetable):
+			Social.end_play_together(sim, person)
 		return
 	# Visitors leave an institution when it closes; staff finish their shift.
 	if action["where"] == Records.AT_INSIDE and action["kind"] != "work" and sim.area.is_institution(action["place_id"]) \
@@ -252,10 +261,66 @@ static func _amusement(sim: RefCounted, person: Dictionary, home: String, genera
 		play["tx"] = front[0]
 		play["ty"] = front[1]
 		play["minutes"] = minutes
+		# Go and play beside a child of a friendly household (D-061).
+		var friend: Dictionary = _child_to_play_with(sim, person)
+		if not friend.is_empty() and generator.randi_range(1, 100) <= int(tuning["play_with_friend_percent"]):
+			play["place_id"] = friend["place_id"]
+			play["other_id"] = friend["id"]
+			play["tx"] = int(friend["x"]) + int(tuning["play_beside_inches"])
+			play["ty"] = friend["y"]
 		return play
 	var pastime: Dictionary = Records.new_action("pastime", "need", Records.AT_INSIDE, home)
 	pastime["minutes"] = minutes
 	return pastime
+
+
+## A child from another household playing out front at their own home, on
+## their own, whom this child may go and join (D-061): one whose household
+## this child's household counts as Friendly or better (any pair of adults,
+## one from each, at Friendly or above), or one this child counts as a
+## Friend. The warmest households first, then by ID; {} if none. The result
+## is {id, place_id, x, y}.
+static func _child_to_play_with(sim: RefCounted, person: Dictionary) -> Dictionary:
+	var best: Dictionary = {}
+	var best_regard: int = -1000
+	for other_id: String in sim.state.sorted_person_ids():
+		var other: Dictionary = sim.state.people[other_id]
+		if other["household_id"] == person["household_id"] or other["at"] != Records.AT_OUTSIDE:
+			continue
+		var action: Dictionary = other["action"]
+		var other_home: String = sim.state.households[other["household_id"]]["home_id"]
+		if action.is_empty() or action["kind"] != "play" or not action["started"] or action["place_id"] != other_home:
+			continue
+		var standing: int = households_standing(sim, person["household_id"], other["household_id"])
+		var own: int = sim.state.mutual_regard(person["id"], other_id)
+		if standing < int(sim.tuning["regard_friendly"]) and own < int(sim.tuning["regard_friend"]):
+			continue
+		var warmth: int = maxi(standing, own)
+		if warmth > best_regard:
+			best_regard = warmth
+			best = {"id": other_id, "place_id": other_home, "x": other["x"], "y": other["y"]}
+	return best
+
+
+static func is_adult(sim: RefCounted, person: Dictionary) -> bool:
+	return SimDate.age_on(person["birth_day"], sim.clock.day_index) >= int(sim.tuning["adult_min_age"])
+
+
+## How two households stand (D-061): the best mutual regard between an adult
+## of one and an adult of the other; 0 if no adults of theirs have met.
+static func households_standing(sim: RefCounted, household_a: String, household_b: String) -> int:
+	var best: int = 0
+	var found: bool = false
+	for a_id: String in sim.state.households[household_a]["member_ids"]:
+		if not is_adult(sim, sim.state.people[a_id]):
+			continue
+		for b_id: String in sim.state.households[household_b]["member_ids"]:
+			if not is_adult(sim, sim.state.people[b_id]) or not sim.state.have_met(a_id, b_id):
+				continue
+			var mutual: int = sim.state.mutual_regard(a_id, b_id)
+			best = mutual if not found else maxi(best, mutual)
+			found = true
+	return best
 
 
 ## With time to spare, a person may drop in at an institution that is open.
@@ -427,6 +492,11 @@ static func _arrive(sim: RefCounted, person: Dictionary, action: Dictionary) -> 
 	action["started"] = true
 	var now: int = sim.clock.abs_minute()
 	action["ends_at"] = action["until"] if action["until"] >= 0 else now + action["minutes"]
+	# A child come to play beside another: together if the other is still
+	# playing there on their own, otherwise just playing (D-061).
+	if action["kind"] == "play" and action["other_id"] != "":
+		if not Social.begin_play_together(sim, person, sim.state.people[action["other_id"]]):
+			action["other_id"] = ""
 	# Someone returning from work or school reappears at the exit they left by.
 	if action["where"] == Records.AT_OFFMAP:
 		var point: Array = sim.area.exits[action["place_id"]]["point"]

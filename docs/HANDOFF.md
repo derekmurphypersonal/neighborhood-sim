@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated: 2026-12-17, by Claude (Opus 5.5), at M1-C step 3 (regard-weighted choices, D-060; first-day birthdays, D-064).
+Last updated: 2026-12-17, by Claude (Opus 5.5), at M1-C step 4 (children of friendly households play together, D-061).
 
 This file says what is in progress and what is next. Settled matters are in [DECISIONS.md](../DECISIONS.md) and [ROADMAP.md](ROADMAP.md) and are not repeated here. Read `DECISIONS.md` first, then this.
 
@@ -11,7 +11,8 @@ M1 is accepted (D-048) and the M1-P polish pass (D-057, D-058, D-059) is finishe
 M1-C steps 3 to 8 are authorized (D-060 to D-065). Progress, one commit per step:
 
 - **Step 3, done:** regard steers choices (D-060) and a game's first day gets its birthdays (D-064). Regard thresholds are tuning values shared by the simulation, `week_goals.gd` (now takes `tuning`) and `Describe.relationship_word(tuning, ...)`. Tests in `game/tests/test_neighbors.gd`. Behavior changed, so the reference hashes in the README are stale until step 8 records new ones.
-- **Next, step 4:** children of friendly households play together (D-061).
+- **Step 4, done:** children of friendly households play together (D-061), as `play_together` actions settled through the conversation code (a `conversation` event with `play: true`). Observation for step 8: children play rarely in the unattended week (9 play sessions on the default seed, M1 pacing question 3), so D-061 seldom fires on its own; tests set up the moment directly.
+- **Next, step 5:** "Bring meals to a neighbor" (D-062).
 - Then 5 bring meals (D-062), 6 invite a neighbor over (D-063), 7 visibility and goals (raise thresholds; target about half of the shown goals done unattended), 8 run everything, record hashes, M1-C section in `M1_PLAYTEST.md`, screenshots.
 
 Choices made while implementing that Derek may want to look at are recorded as proposals in `DECISIONS.md` as they arise.

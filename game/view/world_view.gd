@@ -4128,7 +4128,7 @@ func _emote_for(person: Dictionary) -> int:
 	if minf(minf(hunger, rest), minf(company, fun)) > 0.7:
 		if kind == "talk":
 			return EMOTE_HAPPY
-		if kind == "play" or kind == "sit_out":
+		if kind == "play" or kind == "play_together" or kind == "sit_out":
 			return EMOTE_MUSIC
 	return EMOTE_NONE
 
