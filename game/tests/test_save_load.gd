@@ -403,3 +403,45 @@ func test_saving_at_the_door_with_meals_delivered() -> void:
 	var carry: Dictionary = Records.new_action("x", "x", "x", "x")
 	check(carry.has("meals"), "the action record has the meals field")
 	_check_exact(simulation, "at the door after bringing meals")
+
+
+## Monday 09:00, Proxy Threeley (already met) invited over for 19:00.
+func _invited() -> Simulation:
+	var simulation: Simulation = _new()
+	simulation.advance_minutes(180)
+	var record: Dictionary = simulation.state.relationship("fx_p_01", "fx_p_08")
+	record["a_to_b"] = 5
+	record["b_to_a"] = 5
+	record["familiarity"] = 1
+	check_eq(simulation.give_order("fx_p_01", {"kind": "invite", "other_id": "fx_p_08"}), "", "the invitation is given")
+	return simulation
+
+
+func test_saving_with_an_invitation_at_each_stage() -> void:
+	var pending: Simulation = _invited()
+	check_eq(pending.state.invitation.get("status", ""), "pending", "an invitation is pending")
+	_check_exact(pending, "invitation pending")
+	for stage: String in ["coming", "visiting"]:
+		var simulation: Simulation = _invited()
+		var found: bool = _run_until(simulation, func() -> bool: return simulation.state.invitation.get("status", "") == stage)
+		check(found, "the invitation reaches %s" % stage)
+		if stage == "visiting":
+			simulation.advance_minutes(20)
+		_check_exact(simulation, "invitation %s" % stage)
+	var after: Simulation = _invited()
+	var visited: bool = _run_until(after, func() -> bool: return after.state.invitation.get("status", "") == "visiting")
+	check(visited, "the guest comes")
+	var over: bool = _run_until(after, func() -> bool: return after.state.invitation.is_empty())
+	check(over, "and the visit ends")
+	_check_exact(after, "after the visit")
+
+
+func test_the_invitation_is_in_the_save_and_old_saves_load_without_it() -> void:
+	var simulation: Simulation = _invited()
+	var document: Dictionary = SaveGame.parse(SaveGame.to_text(simulation))["document"]
+	check_eq(document["simulation"]["state"]["invitation"], simulation.state.invitation, "the invitation is saved")
+	(document["simulation"]["state"] as Dictionary).erase("invitation")
+	var restored: Dictionary = SaveGame.restore(JSON.stringify(document), WorldLoader.load_world(SCENARIO))
+	check(restored["ok"], "a save from before M1-C still loads")
+	if restored["ok"]:
+		check_eq((restored["simulation"] as Simulation).state.invitation, {}, "with no invitation")

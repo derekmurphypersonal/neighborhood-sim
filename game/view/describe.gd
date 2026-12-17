@@ -29,6 +29,7 @@ static func activity(sim: RefCounted, person: Dictionary) -> String:
 			"be_inside": return "Going to " + _place_name(sim, action["place_id"])
 			"shop": return "Going shopping at " + _place_name(sim, action["place_id"])
 			"bring_meals": return "Carrying %d meals to the %s" % [int(action.get("meals", 0)), _household_at(sim, action["place_id"])]
+			"be_guest": return "Going over to the " + _household_at(sim, action["place_id"])
 		return "Heading home"
 	match kind:
 		"sleep": return "Asleep"
@@ -45,6 +46,7 @@ static func activity(sim: RefCounted, person: Dictionary) -> String:
 		"visit": return "Calling at a neighbor's door"
 		"go_to": return "Waiting where you sent them"
 		"bring_meals": return "At the door of the " + _household_at(sim, action["place_id"])
+		"be_guest": return "Visiting the " + _household_at(sim, action["place_id"])
 		"call_on": return "Looking for " + given_name(sim, action["other_id"])
 		"talk": return "Talking with " + given_name(sim, action["other_id"])
 	return kind
@@ -54,6 +56,23 @@ static func _place_name(sim: RefCounted, building_id: String) -> String:
 	if sim.area.institutions.has(building_id):
 		return "the " + sim.area.institutions[building_id]["name"]
 	return "the " + str(sim.area.buildings[building_id]["label"]) if sim.area.buildings.has(building_id) else "work"
+
+
+## A line about the household's pending invitation (D-063), or "".
+static func invitation_note(sim: RefCounted) -> String:
+	var invitation: Dictionary = sim.state.invitation
+	if invitation.is_empty():
+		return ""
+	var guest: String = given_name(sim, invitation["guest_id"])
+	match invitation["status"]:
+		"coming":
+			return "%s is on the way over" % guest
+		"visiting":
+			return "%s is visiting until %s" % [guest, twelve_hour(int(invitation["ends_at"]) % SimDate.MINUTES_PER_DAY)]
+	@warning_ignore("integer_division")
+	var day: int = int(invitation["at"]) / SimDate.MINUTES_PER_DAY
+	var when: String = "today" if day == sim.clock.day_index else ("tomorrow" if day == sim.clock.day_index + 1 else SimDate.weekday_name(day))
+	return "%s is coming over at %s %s" % [guest, twelve_hour(int(invitation["at"]) % SimDate.MINUTES_PER_DAY), when]
 
 
 ## The name of the household living in a building ("Twoson household").
@@ -160,6 +179,23 @@ static func _event(sim: RefCounted, entry: Dictionary, players: Array, rich: boo
 			return "The %s has nothing in the pantry: meals are thin." % _house(sim, entry, players, rich)
 		"missed_work":
 			return "%s missed a day's work and lost %s in wages." % [_who(sim, entry["person_id"], players, rich), money(entry["lost_cents"])]
+		"invitation":
+			return "%s asked %s over for %s %s." % [
+				_who(sim, entry["person_id"], players, rich), _who(sim, entry["guest_id"], players, rich),
+				twelve_hour(entry["visit_minute"]), "today" if entry["visit_day"] == entry["day"] else SimDate.weekday_name(entry["visit_day"]),
+			]
+		"invitation_declined":
+			var why: String = {"away": "they are away", "asleep": "it is past their bedtime", "falling_out": "they are not on speaking terms"}.get(entry["reason"], "they cannot come")
+			return "%s sent regrets to the %s: %s." % [_who(sim, entry["guest_id"], players, rich), _house(sim, entry, players, rich), why]
+		"guest_arrived":
+			var fed: String = " and was given a meal" if entry["meal"] else " (there was nothing in the pantry to offer)"
+			return "%s came over to the %s%s." % [_who(sim, entry["guest_id"], players, rich), _house(sim, entry, players, rich), fed]
+		"visit_hosted":
+			var hosts: Array[String] = []
+			for host_id: String in entry["host_ids"]:
+				hosts.append(given_name(sim, host_id))
+			var hosted_by: String = "with " + ", ".join(PackedStringArray(hosts)) if not hosts.is_empty() else "though nobody was at home"
+			return "%s spent an hour at the %s, %s." % [_who(sim, entry["guest_id"], players, rich), _house(sim, entry, players, rich), hosted_by]
 		"helped_neighbor":
 			return "%s brought %d meals to the %s. They will remember it." % [
 				_who(sim, entry["person_id"], players, rich), entry["meals"], sim.state.households[entry["helped_household_id"]]["name"],
@@ -198,6 +234,10 @@ static func event_icon(entry: Dictionary) -> String:
 			return "short"
 		"helped_neighbor":
 			return "basket"
+		"invitation", "guest_arrived", "visit_hosted":
+			return "guest"
+		"invitation_declined":
+			return "away"
 		"order_failed":
 			match entry.get("reason", ""):
 				"closed": return "closed"

@@ -6,11 +6,12 @@ extends RefCounted
 ##   hunger   eating, at home (in the kitchen where the home has rooms)
 ##   rest     sleeping, at home (in the bedroom)
 ##   company  talking with someone from another household, wherever they meet;
-##            children playing side by side
+##            children playing side by side; a guest at home (D-063)
 ##   fun      a pastime at home (in the living room); playing outdoors, for
 ##            children; looking around an institution; a little from talking
 
 const Records := preload("res://sim/state/records.gd")
+const Visits := preload("res://sim/systems/visits.gd")
 
 ## What each action restores per minute: [need, tuning value] pairs.
 const RESTORES: Dictionary = {
@@ -22,6 +23,8 @@ const RESTORES: Dictionary = {
 	# Children playing side by side: fun, and company as in a conversation (D-061).
 	"play_together": [["company", "company_gain_talking"], ["fun", "fun_gain_play"]],
 	"be_inside": [["fun", "fun_gain_browsing"]],
+	# An invited neighbor in the player's home: as in a conversation (D-063).
+	"be_guest": [["company", "company_gain_talking"], ["fun", "fun_gain_talking"]],
 }
 
 
@@ -50,6 +53,11 @@ static func step(sim: RefCounted, person: Dictionary) -> void:
 		needs[restore[0]] += int(tuning[restore[1]])
 	if person["at"] == Records.AT_OFFMAP:
 		needs["company"] += int(tuning["company_gain_away"])
+	# Hosts at home while a guest is there have company and fun as in a
+	# conversation (D-063); the guest has it from being a guest.
+	if doing != "be_guest" and doing != "talk" and Visits.in_company(sim, person):
+		needs["company"] += int(tuning["company_gain_talking"])
+		needs["fun"] += int(tuning["fun_gain_talking"])
 
 	# People at work or school get a midday meal there, on the street or off it.
 	if doing == "work" or doing == "school":

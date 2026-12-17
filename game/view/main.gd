@@ -995,11 +995,11 @@ func _show_person(person_id: String) -> void:
 	elif _is_players(selected_id):
 		actions.append(["Talk", func() -> void: hud.close_sheet(); _on_person_talk_requested(person_id),
 				"Send %s to talk to %s" % [Describe.given_name(simulation, selected_id), given]])
-		for kind: String in ["bring_meals"]:
+		for kind: String in ["bring_meals", "invite"]:
 			var order: Dictionary = _household_order(person_id, kind)
 			var refusal: String = simulation.order_refusal(selected_id, order)
 			actions.append([_household_order_label(person_id, kind), func() -> void: _on_person_order_requested(person_id, kind),
-					refusal if refusal != "" else _household_order_hint(person_id, kind)])
+					refusal if refusal != "" else _household_order_hint(person_id, kind), refusal != ""])
 	_open_sheet("About this person", Describe.person_info(simulation, person_id), actions, "Close", hud.person_page(person_id))
 
 
@@ -1248,6 +1248,8 @@ func _give_order(person_id: String, order: Dictionary) -> void:
 			world_view.add_toast("You sent %s into %s." % [given_name, simulation.area.institutions[order["place_id"]]["name"]])
 		"bring_meals":
 			world_view.add_toast("%s will carry %d meals to the %s." % [given_name, int(simulation.tuning["help_meals"]), simulation.state.households[order["household_id"]]["name"]])
+		"invite":
+			world_view.add_toast("%s asked %s over: %s." % [given_name, Describe.given_name(simulation, order["other_id"]), Describe.invitation_note(simulation).to_lower()])
 	hud.show_message("Order given to %s." % given_name)
 	_sound("order")
 
@@ -1339,6 +1341,16 @@ func _announce_event(event: Dictionary) -> void:
 		"order_failed":
 			world_view.add_toast(Describe.event(simulation, event))
 			_chime(_chime_notice)
+		"invitation_declined", "visit_hosted":
+			if _is_players(event["person_id"]):
+				world_view.add_toast(Describe.event(simulation, event))
+				_chime(_chime_notice)
+		"guest_arrived":
+			if _is_players(event["person_id"]):
+				var host_name: String = simulation.state.households[event["household_id"]]["name"]
+				_story("guest", [str(event["guest_id"]), str(event["person_id"])] as Array[String],
+						"%s comes over to the %s" % [Describe.given_name(simulation, event["guest_id"]), host_name], event["guest_id"])
+				_chime(_chime_notice)
 		"helped_neighbor":
 			var helped: Dictionary = simulation.state.households[event["helped_household_id"]]
 			var thanked: Array[String] = [str(event["person_id"])]
@@ -1709,6 +1721,34 @@ func _check_people_and_stories(problems: Array[String]) -> void:
 	var member: String = members[members.size() - 1]
 	if not world_view.person_info_requested.is_connected(_show_person) or not world_view.person_talk_requested.is_connected(_on_person_talk_requested):
 		problems.append("the street's person menu is not connected to the person page and Talk")
+	# The household orders in the person menu (D-062, D-063): offered for a
+	# neighbor, greyed with the simulation's own reason, and a refused one
+	# changes nothing when chosen.
+	if not world_view.person_order_requested.is_connected(_on_person_order_requested):
+		problems.append("the person menu's household orders are not connected")
+	var menu_viewer: String = selected_id
+	if _is_players(menu_viewer):
+		world_view.selected_id = menu_viewer
+		world_view.open_person_menu(neighbor)
+		var rows: Dictionary = {}
+		for item: Array in world_view.person_menu_items():
+			rows[item[0]] = item
+		world_view.close_person_menu()
+		var meals_reason: String = simulation.order_refusal(menu_viewer, _household_order(neighbor, "bring_meals"))
+		var invite_reason: String = simulation.order_refusal(menu_viewer, _household_order(neighbor, "invite"))
+		if not rows.has("meals") or not rows.has("invite"):
+			problems.append("the person menu has no Bring meals or Invite row for a neighbor")
+		elif str(rows["meals"][2]) != meals_reason or str(rows["invite"][2]) != invite_reason:
+			problems.append("the person menu's greyed reasons differ from the simulation's")
+		else:
+			var hash_before_menu: String = simulation.state_hash()
+			if meals_reason != "":
+				_on_person_order_requested(neighbor, "bring_meals")
+			if simulation.state_hash() != hash_before_menu:
+				problems.append("choosing a greyed Bring meals row changed the game")
+			else:
+				print("SELF-CHECK  person menu offers \"%s\" (%s) and \"%s\" (%s)" % [rows["meals"][1], "greyed: " + meals_reason if meals_reason != "" else "available",
+						rows["invite"][1], "greyed: " + invite_reason if invite_reason != "" else "available"])
 	for entry: Array in [["neighbor", neighbor, func() -> void: world_view.person_info_requested.emit(neighbor)],
 			["household member", member, func() -> void: hud.person_info_requested.emit(member)]]:
 		(entry[2] as Callable).call()
@@ -2092,6 +2132,41 @@ func _show_for_screenshot() -> void:
 		"folded":
 			hud.set_folded("interior", true, false)
 			hud.set_folded("goals", true, false)
+		"person_menu":
+			_screenshot_person_menu()
+
+
+## For "--show visit": the selected member invites the neighbor they know
+## best, and the game runs until that neighbor has been in the home for ten
+## minutes (or two days pass). Screenshots are never saved.
+func _screenshot_visit() -> void:
+	var guest: String = _screenshot_neighbor()
+	var refusal: String = simulation.give_order(selected_id, {"kind": "invite", "other_id": guest})
+	if refusal != "":
+		push_warning("Screenshot visit: " + refusal)
+		return
+	for minute: int in 2 * SimDate.MINUTES_PER_DAY:
+		if simulation.state.invitation.get("status", "") == "visiting" and simulation.clock.abs_minute() >= int(simulation.state.invitation["ends_at"]) - 50:
+			break
+		simulation.tick()
+	_remember_pairs()
+
+
+## For "--show person_menu": the person menu over a neighbor who is out on
+## the street, preferring one whose household could do with meals.
+func _screenshot_person_menu() -> void:
+	var chosen: String = ""
+	for person_id: String in simulation.state.sorted_person_ids():
+		var person: Dictionary = simulation.state.people[person_id]
+		if _is_players(person_id) or person["at"] != Records.AT_OUTSIDE:
+			continue
+		if chosen == "":
+			chosen = person_id
+		if simulation.order_refusal(selected_id, {"kind": "bring_meals", "household_id": person["household_id"]}) == "":
+			chosen = person_id
+			break
+	if chosen != "":
+		world_view.open_person_menu(chosen)
 
 
 ## The neighbor the selected person knows best, for screenshots of the person
@@ -2173,6 +2248,8 @@ func _take_screenshot() -> void:
 		get_tree().quit()
 		return
 	simulation.advance_minutes(maxi(_screenshot_minutes - 3, 0))
+	if _screenshot_sheet == "visit":
+		_screenshot_visit()
 	_watch(false)
 	for i: int in mini(_screenshot_minutes, 3):
 		simulation.advance_minutes(1)

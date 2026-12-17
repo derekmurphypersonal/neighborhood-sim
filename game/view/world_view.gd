@@ -4972,6 +4972,9 @@ func _draw_interior() -> void:
 
 ## "Name: what they are doing" for the cutaway.
 func _interior_label(person: Dictionary) -> String:
+	# Someone from another household in the home is a guest (D-063).
+	if not _is_players_person(person):
+		return "%s (guest)" % person["given_name"]
 	var doing: String = (_bubbles.get(person["id"], {}).get("text", "") as String).to_lower()
 	return person["given_name"] if doing == "" else "%s: %s" % [person["given_name"], doing]
 
@@ -5307,9 +5310,15 @@ func open_person_menu(person_id: String) -> void:
 		var meals_order: Dictionary = {"kind": "bring_meals", "household_id": person["household_id"]}
 		items.append(["meals", "Bring %d meals to the %s" % [int(simulation.tuning["help_meals"]), simulation.state.households[person["household_id"]]["name"]],
 				simulation.order_refusal(selected_id, meals_order)])
+		items.append(["invite", "Invite %s over" % name, simulation.order_refusal(selected_id, {"kind": "invite", "other_id": person_id})])
 	items.append(["follow", "Follow %s" % name])
 	items.append(["about", "About %s" % name])
 	_menu = {"person_id": person_id, "items": items}
+
+
+## The rows of the open person menu: [action, label, reason greyed or ""].
+func person_menu_items() -> Array:
+	return (_menu.get("items", []) as Array).duplicate()
 
 
 func close_person_menu() -> void:
@@ -5354,6 +5363,8 @@ func _menu_choose(action: String, person_id: String) -> void:
 			person_talk_requested.emit(person_id)
 		"meals":
 			person_order_requested.emit(person_id, "bring_meals")
+		"invite":
+			person_order_requested.emit(person_id, "invite")
 		"follow":
 			follow_person(person_id)
 		"about":

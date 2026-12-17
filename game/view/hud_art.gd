@@ -167,6 +167,8 @@ static func event_color(kind: String) -> Color:
 			return LEAF
 		"rent":
 			return MUSTARD.darkened(0.15)
+		"guest":
+			return TEAL
 		"plate", "clock", "short", "closed", "away":
 			return CHERRY
 	return INK_SOFT
@@ -211,6 +213,13 @@ static func event_icon(c: CanvasItem, center: Vector2, kind: String, r: float = 
 			]), g)
 			c.draw_rect(Rect2(center + Vector2(-3.6, -0.5) * s, Vector2(7.2, 5) * s), g)
 			c.draw_rect(Rect2(center + Vector2(-0.9, 1.5) * s, Vector2(1.8, 3) * s), badge)
+		"guest":
+			# A house with a lit door.
+			c.draw_colored_polygon(PackedVector2Array([
+				center + Vector2(-5, -0.5) * s, center + Vector2(0, -5) * s, center + Vector2(5, -0.5) * s,
+			]), g)
+			c.draw_rect(Rect2(center + Vector2(-3.6, -0.5) * s, Vector2(7.2, 5) * s), g)
+			c.draw_rect(Rect2(center + Vector2(-0.9, 1.5) * s, Vector2(1.8, 3) * s), MUSTARD)
 		"basket":
 			c.draw_arc(center + Vector2(0, -0.5) * s, 3.4 * s, PI, TAU, 8, g, 1.3)
 			c.draw_colored_polygon(PackedVector2Array([

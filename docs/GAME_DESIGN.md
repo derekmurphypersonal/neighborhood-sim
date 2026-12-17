@@ -71,6 +71,7 @@ Listed in the order they are expected to be built. Each must justify itself by w
 | Detail levels | A neighborhood that carries on out of sight without slowing the game | M2 | Close and abstract levels; money agrees between them only roughly (P-020). No routine level or hand-off. |
 | Employment | Getting, losing and changing jobs; commuting | M2 | Fixed jobs from the scenario only |
 | Businesses | Shops with owners, staff, customers and fortunes | M2 | One fictional store with a storekeeper and customers; no fortunes |
+| Hosting a neighbor | Invite a neighbor you know over for an evening hour: they may send regrets, or come in, eat a meal from your pantry, and leave everyone at home in better company and on warmer terms | M1-C (D-063) | "Invite <name> over" from the person menu and page (greyed with the reason when not allowed): 19:00 today if asked before 17:00, otherwise tomorrow; one invitation at a time, saved; regrets if away, asleep by timetable or no longer on speaking terms; one hour in the player's living room, shown in the home cutaway as "(guest)"; one meal from the pantry; company and fun for the household at home; an hour's conversation settled with each host present. A note in the household panel, feed lines, a story card when the guest arrives |
 | Community events | Recurring traditions and one-off gatherings | M2 | Not started |
 | Historical timeline | Documented changes arrive on their dates | M3 | Not started |
 | Neighborhood memory | Reputation, gossip, shared history | M4 | Not started |

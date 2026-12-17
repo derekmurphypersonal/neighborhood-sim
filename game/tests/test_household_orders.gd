@@ -133,3 +133,132 @@ func test_meals_set_off_with_and_are_lost_if_the_errand_is_dropped() -> void:
 	simulation.advance_minutes(30)
 	check_eq(own["pantry_meals"] <= own_before - 6, true, "and nothing comes back: the meals are lost")
 	check_eq(_events(simulation, "helped_neighbor").size(), 0, "nobody is helped")
+
+
+# --- Invite a neighbor over (D-063) ---------------------------------------------
+
+const HOST: String = "fx_p_01"
+const GUEST: String = "fx_p_08"   # Proxy Threeley, at home by day
+const INVITE: Dictionary = {"kind": "invite", "other_id": GUEST}
+
+
+func _met(simulation: Simulation, a: String, b: String, regard: int) -> void:
+	var record: Dictionary = simulation.state.relationship(a, b)
+	record["a_to_b"] = regard
+	record["b_to_a"] = regard
+	record["familiarity"] = maxi(int(record["familiarity"]), 1)
+
+
+## Runs to the given minute of today (or tomorrow if it has passed).
+func _run_to_minute(simulation: Simulation, minute: int) -> void:
+	var steps: int = (minute - simulation.clock.minute_of_day + DAY) % DAY
+	simulation.advance_minutes(steps)
+
+
+func test_who_can_be_invited() -> void:
+	var simulation: Simulation = _new()
+	check(simulation.order_refusal(HOST, INVITE).contains("not met"), "someone not yet met cannot be invited")
+	_met(simulation, HOST, GUEST, 5)
+	check_eq(simulation.order_refusal(HOST, INVITE), "", "a neighbor already met can")
+	_met(simulation, HOST, GUEST, -31)
+	check(simulation.order_refusal(HOST, INVITE).contains("speaking"), "not below the avoidance line")
+	_met(simulation, HOST, GUEST, -30)
+	check_eq(simulation.order_refusal(HOST, INVITE), "", "at the line itself is still allowed")
+	check(simulation.order_refusal(HOST, {"kind": "invite", "other_id": "fx_p_02"}) != "", "not someone of your own household")
+	check(simulation.order_refusal(HOST, {"kind": "invite", "other_id": "fx_p_10"}).contains("too young"), "not a small child")
+	check(simulation.order_refusal(HOST, {"kind": "invite", "other_id": "nobody"}) != "", "not someone who does not exist")
+	_met(simulation, HOST, GUEST, 5)
+	_met(simulation, HOST, "fx_p_05", 5)
+	check_eq(simulation.give_order(HOST, INVITE), "", "the invitation is given")
+	check(simulation.order_refusal(HOST, {"kind": "invite", "other_id": "fx_p_05"}).contains("already asked"), "one invitation at a time")
+	check(simulation.state.people[HOST]["orders"].is_empty(), "nobody has to go anywhere to invite")
+
+
+func test_the_visit_is_set_for_this_evening_or_tomorrow() -> void:
+	var simulation: Simulation = _new()  # 09:00
+	_met(simulation, HOST, GUEST, 5)
+	simulation.give_order(HOST, INVITE)
+	var today: int = simulation.clock.abs_minute() - simulation.clock.minute_of_day
+	check_eq(int(simulation.state.invitation["at"]), today + 19 * 60, "asked at 09:00: 19:00 today")
+	var invited: Array = _events(simulation, "invitation")
+	check_eq(invited.size(), 1, "the invitation is logged")
+	var late: Simulation = _new()
+	_met(late, HOST, GUEST, 5)
+	_run_to_minute(late, 17 * 60)
+	late.give_order(HOST, INVITE)
+	var late_today: int = late.clock.abs_minute() - late.clock.minute_of_day
+	check_eq(int(late.state.invitation["at"]), late_today + DAY + 19 * 60, "asked at 17:00: 19:00 tomorrow")
+
+
+func test_a_guest_comes_over_for_an_hour() -> void:
+	var simulation: Simulation = _new()
+	_met(simulation, HOST, GUEST, 5)
+	var hosts: Dictionary = simulation.state.households["fx_hh_1"]
+	var home: String = hosts["home_id"]
+	simulation.give_order(HOST, INVITE)
+	_run_to_minute(simulation, 18 * 60 + 59)
+	check_eq(simulation.state.invitation.get("status", ""), "pending", "still pending at 18:59")
+	var guest: Dictionary = simulation.state.people[GUEST]
+	var pantry_before: int = hosts["pantry_meals"]
+	guest["needs"]["hunger"] = 50000
+	var regard_before: int = simulation.state.regard(GUEST, HOST)
+	var familiarity_before: int = simulation.state.relationships[Records.relationship_key(GUEST, HOST)]["familiarity"]
+	check(_run_until(simulation, func() -> bool: return guest["at"] == Records.AT_INSIDE and guest["place_id"] == home, 30), "at 19:00 the guest walks over and comes in")
+	check_eq(guest["action"].get("kind", ""), "be_guest", "as a guest")
+	check_eq(guest["spot"], "living", "into the living room")
+	simulation.tick()
+	check_eq(simulation.state.invitation.get("status", ""), "visiting", "the visit is under way")
+	check_eq(hosts["pantry_meals"], pantry_before - 1, "the guest is given one meal from your pantry")
+	check(guest["needs"]["hunger"] > 50000, "which feeds them")
+	check_eq(_events(simulation, "guest_arrived").size(), 1, "the arrival is logged")
+	var host: Dictionary = simulation.state.people[HOST]
+	var at_home: bool = host["at"] == Records.AT_INSIDE and host["place_id"] == home
+	var company_before: int = host["needs"]["company"]
+	var guest_company: int = guest["needs"]["company"]
+	simulation.advance_minutes(10)
+	check(guest["needs"]["company"] > guest_company or guest["needs"]["company"] == Records.NEED_MAX, "the guest has company")
+	if at_home and host["at"] == Records.AT_INSIDE and host["place_id"] == home and host["action"].get("kind", "") != "sleep":
+		check(host["needs"]["company"] > company_before or host["needs"]["company"] == Records.NEED_MAX, "and so does the host at home")
+	var ends_at: int = simulation.state.invitation["ends_at"]
+	simulation.advance_minutes(ends_at - simulation.clock.abs_minute() + 1)
+	check(simulation.state.invitation.is_empty(), "after an hour the visit is over")
+	var hosted: Array = _events(simulation, "visit_hosted")
+	check_eq(hosted.size(), 1, "and logged")
+	if hosted.size() == 1:
+		check_eq(hosted[0]["guest_id"], GUEST, "with the guest")
+		check(not (hosted[0]["host_ids"] as Array).is_empty(), "and the hosts present (%s)" % [hosted[0]["host_ids"]])
+		if (hosted[0]["host_ids"] as Array).has(HOST):
+			check_eq(simulation.state.relationships[Records.relationship_key(GUEST, HOST)]["familiarity"], familiarity_before + 1, "the hour counts as a long talk")
+			var long_talk: bool = false
+			for event: Dictionary in _events(simulation, "conversation"):
+				if [event["a"], event["b"]].has(GUEST) and [event["a"], event["b"]].has(HOST) and event["minutes"] == 60:
+					long_talk = true
+					check_eq(simulation.state.regard(GUEST, HOST), regard_before + int(event["b_change"] if event["b"] == GUEST else event["a_change"]), "regard is settled as after a talk")
+			check(long_talk, "logged as an hour's conversation")
+	check(guest["action"].get("kind", "") != "be_guest", "the guest leaves")
+	simulation.advance_minutes(30)
+	check(not (guest["at"] == Records.AT_INSIDE and guest["place_id"] == home), "and goes home")
+
+
+func test_regrets_when_away_or_not_on_speaking_terms() -> void:
+	var simulation: Simulation = _new()
+	_met(simulation, HOST, "fx_p_07", 5)  # Stub Threeley works until 17:30
+	_run_to_minute(simulation, 16 * 60)
+	check_eq(simulation.give_order(HOST, {"kind": "invite", "other_id": "fx_p_07"}), "", "invited at 16:00 for 19:00")
+	# Move the hour into his working day to see regrets for being away.
+	simulation.state.invitation["at"] = simulation.clock.abs_minute() + 1
+	simulation.advance_minutes(3)
+	var declined: Array = _events(simulation, "invitation_declined")
+	check_eq(declined.size(), 1, "a guest away at work sends regrets")
+	if declined.size() == 1:
+		check_eq(declined[0]["reason"], "away", "because they are away")
+	check(simulation.state.invitation.is_empty(), "and the invitation is gone")
+	_met(simulation, HOST, GUEST, 5)
+	check_eq(simulation.give_order(HOST, INVITE), "", "another invitation can be given")
+	_met(simulation, HOST, GUEST, -40)
+	_run_to_minute(simulation, 19 * 60 + 2)
+	declined = _events(simulation, "invitation_declined")
+	check_eq(declined.size(), 2, "a guest no longer on speaking terms sends regrets")
+	if declined.size() == 2:
+		check_eq(declined[1]["reason"], "falling_out", "because of the falling-out")
+	check_eq(_events(simulation, "guest_arrived").size(), 0, "nobody came")

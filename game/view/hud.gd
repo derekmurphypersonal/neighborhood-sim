@@ -1455,6 +1455,8 @@ func event_target(event: Dictionary) -> Array:
 			return ["building", store] if store != "" else ["person", event["person_id"]]
 		"payday", "rent_paid", "empty_pantry", "household_short_of_money":
 			return ["building", simulation.state.households[event["household_id"]]["home_id"]]
+		"invitation", "invitation_declined", "guest_arrived", "visit_hosted":
+			return ["person", event["guest_id"]]
 	if event.has("person_id"):
 		return ["person", event["person_id"]]
 	return []
@@ -1926,6 +1928,9 @@ func show_sheet(title: String, text: String, actions: Array = [], close_label: S
 		var action_button: Button = _button(action[0], action[1])
 		if action.size() > 2:
 			action_button.tooltip_text = action[2]
+		# A fourth item, true, greys the button; its tooltip says why.
+		if action.size() > 3 and bool(action[3]):
+			action_button.disabled = true
 		_sheet_buttons.add_child(action_button)
 	# A page with its own buttons (the menu) passes "" and has no close button
 	# here; Esc still closes it.
@@ -2264,9 +2269,11 @@ func _refresh_money() -> void:
 	var owed: String = ""
 	if household["rent_owed_cents"] != 0:
 		owed = "  [color=%s][b]%s owed[/b][/color]" % [_hex(CHERRY), Describe.money(household["rent_owed_cents"])]
-	_money_label.text = "In hand [b]%s[/b]     Pantry [b]%d meals[/b]\nRent [b]%s[/b] Mondays%s     Wages due Friday [b]%s[/b]" % [
+	var invited: String = Describe.invitation_note(simulation)
+	_money_label.text = "In hand [b]%s[/b]     Pantry [b]%d meals[/b]\nRent [b]%s[/b] Mondays%s     Wages due Friday [b]%s[/b]%s" % [
 		Describe.money(household["funds_cents"]), household["pantry_meals"],
 		Describe.money(household["weekly_rent_cents"]), owed, Describe.money(household["wages_due_cents"]),
+		"\n[color=%s]Guest: [b]%s[/b][/color]" % [_hex(TEAL), invited] if invited != "" else "",
 	]
 	# The week's summary is counted again only when something new is logged.
 	var first_day: int = WeekSummary.week_start(simulation.clock.day_index)

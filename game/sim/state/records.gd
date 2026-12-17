@@ -85,8 +85,9 @@ static func new_relationship(person_a: String, person_b: String) -> Dictionary:
 ##             call_on, talk, be_inside (inside an institution), pastime
 ##             (at home), play (children, outdoors), play_together
 ##             (two children playing side by side, D-061), bring_meals
-##             (carrying meals to another household, D-062)
-##   source    who chose it: schedule, need, idle, player, social
+##             (carrying meals to another household, D-062), be_guest
+##             (an invited neighbor in the player's home, D-063)
+##   source    who chose it: schedule, need, idle, player, social, invite
 ##   where     AT_INSIDE, AT_OUTSIDE or AT_OFFMAP: where it is carried out
 ##   place_id  the building or exit it happens at
 ##   tx, ty    target point in inches when where is AT_OUTSIDE
@@ -113,4 +114,18 @@ static func new_action(kind: String, source: String, where: String, place_id: St
 		"room_kind": "",             # kind of room it is done in, where the building has an interior
 		"resume": {},                # for a conversation: the action it interrupted, to be taken up again
 		"meals": 0,                  # meals being carried to a neighbor (bring_meals, D-062)
+	}
+
+
+## The one pending invitation to the player's home (D-063); {} when none.
+##   status   pending (before the hour), coming (accepted, on the way),
+##            visiting (in the home until ends_at)
+static func new_invitation(guest_id: String, inviter_id: String, household_id: String, at: int) -> Dictionary:
+	return {
+		"guest_id": guest_id,
+		"inviter_id": inviter_id,      # the member who asked
+		"household_id": household_id,  # the household whose home it is
+		"at": at,                      # absolute minute the guest is expected
+		"status": "pending",
+		"ends_at": -1,                 # absolute minute the visit ends, once under way
 	}

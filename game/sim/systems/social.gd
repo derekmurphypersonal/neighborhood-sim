@@ -20,7 +20,8 @@ const TALKABLE_INDOORS: Array[String] = ["be_inside", "work", "shop"]
 const TOGETHER: Array[String] = ["talk", "play_together"]
 ## Actions taken up again after a conversation that interrupted them.
 const RESUMED_AFTER_TALK: Array[String] = ["be_inside", "work", "shop", "go_to"]
-const NOT_AT_THE_DOOR: Array[String] = ["sleep", "talk"]
+## A guest in someone else's home does not answer their door.
+const NOT_AT_THE_DOOR: Array[String] = ["sleep", "talk", "be_guest"]
 
 
 static func step(sim: RefCounted) -> void:
@@ -105,6 +106,12 @@ static func _begin(sim: RefCounted, person: Dictionary, other: Dictionary) -> vo
 		if not interrupted.is_empty() and interrupted["started"] and RESUMED_AFTER_TALK.has(interrupted["kind"]):
 			talk["resume"] = interrupted
 		pair[0]["action"] = talk
+
+
+## The end of an hour's visit to the player's home (D-063): guest and host
+## are settled as after a long talk, logged as a conversation.
+static func settle_visit(sim: RefCounted, guest: Dictionary, host: Dictionary, minutes: int) -> void:
+	_settle(sim, guest, host, minutes)
 
 
 ## A child who came to play arrives at another child's front (D-061): if the

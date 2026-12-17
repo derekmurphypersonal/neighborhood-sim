@@ -3,8 +3,9 @@ extends RefCounted
 ## where it happens, carrying it out, and giving way to something more
 ## pressing.
 ##
-## Order of precedence when choosing: a player's order, then the timetable
-## (sleep, work, school), then a pressing need, then idle preference.
+## Order of precedence when choosing: a player's order, then an accepted
+## invitation to the player's home, then the timetable (sleep, work,
+## school), then a pressing need, then idle preference.
 
 const Records := preload("res://sim/state/records.gd")
 const SimDate := preload("res://sim/clock/sim_date.gd")
@@ -87,6 +88,15 @@ static func _give_way(sim: RefCounted, person: Dictionary) -> void:
 	var action: Dictionary = person["action"]
 	if action.is_empty() or action["kind"] == "talk":
 		return
+	# A neighbor who has accepted an invitation sets off once any talk is over (D-063).
+	var invitation: Dictionary = sim.state.invitation
+	if not invitation.is_empty() and invitation["status"] == "coming" and invitation["guest_id"] == person["id"] \
+			and action["kind"] != "be_guest":
+		if action["kind"] == "play_together":
+			Social.end_play_together(sim, person)
+		else:
+			person["action"] = {}
+		return
 	# Children playing together stop when the timetable or the player calls
 	# one of them; both are settled for the time they had (D-061).
 	if action["kind"] == "play_together":
@@ -129,6 +139,14 @@ static func _choose(sim: RefCounted, person: Dictionary) -> Dictionary:
 		var ordered: Dictionary = _from_order(sim, person, order, home)
 		if not ordered.is_empty():
 			return ordered
+
+	var invitation: Dictionary = sim.state.invitation
+	if not invitation.is_empty() and invitation["status"] == "coming" and invitation["guest_id"] == person["id"]:
+		var visit: Dictionary = Records.new_action("be_guest", "invite", Records.AT_INSIDE,
+				sim.state.households[invitation["household_id"]]["home_id"])
+		visit["room_kind"] = "living"
+		visit["minutes"] = int(tuning["invite_visit_minutes"])
+		return visit
 
 	if is_sleep_time(plan, minute):
 		var sleep: Dictionary = Records.new_action("sleep", "schedule", Records.AT_INSIDE, home)

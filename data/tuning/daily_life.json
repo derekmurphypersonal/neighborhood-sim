@@ -65,6 +65,9 @@
     {"id": "sit_with_friend_offset_inches", "value": 42, "label": "gameplay_tuned", "note": "How far beside their Friend someone sits out: 3.5 feet."},
     {"id": "adult_min_age", "value": 18, "label": "gameplay_tuned", "note": "Age from which a resident counts as an adult in the game: for how households stand with each other (D-061) and for who may carry meals to a neighbor (D-062)."},
     {"id": "play_with_friend_percent", "value": 60, "label": "gameplay_tuned", "note": "When a child goes out to play and a child of a Friendly household (or a child they count as a Friend) is playing out front at home, chance they go and play there instead (D-061)."},
-    {"id": "play_beside_inches", "value": 48, "label": "gameplay_tuned", "note": "How far beside the other child a child who comes to play stands: 4 feet."}
+    {"id": "play_beside_inches", "value": 48, "label": "gameplay_tuned", "note": "How far beside the other child a child who comes to play stands: 4 feet."},
+    {"id": "invite_minute", "value": 1140, "label": "gameplay_tuned", "note": "Time of day a neighbor invited over is expected (19:00, D-063)."},
+    {"id": "invite_same_day_before_minute", "value": 1020, "label": "gameplay_tuned", "note": "An invitation given before this time (17:00) is for this evening; later, for tomorrow evening (D-063)."},
+    {"id": "invite_visit_minutes", "value": 60, "label": "gameplay_tuned", "note": "How long an invited neighbor stays in the player's home (D-063)."}
   ]
 }

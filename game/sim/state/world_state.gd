@@ -13,6 +13,9 @@ var next_event_id: int = 1
 ## The last day advanced at the abstract (day-by-day) level, when nobody's
 ## movements were followed. -1 if none.
 var last_abstract_day: int = -1
+## The one pending invitation to the player's home (Records.new_invitation),
+## or {} (D-063).
+var invitation: Dictionary = {}
 
 
 func sorted_person_ids() -> Array:
@@ -102,6 +105,7 @@ func to_save() -> Dictionary:
 		"event_log": event_log,
 		"next_event_id": next_event_id,
 		"last_abstract_day": last_abstract_day,
+		"invitation": invitation,
 	}
 
 
@@ -112,3 +116,5 @@ func load_save(data: Dictionary) -> void:
 	event_log = data["event_log"]
 	next_event_id = int(data["next_event_id"])
 	last_abstract_day = int(data["last_abstract_day"])
+	# Saves made before M1-C have no invitation.
+	invitation = data.get("invitation", {})

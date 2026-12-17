@@ -22,6 +22,7 @@ const Economy := preload("res://sim/systems/economy.gd")
 const Needs := preload("res://sim/systems/needs.gd")
 const Behavior := preload("res://sim/systems/behavior.gd")
 const Social := preload("res://sim/systems/social.gd")
+const Visits := preload("res://sim/systems/visits.gd")
 
 ## Static world: scenario, area, schedules, tuning (see world_loader.gd).
 var world: Dictionary
@@ -113,6 +114,7 @@ func tick() -> void:
 	trails.clear()
 	if clock.minute_of_day == 0:
 		_on_day_start()
+	Visits.step(self)
 	Social.step(self)
 	for person_id: String in state.sorted_person_ids():
 		var person: Dictionary = state.people[person_id]
@@ -161,11 +163,16 @@ func _on_day_start() -> void:
 ##   {"kind": "enter", "place_id": <institution building id>}
 ##   {"kind": "use_room", "room_id": <room in the person's own home>}
 ##   {"kind": "bring_meals", "household_id": <another household>}  (D-062)
+##   {"kind": "invite", "other_id": <a neighbor already met>}  (D-063)
 func give_order(person_id: String, order: Dictionary) -> String:
 	var refusal: String = order_refusal(person_id, order)
 	if refusal != "":
 		return refusal
-	state.people[person_id]["orders"].append(order.duplicate())
+	if order["kind"] == "invite":
+		# An invitation is settled at once; nobody has to go anywhere.
+		Visits.invite(self, state.people[person_id], order["other_id"])
+	else:
+		state.people[person_id]["orders"].append(order.duplicate())
 	input_log.append({"at": clock.abs_minute(), "person_id": person_id, "order": order.duplicate()})
 	return ""
 
@@ -198,6 +205,8 @@ func order_refusal(person_id: String, order: Dictionary) -> String:
 				return "No such person to talk to."
 		"bring_meals":
 			return Economy.bring_meals_refusal(self, person, str(order.get("household_id", "")))
+		"invite":
+			return Visits.invite_refusal(self, person, str(order.get("other_id", "")))
 		_:
 			return "Unknown order."
 	return ""
