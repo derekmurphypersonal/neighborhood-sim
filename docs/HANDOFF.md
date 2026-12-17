@@ -55,11 +55,9 @@ M1-C will change behavior, so step 8 records new reference hashes in the README 
 
 ## 4. Remaining tasks, in order
 
-1. Done: step 1 documents committed; step 2 proposals P-024 to P-029 recorded in `DECISIONS.md`. **Waiting for Derek to confirm, change or reject them.** Nothing of steps 3 to 8 starts before he does.
-2. Research track: the full-resolution 1951 and 1957 sheet 62 have been read (findings F-059 to F-065, all `probable`). Derek fills in the "Derek confirms?" column of `docs/research/MAYNARD_CONFIRMATION.md` and answers its questions; the crops are in his folder under `Claude outputs/maynard_crops/` (not in the repository). Nothing enters `data/historical/` until he confirms (D-037).
-3. M1-C steps 3 to 7: implement the confirmed proposals one at a time, each with tests and exact-save coverage for any new state, and the systems table in `GAME_DESIGN.md` updated for anything new the player experiences.
-4. M1-C step 8: playtest the week (unattended runs plus Derek), record new reference hashes in the README and here, and check the done-when list in `ROADMAP.md`.
-6. Still open from M1: pacing questions 2, 3, 4, 5 and 7 in `M1_PLAYTEST.md` (changing them alters the simulation and needs Derek); tuning the goals' difficulty.
+1. Derek confirmed P-024 to P-029 (D-060 to D-065) and the Maynard Street readings in general (D-066, D-067). M1-C steps 3 to 8 are authorized and in progress: 3 regard-weighted choices, 4 children play together, 5 bring meals to a neighbor, 6 invite a neighbor over (guest shown in the home cutaway), 7 visibility and goals (raise thresholds), with D-064 (first-day birthdays) done alongside step 3; 8 playtest and new reference hashes.
+2. Research track: readings confirmed. Entering Maynard Street as historical area data (`data/historical/`, provenance per row as set out in `docs/research/MAYNARD_CONFIRMATION.md`) is the next step, **to be authorized by Derek**; swapping the scenario from Fixture Street to Maynard Street is a later step again.
+3. Still open from M1: pacing questions 2, 4, 5 and 7 in `M1_PLAYTEST.md` (question 3, children's play, is addressed by D-061).
 
 ## 5. Earlier sessions
 
