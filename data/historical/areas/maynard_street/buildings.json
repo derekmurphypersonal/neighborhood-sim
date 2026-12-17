@@ -1,0 +1,2710 @@
+{
+ "layer": "historical",
+ "records": [
+  {
+   "id": "bd_maynard_n01_dwelling",
+   "type": "building",
+   "lot_id": "pc_maynard_n01",
+   "label": "187 Oliver St.",
+   "building_type": "dwelling",
+   "mapped_use": "D (dwelling)",
+   "stories": 1,
+   "half_story": true,
+   "stories_as_printed": "1½",
+   "construction": "frame",
+   "roof": "composition",
+   "footprint": [
+    [
+     32.9,
+     -55.2
+    ],
+    [
+     57.8,
+     -55.2
+    ],
+    [
+     57.8,
+     -29.1
+    ],
+    [
+     32.9,
+     -29.1
+    ]
+   ],
+   "porches": [
+    "Oliver St. side"
+   ],
+   "mapped_details": [
+    "Notch at the rear corner on the Maynard St. side, outside the footprint",
+    "Small projection on the Maynard St. side"
+   ],
+   "valid": {
+    "from": "1950-01-01",
+    "from_precision": "before_start",
+    "to": null,
+    "to_precision": "unknown"
+   },
+   "provenance": {
+    "status": "verified",
+    "sources": [
+     {
+      "source_id": "S-SANBORN-LOC-IIIF",
+      "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2950,6230,3500,6520)",
+      "finding_id": "F-060"
+     },
+     {
+      "source_id": "S-SANBORN-LOC-IIIF",
+      "locator": "1957 volume (sanborn03774_007), sheet 62, file 03774_1957-0062",
+      "finding_id": "F-064"
+     },
+     {
+      "source_id": "S-SANBORN-KEY-1951",
+      "locator": "1951 volume, file 03774_1951-0000, key region x 500-2150, y 680-2830",
+      "finding_id": "F-060"
+     }
+    ],
+    "read": "Read by Claude from the full-resolution image on 2026-12-17; confirmed in general by Derek on 2026-12-17 (D-066).",
+    "note": "Use, stories, construction and roof as printed, read against the 1951 key. Units (households) are not stated by the map (F-063).",
+    "entered_by": "Claude",
+    "entered_on": "2026-12-17"
+   },
+   "field_provenance": {
+    "footprint": {
+     "status": "probable",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2950,6230,3500,6520)",
+       "finding_id": "F-068"
+      }
+     ],
+     "note": "Measured by Claude from the full-resolution image on 2026-12-17 (crops enlarged 3x on a pixel grid; street and rear lot lines fitted to sampled dark pixels) and converted to local feet with research/sanborn/maynard_measure.py. Not checked by a person. Scale uncertain by about 2% along Maynard St. and up to about 7% across it (F-066); reading error about 1 ft. The footprint is the largest rectangle inside the solid outline of the main block (P-035); other parts are listed in mapped_details.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    },
+    "valid": {
+     "status": "hypothesis",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062",
+       "finding_id": "F-060"
+      },
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1957 volume (sanborn03774_007), sheet 62, file 03774_1957-0062",
+       "finding_id": "F-064"
+      }
+     ],
+     "reasoning": "Shown on sheet 62 of the volume corrected to March 1951 and, with the same outline, on the 1957 sheet (F-064). Sheet 62 is a 'New Sheet' of 1926 brought up to date by corrections, and the map does not say when each building was drawn, so it does not show that this stood in April 1950, when the game starts. Presence then is likely but not shown.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    },
+    "porches": {
+     "status": "hypothesis",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2950,6230,3500,6520)",
+       "finding_id": "F-060"
+      },
+      {
+       "source_id": "S-SANBORN-KEY-1951",
+       "locator": "1951 volume, file 03774_1951-0000, key region x 500-2150, y 680-2830",
+       "finding_id": "F-060"
+      }
+     ],
+     "reasoning": "A dashed outline is printed here (confirmed in general, D-066). It is read as a porch by Sanborn convention as Claude remembers it; the 1951 key, as read, has no entry for dashed outlines (S-SANBORN-KEY-1951). It can be raised to verified by a key with a porch entry or a photograph. The outline itself is not recorded as geometry.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    },
+    "label": {
+     "status": "probable",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2950,6230,3500,6520)",
+       "finding_id": "F-060"
+      }
+     ],
+     "read": "Read by Claude from the full-resolution image on 2026-12-17; confirmed in general by Derek on 2026-12-17 (D-066).",
+     "note": "Number 187 is medium confidence (vertical lettering).",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    }
+   }
+  },
+  {
+   "id": "bd_maynard_n01_garage",
+   "type": "building",
+   "lot_id": "pc_maynard_n01",
+   "label": "Garage, 187 Oliver St.",
+   "building_type": "garage",
+   "mapped_use": "A (auto house or private garage)",
+   "stories": 1,
+   "half_story": false,
+   "stories_as_printed": "1",
+   "construction": "concrete block",
+   "roof": "composition",
+   "footprint": [
+    [
+     49.8,
+     -95.0
+    ],
+    [
+     70.3,
+     -95.0
+    ],
+    [
+     70.3,
+     -73.7
+    ],
+    [
+     49.8,
+     -73.7
+    ]
+   ],
+   "porches": [],
+   "mapped_details": [],
+   "valid": {
+    "from": "1950-01-01",
+    "from_precision": "before_start",
+    "to": null,
+    "to_precision": "unknown"
+   },
+   "provenance": {
+    "status": "verified",
+    "sources": [
+     {
+      "source_id": "S-SANBORN-LOC-IIIF",
+      "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2950,6230,3500,6520)",
+      "finding_id": "F-060"
+     },
+     {
+      "source_id": "S-SANBORN-KEY-1951",
+      "locator": "1951 volume, file 03774_1951-0000, key region x 500-2150, y 680-2830",
+      "finding_id": "F-060"
+     }
+    ],
+    "read": "Read by Claude from the full-resolution image on 2026-12-17; confirmed in general by Derek on 2026-12-17 (D-066).",
+    "entered_by": "Claude",
+    "entered_on": "2026-12-17"
+   },
+   "field_provenance": {
+    "footprint": {
+     "status": "probable",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2950,6230,3500,6520)",
+       "finding_id": "F-068"
+      }
+     ],
+     "note": "Measured by Claude from the full-resolution image on 2026-12-17 (crops enlarged 3x on a pixel grid; street and rear lot lines fitted to sampled dark pixels) and converted to local feet with research/sanborn/maynard_measure.py. Not checked by a person. Scale uncertain by about 2% along Maynard St. and up to about 7% across it (F-066); reading error about 1 ft.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    },
+    "valid": {
+     "status": "hypothesis",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062",
+       "finding_id": "F-060"
+      },
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1957 volume (sanborn03774_007), sheet 62, file 03774_1957-0062",
+       "finding_id": "F-064"
+      }
+     ],
+     "reasoning": "Shown on sheet 62 of the volume corrected to March 1951 and, with the same outline, on the 1957 sheet (F-064). Sheet 62 is a 'New Sheet' of 1926 brought up to date by corrections, and the map does not say when each building was drawn, so it does not show that this stood in April 1950, when the game starts. Presence then is likely but not shown.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    },
+    "construction": {
+     "status": "probable",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2950,6230,3500,6520)",
+       "finding_id": "F-060"
+      },
+      {
+       "source_id": "S-SANBORN-KEY-1951",
+       "locator": "1951 volume, file 03774_1951-0000, key region x 500-2150, y 680-2830",
+       "finding_id": "F-060"
+      }
+     ],
+     "read": "Read by Claude from the full-resolution image on 2026-12-17; confirmed in general by Derek on 2026-12-17 (D-066).",
+     "note": "Printed blue (concrete block); the lettering is only partly legible.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    }
+   }
+  },
+  {
+   "id": "bd_maynard_n02_garage",
+   "type": "building",
+   "lot_id": "pc_maynard_n02",
+   "label": "Garage (lot with no number)",
+   "building_type": "garage",
+   "mapped_use": "A (auto house or private garage)",
+   "stories": 1,
+   "half_story": false,
+   "stories_as_printed": "1",
+   "construction": "frame",
+   "roof": "composition",
+   "footprint": [
+    [
+     76.8,
+     -96.2
+    ],
+    [
+     90.0,
+     -96.2
+    ],
+    [
+     90.0,
+     -74.8
+    ],
+    [
+     76.8,
+     -74.8
+    ]
+   ],
+   "porches": [],
+   "mapped_details": [],
+   "valid": {
+    "from": "1950-01-01",
+    "from_precision": "before_start",
+    "to": null,
+    "to_precision": "unknown"
+   },
+   "provenance": {
+    "status": "verified",
+    "sources": [
+     {
+      "source_id": "S-SANBORN-LOC-IIIF",
+      "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2950,6230,3500,6520)",
+      "finding_id": "F-060"
+     },
+     {
+      "source_id": "S-SANBORN-KEY-1951",
+      "locator": "1951 volume, file 03774_1951-0000, key region x 500-2150, y 680-2830",
+      "finding_id": "F-060"
+     }
+    ],
+    "read": "Read by Claude from the full-resolution image on 2026-12-17; confirmed in general by Derek on 2026-12-17 (D-066).",
+    "entered_by": "Claude",
+    "entered_on": "2026-12-17"
+   },
+   "field_provenance": {
+    "footprint": {
+     "status": "probable",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2950,6230,3500,6520)",
+       "finding_id": "F-068"
+      }
+     ],
+     "note": "Measured by Claude from the full-resolution image on 2026-12-17 (crops enlarged 3x on a pixel grid; street and rear lot lines fitted to sampled dark pixels) and converted to local feet with research/sanborn/maynard_measure.py. Not checked by a person. Scale uncertain by about 2% along Maynard St. and up to about 7% across it (F-066); reading error about 1 ft.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    },
+    "valid": {
+     "status": "hypothesis",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062",
+       "finding_id": "F-060"
+      },
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1957 volume (sanborn03774_007), sheet 62, file 03774_1957-0062",
+       "finding_id": "F-064"
+      }
+     ],
+     "reasoning": "Shown on sheet 62 of the volume corrected to March 1951 and, with the same outline, on the 1957 sheet (F-064). Sheet 62 is a 'New Sheet' of 1926 brought up to date by corrections, and the map does not say when each building was drawn, so it does not show that this stood in April 1950, when the game starts. Presence then is likely but not shown.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    }
+   }
+  },
+  {
+   "id": "bd_maynard_n03_dwelling",
+   "type": "building",
+   "lot_id": "pc_maynard_n03",
+   "label": "66 Maynard St.",
+   "building_type": "dwelling",
+   "mapped_use": "D (dwelling)",
+   "stories": 1,
+   "half_story": true,
+   "stories_as_printed": "1½",
+   "construction": "frame",
+   "roof": "composition",
+   "footprint": [
+    [
+     129.1,
+     -63.1
+    ],
+    [
+     151.6,
+     -63.1
+    ],
+    [
+     151.6,
+     -36.0
+    ],
+    [
+     129.1,
+     -36.0
+    ]
+   ],
+   "porches": [],
+   "mapped_details": [],
+   "valid": {
+    "from": "1950-01-01",
+    "from_precision": "before_start",
+    "to": null,
+    "to_precision": "unknown"
+   },
+   "provenance": {
+    "status": "verified",
+    "sources": [
+     {
+      "source_id": "S-SANBORN-LOC-IIIF",
+      "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2950,6230,3500,6520)",
+      "finding_id": "F-060"
+     },
+     {
+      "source_id": "S-SANBORN-LOC-IIIF",
+      "locator": "1957 volume (sanborn03774_007), sheet 62, file 03774_1957-0062",
+      "finding_id": "F-064"
+     },
+     {
+      "source_id": "S-SANBORN-KEY-1951",
+      "locator": "1951 volume, file 03774_1951-0000, key region x 500-2150, y 680-2830",
+      "finding_id": "F-060"
+     }
+    ],
+    "read": "Read by Claude from the full-resolution image on 2026-12-17; confirmed in general by Derek on 2026-12-17 (D-066).",
+    "note": "Use, stories, construction and roof as printed, read against the 1951 key. Units (households) are not stated by the map (F-063).",
+    "entered_by": "Claude",
+    "entered_on": "2026-12-17"
+   },
+   "field_provenance": {
+    "footprint": {
+     "status": "probable",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2950,6230,3500,6520)",
+       "finding_id": "F-068"
+      }
+     ],
+     "note": "Measured by Claude from the full-resolution image on 2026-12-17 (crops enlarged 3x on a pixel grid; street and rear lot lines fitted to sampled dark pixels) and converted to local feet with research/sanborn/maynard_measure.py. Not checked by a person. Scale uncertain by about 2% along Maynard St. and up to about 7% across it (F-066); reading error about 1 ft. The footprint is the largest rectangle inside the solid outline of the main block (P-035); other parts are listed in mapped_details.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    },
+    "valid": {
+     "status": "hypothesis",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062",
+       "finding_id": "F-060"
+      },
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1957 volume (sanborn03774_007), sheet 62, file 03774_1957-0062",
+       "finding_id": "F-064"
+      }
+     ],
+     "reasoning": "Shown on sheet 62 of the volume corrected to March 1951 and, with the same outline, on the 1957 sheet (F-064). Sheet 62 is a 'New Sheet' of 1926 brought up to date by corrections, and the map does not say when each building was drawn, so it does not show that this stood in April 1950, when the game starts. Presence then is likely but not shown.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    }
+   }
+  },
+  {
+   "id": "bd_maynard_n04_dwelling",
+   "type": "building",
+   "lot_id": "pc_maynard_n04",
+   "label": "62 Maynard St.",
+   "building_type": "dwelling",
+   "mapped_use": "D (dwelling)",
+   "stories": 2,
+   "half_story": false,
+   "stories_as_printed": "2",
+   "construction": "frame",
+   "roof": "non-combustible",
+   "footprint": [
+    [
+     184.1,
+     -58.4
+    ],
+    [
+     207.2,
+     -58.4
+    ],
+    [
+     207.2,
+     -30.8
+    ],
+    [
+     184.1,
+     -30.8
+    ]
+   ],
+   "porches": [
+    "front"
+   ],
+   "mapped_details": [
+    "1-story rear part, not in the footprint"
+   ],
+   "valid": {
+    "from": "1950-01-01",
+    "from_precision": "before_start",
+    "to": null,
+    "to_precision": "unknown"
+   },
+   "provenance": {
+    "status": "verified",
+    "sources": [
+     {
+      "source_id": "S-SANBORN-LOC-IIIF",
+      "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2300,6230,2980,6520)",
+      "finding_id": "F-060"
+     },
+     {
+      "source_id": "S-SANBORN-LOC-IIIF",
+      "locator": "1957 volume (sanborn03774_007), sheet 62, file 03774_1957-0062",
+      "finding_id": "F-064"
+     },
+     {
+      "source_id": "S-SANBORN-KEY-1951",
+      "locator": "1951 volume, file 03774_1951-0000, key region x 500-2150, y 680-2830",
+      "finding_id": "F-060"
+     }
+    ],
+    "read": "Read by Claude from the full-resolution image on 2026-12-17; confirmed in general by Derek on 2026-12-17 (D-066).",
+    "note": "Use, stories, construction and roof as printed, read against the 1951 key. Units (households) are not stated by the map (F-063).",
+    "entered_by": "Claude",
+    "entered_on": "2026-12-17"
+   },
+   "field_provenance": {
+    "footprint": {
+     "status": "probable",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2300,6230,2980,6520)",
+       "finding_id": "F-068"
+      }
+     ],
+     "note": "Measured by Claude from the full-resolution image on 2026-12-17 (crops enlarged 3x on a pixel grid; street and rear lot lines fitted to sampled dark pixels) and converted to local feet with research/sanborn/maynard_measure.py. Not checked by a person. Scale uncertain by about 2% along Maynard St. and up to about 7% across it (F-066); reading error about 1 ft. The footprint is the largest rectangle inside the solid outline of the main block (P-035); other parts are listed in mapped_details.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    },
+    "valid": {
+     "status": "hypothesis",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062",
+       "finding_id": "F-060"
+      },
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1957 volume (sanborn03774_007), sheet 62, file 03774_1957-0062",
+       "finding_id": "F-064"
+      }
+     ],
+     "reasoning": "Shown on sheet 62 of the volume corrected to March 1951 and, with the same outline, on the 1957 sheet (F-064). Sheet 62 is a 'New Sheet' of 1926 brought up to date by corrections, and the map does not say when each building was drawn, so it does not show that this stood in April 1950, when the game starts. Presence then is likely but not shown.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    },
+    "porches": {
+     "status": "hypothesis",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2300,6230,2980,6520)",
+       "finding_id": "F-060"
+      },
+      {
+       "source_id": "S-SANBORN-KEY-1951",
+       "locator": "1951 volume, file 03774_1951-0000, key region x 500-2150, y 680-2830",
+       "finding_id": "F-060"
+      }
+     ],
+     "reasoning": "A dashed outline is printed here (confirmed in general, D-066). It is read as a porch by Sanborn convention as Claude remembers it; the 1951 key, as read, has no entry for dashed outlines (S-SANBORN-KEY-1951). It can be raised to verified by a key with a porch entry or a photograph. The outline itself is not recorded as geometry.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    }
+   }
+  },
+  {
+   "id": "bd_maynard_n04_garage",
+   "type": "building",
+   "lot_id": "pc_maynard_n04",
+   "label": "Garage, 62 Maynard St.",
+   "building_type": "garage",
+   "mapped_use": "A (auto house or private garage)",
+   "stories": 1,
+   "half_story": false,
+   "stories_as_printed": "1",
+   "construction": "metal-clad frame or iron",
+   "roof": "non-combustible",
+   "footprint": [
+    [
+     203.2,
+     -97.3
+    ],
+    [
+     217.1,
+     -97.3
+    ],
+    [
+     217.1,
+     -78.1
+    ],
+    [
+     203.2,
+     -78.1
+    ]
+   ],
+   "porches": [],
+   "mapped_details": [],
+   "valid": {
+    "from": "1950-01-01",
+    "from_precision": "before_start",
+    "to": null,
+    "to_precision": "unknown"
+   },
+   "provenance": {
+    "status": "verified",
+    "sources": [
+     {
+      "source_id": "S-SANBORN-LOC-IIIF",
+      "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2300,6230,2980,6520)",
+      "finding_id": "F-060"
+     },
+     {
+      "source_id": "S-SANBORN-KEY-1951",
+      "locator": "1951 volume, file 03774_1951-0000, key region x 500-2150, y 680-2830",
+      "finding_id": "F-060"
+     }
+    ],
+    "read": "Read by Claude from the full-resolution image on 2026-12-17; confirmed in general by Derek on 2026-12-17 (D-066).",
+    "note": "Printed grey; the key has two grey swatches (metal-clad frame, and iron) which were not told apart here.",
+    "entered_by": "Claude",
+    "entered_on": "2026-12-17"
+   },
+   "field_provenance": {
+    "footprint": {
+     "status": "probable",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2300,6230,2980,6520)",
+       "finding_id": "F-068"
+      }
+     ],
+     "note": "Measured by Claude from the full-resolution image on 2026-12-17 (crops enlarged 3x on a pixel grid; street and rear lot lines fitted to sampled dark pixels) and converted to local feet with research/sanborn/maynard_measure.py. Not checked by a person. Scale uncertain by about 2% along Maynard St. and up to about 7% across it (F-066); reading error about 1 ft.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    },
+    "valid": {
+     "status": "hypothesis",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062",
+       "finding_id": "F-060"
+      },
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1957 volume (sanborn03774_007), sheet 62, file 03774_1957-0062",
+       "finding_id": "F-064"
+      }
+     ],
+     "reasoning": "Shown on sheet 62 of the volume corrected to March 1951 and, with the same outline, on the 1957 sheet (F-064). Sheet 62 is a 'New Sheet' of 1926 brought up to date by corrections, and the map does not say when each building was drawn, so it does not show that this stood in April 1950, when the game starts. Presence then is likely but not shown.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    }
+   }
+  },
+  {
+   "id": "bd_maynard_n05_dwelling",
+   "type": "building",
+   "lot_id": "pc_maynard_n05",
+   "label": "60 Maynard St.",
+   "building_type": "dwelling",
+   "mapped_use": "D (dwelling)",
+   "stories": 2,
+   "half_story": false,
+   "stories_as_printed": "2",
+   "construction": "frame",
+   "roof": "non-combustible",
+   "footprint": [
+    [
+     219.8,
+     -59.4
+    ],
+    [
+     244.7,
+     -59.4
+    ],
+    [
+     244.7,
+     -31.1
+    ],
+    [
+     219.8,
+     -31.1
+    ]
+   ],
+   "porches": [
+    "front"
+   ],
+   "mapped_details": [
+    "1-story rear part, not in the footprint"
+   ],
+   "valid": {
+    "from": "1950-01-01",
+    "from_precision": "before_start",
+    "to": null,
+    "to_precision": "unknown"
+   },
+   "provenance": {
+    "status": "verified",
+    "sources": [
+     {
+      "source_id": "S-SANBORN-LOC-IIIF",
+      "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2300,6230,2980,6520)",
+      "finding_id": "F-060"
+     },
+     {
+      "source_id": "S-SANBORN-LOC-IIIF",
+      "locator": "1957 volume (sanborn03774_007), sheet 62, file 03774_1957-0062",
+      "finding_id": "F-064"
+     },
+     {
+      "source_id": "S-SANBORN-KEY-1951",
+      "locator": "1951 volume, file 03774_1951-0000, key region x 500-2150, y 680-2830",
+      "finding_id": "F-060"
+     }
+    ],
+    "read": "Read by Claude from the full-resolution image on 2026-12-17; confirmed in general by Derek on 2026-12-17 (D-066).",
+    "note": "Use, stories, construction and roof as printed, read against the 1951 key. Units (households) are not stated by the map (F-063).",
+    "entered_by": "Claude",
+    "entered_on": "2026-12-17"
+   },
+   "field_provenance": {
+    "footprint": {
+     "status": "probable",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2300,6230,2980,6520)",
+       "finding_id": "F-068"
+      }
+     ],
+     "note": "Measured by Claude from the full-resolution image on 2026-12-17 (crops enlarged 3x on a pixel grid; street and rear lot lines fitted to sampled dark pixels) and converted to local feet with research/sanborn/maynard_measure.py. Not checked by a person. Scale uncertain by about 2% along Maynard St. and up to about 7% across it (F-066); reading error about 1 ft. The footprint is the largest rectangle inside the solid outline of the main block (P-035); other parts are listed in mapped_details.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    },
+    "valid": {
+     "status": "hypothesis",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062",
+       "finding_id": "F-060"
+      },
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1957 volume (sanborn03774_007), sheet 62, file 03774_1957-0062",
+       "finding_id": "F-064"
+      }
+     ],
+     "reasoning": "Shown on sheet 62 of the volume corrected to March 1951 and, with the same outline, on the 1957 sheet (F-064). Sheet 62 is a 'New Sheet' of 1926 brought up to date by corrections, and the map does not say when each building was drawn, so it does not show that this stood in April 1950, when the game starts. Presence then is likely but not shown.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    },
+    "porches": {
+     "status": "hypothesis",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2300,6230,2980,6520)",
+       "finding_id": "F-060"
+      },
+      {
+       "source_id": "S-SANBORN-KEY-1951",
+       "locator": "1951 volume, file 03774_1951-0000, key region x 500-2150, y 680-2830",
+       "finding_id": "F-060"
+      }
+     ],
+     "reasoning": "A dashed outline is printed here (confirmed in general, D-066). It is read as a porch by Sanborn convention as Claude remembers it; the 1951 key, as read, has no entry for dashed outlines (S-SANBORN-KEY-1951). It can be raised to verified by a key with a porch entry or a photograph. The outline itself is not recorded as geometry.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    }
+   }
+  },
+  {
+   "id": "bd_maynard_n06_garage",
+   "type": "building",
+   "lot_id": "pc_maynard_n06",
+   "label": "Garage (lot marked \"A1\")",
+   "building_type": "garage",
+   "mapped_use": "A (auto house or private garage)",
+   "stories": 1,
+   "half_story": false,
+   "stories_as_printed": "1",
+   "construction": "frame",
+   "roof": "composition",
+   "footprint": [
+    [
+     254.6,
+     -53.0
+    ],
+    [
+     265.9,
+     -53.0
+    ],
+    [
+     265.9,
+     -32.8
+    ],
+    [
+     254.6,
+     -32.8
+    ]
+   ],
+   "porches": [],
+   "mapped_details": [],
+   "valid": {
+    "from": "1950-01-01",
+    "from_precision": "before_start",
+    "to": "1951-03-01",
+    "to_precision": "between_sources",
+    "to_bounds": {
+     "after": "March 1951 (volume corrected to March 1951)",
+     "by": "1957 (1957 volume)"
+    }
+   },
+   "provenance": {
+    "status": "verified",
+    "sources": [
+     {
+      "source_id": "S-SANBORN-LOC-IIIF",
+      "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2300,6230,2980,6520)",
+      "finding_id": "F-060"
+     },
+     {
+      "source_id": "S-SANBORN-KEY-1951",
+      "locator": "1951 volume, file 03774_1951-0000, key region x 500-2150, y 680-2830",
+      "finding_id": "F-060"
+     }
+    ],
+    "read": "Read by Claude from the full-resolution image on 2026-12-17; confirmed in general by Derek on 2026-12-17 (D-066).",
+    "note": "Near the street. \"A1\" is printed in the house-number position of this lot; its meaning is unknown.",
+    "entered_by": "Claude",
+    "entered_on": "2026-12-17"
+   },
+   "field_provenance": {
+    "footprint": {
+     "status": "probable",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2300,6230,2980,6520)",
+       "finding_id": "F-068"
+      }
+     ],
+     "note": "Measured by Claude from the full-resolution image on 2026-12-17 (crops enlarged 3x on a pixel grid; street and rear lot lines fitted to sampled dark pixels) and converted to local feet with research/sanborn/maynard_measure.py. Not checked by a person. Scale uncertain by about 2% along Maynard St. and up to about 7% across it (F-066); reading error about 1 ft.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    },
+    "valid": {
+     "status": "hypothesis",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2300,6230,2980,6520)",
+       "finding_id": "F-060"
+      },
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1957 volume (sanborn03774_007), sheet 62, file 03774_1957-0062, box (1300,4000,1800,4200)",
+       "finding_id": "F-064"
+      }
+     ],
+     "reasoning": "Start: as for the other buildings, shown in March 1951 but not dated by the map; presence in April 1950 likely, not shown. End: not shown on the 1957 sheet (medium confidence, confirmed in general with this element probable, D-066), so it was gone after March 1951 and by 1957; the year is not known.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    }
+   }
+  },
+  {
+   "id": "bd_maynard_n07_garage",
+   "type": "building",
+   "lot_id": "pc_maynard_n07",
+   "label": "Garage (lot marked \"J.\")",
+   "building_type": "garage",
+   "mapped_use": "A (auto house or private garage)",
+   "stories": 1,
+   "half_story": false,
+   "stories_as_printed": "1",
+   "construction": "frame",
+   "roof": "composition",
+   "footprint": [
+    [
+     270.7,
+     -95.0
+    ],
+    [
+     288.7,
+     -95.0
+    ],
+    [
+     288.7,
+     -85.7
+    ],
+    [
+     270.7,
+     -85.7
+    ]
+   ],
+   "porches": [],
+   "mapped_details": [],
+   "valid": {
+    "from": "1950-01-01",
+    "from_precision": "before_start",
+    "to": null,
+    "to_precision": "unknown"
+   },
+   "provenance": {
+    "status": "verified",
+    "sources": [
+     {
+      "source_id": "S-SANBORN-LOC-IIIF",
+      "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2300,6230,2980,6520)",
+      "finding_id": "F-060"
+     },
+     {
+      "source_id": "S-SANBORN-KEY-1951",
+      "locator": "1951 volume, file 03774_1951-0000, key region x 500-2150, y 680-2830",
+      "finding_id": "F-060"
+     }
+    ],
+    "read": "Read by Claude from the full-resolution image on 2026-12-17; confirmed in general by Derek on 2026-12-17 (D-066).",
+    "note": "At the rear of the lot. Drawn about 18 ft wide and 9 ft deep. On the 1957 sheet the label is gone and a garage is drawn on or just behind the rear lot line (low confidence; treated as unknown), so whether this garage stood after 1951 is unknown.",
+    "entered_by": "Claude",
+    "entered_on": "2026-12-17"
+   },
+   "field_provenance": {
+    "footprint": {
+     "status": "probable",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2300,6230,2980,6520)",
+       "finding_id": "F-068"
+      }
+     ],
+     "note": "Measured by Claude from the full-resolution image on 2026-12-17 (crops enlarged 3x on a pixel grid; street and rear lot lines fitted to sampled dark pixels) and converted to local feet with research/sanborn/maynard_measure.py. Not checked by a person. Scale uncertain by about 2% along Maynard St. and up to about 7% across it (F-066); reading error about 1 ft.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    },
+    "valid": {
+     "status": "hypothesis",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2300,6230,2980,6520)",
+       "finding_id": "F-060"
+      },
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1957 volume (sanborn03774_007), sheet 62, file 03774_1957-0062",
+       "finding_id": "F-064"
+      }
+     ],
+     "reasoning": "Shown in March 1951; presence in April 1950 likely but not shown. Its fate by 1957 is unknown (F-064, low confidence), so the end of the interval is left unknown rather than set.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    }
+   }
+  },
+  {
+   "id": "bd_maynard_n08_dwelling",
+   "type": "building",
+   "lot_id": "pc_maynard_n08",
+   "label": "52 Maynard St.",
+   "building_type": "dwelling",
+   "mapped_use": "D (dwelling)",
+   "stories": 2,
+   "half_story": false,
+   "stories_as_printed": "2",
+   "construction": "frame",
+   "roof": "composition",
+   "footprint": [
+    [
+     328.0,
+     -68.3
+    ],
+    [
+     361.6,
+     -68.3
+    ],
+    [
+     361.6,
+     -44.0
+    ],
+    [
+     328.0,
+     -44.0
+    ]
+   ],
+   "porches": [
+    "front, in the angle of the L"
+   ],
+   "mapped_details": [
+    "L-shaped plan: the narrower wing toward the street is outside the footprint",
+    "Dashed outline in the angle of the L"
+   ],
+   "valid": {
+    "from": "1950-01-01",
+    "from_precision": "before_start",
+    "to": null,
+    "to_precision": "unknown"
+   },
+   "provenance": {
+    "status": "verified",
+    "sources": [
+     {
+      "source_id": "S-SANBORN-LOC-IIIF",
+      "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2300,6230,2980,6520)",
+      "finding_id": "F-060"
+     },
+     {
+      "source_id": "S-SANBORN-LOC-IIIF",
+      "locator": "1957 volume (sanborn03774_007), sheet 62, file 03774_1957-0062",
+      "finding_id": "F-064"
+     },
+     {
+      "source_id": "S-SANBORN-KEY-1951",
+      "locator": "1951 volume, file 03774_1951-0000, key region x 500-2150, y 680-2830",
+      "finding_id": "F-060"
+     }
+    ],
+    "read": "Read by Claude from the full-resolution image on 2026-12-17; confirmed in general by Derek on 2026-12-17 (D-066).",
+    "note": "Use, stories, construction and roof as printed, read against the 1951 key. Units (households) are not stated by the map (F-063).",
+    "entered_by": "Claude",
+    "entered_on": "2026-12-17"
+   },
+   "field_provenance": {
+    "footprint": {
+     "status": "probable",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2300,6230,2980,6520)",
+       "finding_id": "F-068"
+      }
+     ],
+     "note": "Measured by Claude from the full-resolution image on 2026-12-17 (crops enlarged 3x on a pixel grid; street and rear lot lines fitted to sampled dark pixels) and converted to local feet with research/sanborn/maynard_measure.py. Not checked by a person. Scale uncertain by about 2% along Maynard St. and up to about 7% across it (F-066); reading error about 1 ft. The footprint is the largest rectangle inside the solid outline of the main block (P-035); other parts are listed in mapped_details.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    },
+    "valid": {
+     "status": "hypothesis",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062",
+       "finding_id": "F-060"
+      },
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1957 volume (sanborn03774_007), sheet 62, file 03774_1957-0062",
+       "finding_id": "F-064"
+      }
+     ],
+     "reasoning": "Shown on sheet 62 of the volume corrected to March 1951 and, with the same outline, on the 1957 sheet (F-064). Sheet 62 is a 'New Sheet' of 1926 brought up to date by corrections, and the map does not say when each building was drawn, so it does not show that this stood in April 1950, when the game starts. Presence then is likely but not shown.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    },
+    "porches": {
+     "status": "hypothesis",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2300,6230,2980,6520)",
+       "finding_id": "F-060"
+      },
+      {
+       "source_id": "S-SANBORN-KEY-1951",
+       "locator": "1951 volume, file 03774_1951-0000, key region x 500-2150, y 680-2830",
+       "finding_id": "F-060"
+      }
+     ],
+     "reasoning": "A dashed outline is printed here (confirmed in general, D-066). It is read as a porch by Sanborn convention as Claude remembers it; the 1951 key, as read, has no entry for dashed outlines (S-SANBORN-KEY-1951). It can be raised to verified by a key with a porch entry or a photograph. The outline itself is not recorded as geometry.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    },
+    "label": {
+     "status": "probable",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2300,6230,2980,6520)",
+       "finding_id": "F-060"
+      }
+     ],
+     "read": "Read by Claude from the full-resolution image on 2026-12-17; confirmed in general by Derek on 2026-12-17 (D-066).",
+     "note": "The first digit of 52 is overstruck (old number 64).",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    }
+   }
+  },
+  {
+   "id": "bd_maynard_n08_garage",
+   "type": "building",
+   "lot_id": "pc_maynard_n08",
+   "label": "Garage, 52 Maynard St.",
+   "building_type": "garage",
+   "mapped_use": "A (auto house or private garage)",
+   "stories": 1,
+   "half_story": false,
+   "stories_as_printed": "1",
+   "construction": "metal-clad frame or iron",
+   "roof": "non-combustible",
+   "footprint": [
+    [
+     319.1,
+     -96.1
+    ],
+    [
+     330.2,
+     -96.1
+    ],
+    [
+     330.2,
+     -72.6
+    ],
+    [
+     319.1,
+     -72.6
+    ]
+   ],
+   "porches": [],
+   "mapped_details": [],
+   "valid": {
+    "from": "1950-01-01",
+    "from_precision": "before_start",
+    "to": null,
+    "to_precision": "unknown"
+   },
+   "provenance": {
+    "status": "verified",
+    "sources": [
+     {
+      "source_id": "S-SANBORN-LOC-IIIF",
+      "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2300,6230,2980,6520)",
+      "finding_id": "F-060"
+     },
+     {
+      "source_id": "S-SANBORN-KEY-1951",
+      "locator": "1951 volume, file 03774_1951-0000, key region x 500-2150, y 680-2830",
+      "finding_id": "F-060"
+     }
+    ],
+    "read": "Read by Claude from the full-resolution image on 2026-12-17; confirmed in general by Derek on 2026-12-17 (D-066).",
+    "note": "Printed grey; the key has two grey swatches (metal-clad frame, and iron) which were not told apart here.",
+    "entered_by": "Claude",
+    "entered_on": "2026-12-17"
+   },
+   "field_provenance": {
+    "footprint": {
+     "status": "probable",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2300,6230,2980,6520)",
+       "finding_id": "F-068"
+      }
+     ],
+     "note": "Measured by Claude from the full-resolution image on 2026-12-17 (crops enlarged 3x on a pixel grid; street and rear lot lines fitted to sampled dark pixels) and converted to local feet with research/sanborn/maynard_measure.py. Not checked by a person. Scale uncertain by about 2% along Maynard St. and up to about 7% across it (F-066); reading error about 1 ft.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    },
+    "valid": {
+     "status": "hypothesis",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062",
+       "finding_id": "F-060"
+      },
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1957 volume (sanborn03774_007), sheet 62, file 03774_1957-0062",
+       "finding_id": "F-064"
+      }
+     ],
+     "reasoning": "Shown on sheet 62 of the volume corrected to March 1951 and, with the same outline, on the 1957 sheet (F-064). Sheet 62 is a 'New Sheet' of 1926 brought up to date by corrections, and the map does not say when each building was drawn, so it does not show that this stood in April 1950, when the game starts. Presence then is likely but not shown.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    }
+   }
+  },
+  {
+   "id": "bd_maynard_n09_dwelling",
+   "type": "building",
+   "lot_id": "pc_maynard_n09",
+   "label": "46·48 Maynard St.",
+   "building_type": "dwelling",
+   "mapped_use": "D (dwelling)",
+   "stories": 2,
+   "half_story": false,
+   "stories_as_printed": "2",
+   "construction": "frame",
+   "roof": "composition",
+   "footprint": [
+    [
+     371.8,
+     -65.4
+    ],
+    [
+     397.9,
+     -65.4
+    ],
+    [
+     397.9,
+     -31.8
+    ],
+    [
+     371.8,
+     -31.8
+    ]
+   ],
+   "porches": [
+    "front"
+   ],
+   "mapped_details": [
+    "2-story rear part with shingle roof, not in the footprint"
+   ],
+   "valid": {
+    "from": "1950-01-01",
+    "from_precision": "before_start",
+    "to": null,
+    "to_precision": "unknown"
+   },
+   "provenance": {
+    "status": "verified",
+    "sources": [
+     {
+      "source_id": "S-SANBORN-LOC-IIIF",
+      "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (1950,6200,2400,6500)",
+      "finding_id": "F-060"
+     },
+     {
+      "source_id": "S-SANBORN-LOC-IIIF",
+      "locator": "1957 volume (sanborn03774_007), sheet 62, file 03774_1957-0062",
+      "finding_id": "F-064"
+     },
+     {
+      "source_id": "S-SANBORN-KEY-1951",
+      "locator": "1951 volume, file 03774_1951-0000, key region x 500-2150, y 680-2830",
+      "finding_id": "F-060"
+     }
+    ],
+    "read": "Read by Claude from the full-resolution image on 2026-12-17; confirmed in general by Derek on 2026-12-17 (D-066).",
+    "note": "Use, stories, construction and roof as printed, read against the 1951 key. Units (households) are not stated by the map (F-063). One building with two numbers.",
+    "entered_by": "Claude",
+    "entered_on": "2026-12-17"
+   },
+   "field_provenance": {
+    "footprint": {
+     "status": "probable",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (1950,6200,2400,6500)",
+       "finding_id": "F-068"
+      }
+     ],
+     "note": "Measured by Claude from the full-resolution image on 2026-12-17 (crops enlarged 3x on a pixel grid; street and rear lot lines fitted to sampled dark pixels) and converted to local feet with research/sanborn/maynard_measure.py. Not checked by a person. Scale uncertain by about 2% along Maynard St. and up to about 7% across it (F-066); reading error about 1 ft. The footprint is the largest rectangle inside the solid outline of the main block (P-035); other parts are listed in mapped_details.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    },
+    "valid": {
+     "status": "hypothesis",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062",
+       "finding_id": "F-060"
+      },
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1957 volume (sanborn03774_007), sheet 62, file 03774_1957-0062",
+       "finding_id": "F-064"
+      }
+     ],
+     "reasoning": "Shown on sheet 62 of the volume corrected to March 1951 and, with the same outline, on the 1957 sheet (F-064). Sheet 62 is a 'New Sheet' of 1926 brought up to date by corrections, and the map does not say when each building was drawn, so it does not show that this stood in April 1950, when the game starts. Presence then is likely but not shown.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    },
+    "porches": {
+     "status": "hypothesis",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (1950,6200,2400,6500)",
+       "finding_id": "F-060"
+      },
+      {
+       "source_id": "S-SANBORN-KEY-1951",
+       "locator": "1951 volume, file 03774_1951-0000, key region x 500-2150, y 680-2830",
+       "finding_id": "F-060"
+      }
+     ],
+     "reasoning": "A dashed outline is printed here (confirmed in general, D-066). It is read as a porch by Sanborn convention as Claude remembers it; the 1951 key, as read, has no entry for dashed outlines (S-SANBORN-KEY-1951). It can be raised to verified by a key with a porch entry or a photograph. The outline itself is not recorded as geometry.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    }
+   }
+  },
+  {
+   "id": "bd_maynard_n10_dwelling",
+   "type": "building",
+   "lot_id": "pc_maynard_n10",
+   "label": "40 Maynard St.",
+   "building_type": "dwelling",
+   "mapped_use": "D (dwelling)",
+   "stories": 2,
+   "half_story": false,
+   "stories_as_printed": "2",
+   "construction": "frame",
+   "roof": "composition",
+   "footprint": [
+    [
+     469.1,
+     -63.1
+    ],
+    [
+     490.0,
+     -63.1
+    ],
+    [
+     490.0,
+     -30.4
+    ],
+    [
+     469.1,
+     -30.4
+    ]
+   ],
+   "porches": [],
+   "mapped_details": [
+    "1-story rear part with shingle roof, not in the footprint",
+    "Triple hydrant (T.H.) at the curb in front"
+   ],
+   "valid": {
+    "from": "1950-01-01",
+    "from_precision": "before_start",
+    "to": null,
+    "to_precision": "unknown"
+   },
+   "provenance": {
+    "status": "verified",
+    "sources": [
+     {
+      "source_id": "S-SANBORN-LOC-IIIF",
+      "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (1950,6200,2400,6500)",
+      "finding_id": "F-060"
+     },
+     {
+      "source_id": "S-SANBORN-LOC-IIIF",
+      "locator": "1957 volume (sanborn03774_007), sheet 62, file 03774_1957-0062",
+      "finding_id": "F-064"
+     },
+     {
+      "source_id": "S-SANBORN-KEY-1951",
+      "locator": "1951 volume, file 03774_1951-0000, key region x 500-2150, y 680-2830",
+      "finding_id": "F-060"
+     }
+    ],
+    "read": "Read by Claude from the full-resolution image on 2026-12-17; confirmed in general by Derek on 2026-12-17 (D-066).",
+    "note": "Use, stories, construction and roof as printed, read against the 1951 key. Units (households) are not stated by the map (F-063).",
+    "entered_by": "Claude",
+    "entered_on": "2026-12-17"
+   },
+   "field_provenance": {
+    "footprint": {
+     "status": "probable",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (1950,6200,2400,6500)",
+       "finding_id": "F-068"
+      }
+     ],
+     "note": "Measured by Claude from the full-resolution image on 2026-12-17 (crops enlarged 3x on a pixel grid; street and rear lot lines fitted to sampled dark pixels) and converted to local feet with research/sanborn/maynard_measure.py. Not checked by a person. Scale uncertain by about 2% along Maynard St. and up to about 7% across it (F-066); reading error about 1 ft. The footprint is the largest rectangle inside the solid outline of the main block (P-035); other parts are listed in mapped_details.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    },
+    "valid": {
+     "status": "hypothesis",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062",
+       "finding_id": "F-060"
+      },
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1957 volume (sanborn03774_007), sheet 62, file 03774_1957-0062",
+       "finding_id": "F-064"
+      }
+     ],
+     "reasoning": "Shown on sheet 62 of the volume corrected to March 1951 and, with the same outline, on the 1957 sheet (F-064). Sheet 62 is a 'New Sheet' of 1926 brought up to date by corrections, and the map does not say when each building was drawn, so it does not show that this stood in April 1950, when the game starts. Presence then is likely but not shown.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    }
+   }
+  },
+  {
+   "id": "bd_maynard_s01_dwelling",
+   "type": "building",
+   "lot_id": "pc_maynard_s01_s02",
+   "label": "73 Maynard St.",
+   "building_type": "dwelling",
+   "mapped_use": "D (dwelling)",
+   "stories": 2,
+   "half_story": false,
+   "stories_as_printed": "2",
+   "construction": "frame",
+   "roof": "composition",
+   "footprint": [
+    [
+     38.9,
+     33.9
+    ],
+    [
+     62.9,
+     33.9
+    ],
+    [
+     62.9,
+     66.0
+    ],
+    [
+     38.9,
+     66.0
+    ]
+   ],
+   "porches": [
+    "front"
+   ],
+   "mapped_details": [
+    "Rounded projection on the Oliver St. side and an angled bay behind it, not in the footprint",
+    "Side wing toward 67, not in the footprint"
+   ],
+   "valid": {
+    "from": "1950-01-01",
+    "from_precision": "before_start",
+    "to": null,
+    "to_precision": "unknown"
+   },
+   "provenance": {
+    "status": "verified",
+    "sources": [
+     {
+      "source_id": "S-SANBORN-LOC-IIIF",
+      "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2950,6460,3500,6800)",
+      "finding_id": "F-061"
+     },
+     {
+      "source_id": "S-SANBORN-LOC-IIIF",
+      "locator": "1957 volume (sanborn03774_007), sheet 62, file 03774_1957-0062",
+      "finding_id": "F-064"
+     },
+     {
+      "source_id": "S-SANBORN-KEY-1951",
+      "locator": "1951 volume, file 03774_1951-0000, key region x 500-2150, y 680-2830",
+      "finding_id": "F-060"
+     }
+    ],
+    "read": "Read by Claude from the full-resolution image on 2026-12-17; confirmed in general by Derek on 2026-12-17 (D-066).",
+    "note": "Use, stories, construction and roof as printed, read against the 1951 key. Units (households) are not stated by the map (F-063).",
+    "entered_by": "Claude",
+    "entered_on": "2026-12-17"
+   },
+   "field_provenance": {
+    "footprint": {
+     "status": "probable",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2950,6460,3500,6800)",
+       "finding_id": "F-061"
+      }
+     ],
+     "read": "Read by Claude from the full-resolution image on 2026-12-17; confirmed in general by Derek on 2026-12-17 (D-066).",
+     "note": "Measured by Claude from the full-resolution image on 2026-12-17 (crops enlarged 3x on a pixel grid; street and rear lot lines fitted to sampled dark pixels) and converted to local feet with research/sanborn/maynard_measure.py. Not checked by a person. Scale uncertain by about 2% along Maynard St. and up to about 7% across it (F-066); reading error about 1 ft. Part of the outline is under a pasted correction slip (medium confidence).",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    },
+    "valid": {
+     "status": "hypothesis",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062",
+       "finding_id": "F-061"
+      },
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1957 volume (sanborn03774_007), sheet 62, file 03774_1957-0062",
+       "finding_id": "F-064"
+      }
+     ],
+     "reasoning": "Shown on sheet 62 of the volume corrected to March 1951 and, with the same outline, on the 1957 sheet (F-064). Sheet 62 is a 'New Sheet' of 1926 brought up to date by corrections, and the map does not say when each building was drawn, so it does not show that this stood in April 1950, when the game starts. Presence then is likely but not shown.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    },
+    "porches": {
+     "status": "hypothesis",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2950,6460,3500,6800)",
+       "finding_id": "F-061"
+      },
+      {
+       "source_id": "S-SANBORN-KEY-1951",
+       "locator": "1951 volume, file 03774_1951-0000, key region x 500-2150, y 680-2830",
+       "finding_id": "F-060"
+      }
+     ],
+     "reasoning": "A dashed outline is printed here (confirmed in general, D-066). It is read as a porch by Sanborn convention as Claude remembers it; the 1951 key, as read, has no entry for dashed outlines (S-SANBORN-KEY-1951). It can be raised to verified by a key with a porch entry or a photograph. The outline itself is not recorded as geometry.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    }
+   }
+  },
+  {
+   "id": "bd_maynard_s02_dwelling",
+   "type": "building",
+   "lot_id": "pc_maynard_s01_s02",
+   "label": "67 Maynard St.",
+   "building_type": "dwelling",
+   "mapped_use": "D (dwelling)",
+   "stories": 1,
+   "half_story": true,
+   "stories_as_printed": "1½",
+   "construction": "frame",
+   "roof": "composition",
+   "footprint": [
+    [
+     96.2,
+     34.6
+    ],
+    [
+     128.9,
+     34.6
+    ],
+    [
+     128.9,
+     62.5
+    ],
+    [
+     96.2,
+     62.5
+    ]
+   ],
+   "porches": [],
+   "mapped_details": [
+    "A pasted correction slip crosses this part of the lot (date not stated)"
+   ],
+   "valid": {
+    "from": "1950-01-01",
+    "from_precision": "before_start",
+    "to": null,
+    "to_precision": "unknown"
+   },
+   "provenance": {
+    "status": "verified",
+    "sources": [
+     {
+      "source_id": "S-SANBORN-LOC-IIIF",
+      "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2950,6460,3500,6800)",
+      "finding_id": "F-061"
+     },
+     {
+      "source_id": "S-SANBORN-LOC-IIIF",
+      "locator": "1957 volume (sanborn03774_007), sheet 62, file 03774_1957-0062",
+      "finding_id": "F-064"
+     },
+     {
+      "source_id": "S-SANBORN-KEY-1951",
+      "locator": "1951 volume, file 03774_1951-0000, key region x 500-2150, y 680-2830",
+      "finding_id": "F-060"
+     }
+    ],
+    "read": "Read by Claude from the full-resolution image on 2026-12-17; confirmed in general by Derek on 2026-12-17 (D-066).",
+    "note": "Use, stories, construction and roof as printed, read against the 1951 key. Units (households) are not stated by the map (F-063).",
+    "entered_by": "Claude",
+    "entered_on": "2026-12-17"
+   },
+   "field_provenance": {
+    "footprint": {
+     "status": "probable",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2950,6460,3500,6800)",
+       "finding_id": "F-068"
+      }
+     ],
+     "note": "Measured by Claude from the full-resolution image on 2026-12-17 (crops enlarged 3x on a pixel grid; street and rear lot lines fitted to sampled dark pixels) and converted to local feet with research/sanborn/maynard_measure.py. Not checked by a person. Scale uncertain by about 2% along Maynard St. and up to about 7% across it (F-066); reading error about 1 ft. The footprint is the largest rectangle inside the solid outline of the main block (P-035); other parts are listed in mapped_details.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    },
+    "valid": {
+     "status": "hypothesis",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062",
+       "finding_id": "F-061"
+      },
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1957 volume (sanborn03774_007), sheet 62, file 03774_1957-0062",
+       "finding_id": "F-064"
+      }
+     ],
+     "reasoning": "Shown on sheet 62 of the volume corrected to March 1951 and, with the same outline, on the 1957 sheet (F-064). Sheet 62 is a 'New Sheet' of 1926 brought up to date by corrections, and the map does not say when each building was drawn, so it does not show that this stood in April 1950, when the game starts. Presence then is likely but not shown.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    }
+   }
+  },
+  {
+   "id": "bd_maynard_s05_dwelling",
+   "type": "building",
+   "lot_id": "pc_maynard_s05",
+   "label": "59-61 Maynard St.",
+   "building_type": "dwelling",
+   "mapped_use": "D (dwelling)",
+   "stories": 2,
+   "half_story": false,
+   "stories_as_printed": "2",
+   "construction": "frame",
+   "roof": "composition",
+   "footprint": [
+    [
+     212.9,
+     35.3
+    ],
+    [
+     238.6,
+     35.3
+    ],
+    [
+     238.6,
+     74.4
+    ],
+    [
+     212.9,
+     74.4
+    ]
+   ],
+   "porches": [
+    "front corner"
+   ],
+   "mapped_details": [
+    "Rounded bays on the side toward 63/67 and an angled front corner, not in the footprint"
+   ],
+   "valid": {
+    "from": "1950-01-01",
+    "from_precision": "before_start",
+    "to": null,
+    "to_precision": "unknown"
+   },
+   "provenance": {
+    "status": "verified",
+    "sources": [
+     {
+      "source_id": "S-SANBORN-LOC-IIIF",
+      "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2300,6460,2960,6800)",
+      "finding_id": "F-061"
+     },
+     {
+      "source_id": "S-SANBORN-LOC-IIIF",
+      "locator": "1957 volume (sanborn03774_007), sheet 62, file 03774_1957-0062",
+      "finding_id": "F-064"
+     },
+     {
+      "source_id": "S-SANBORN-KEY-1951",
+      "locator": "1951 volume, file 03774_1951-0000, key region x 500-2150, y 680-2830",
+      "finding_id": "F-060"
+     }
+    ],
+    "read": "Read by Claude from the full-resolution image on 2026-12-17; confirmed in general by Derek on 2026-12-17 (D-066).",
+    "note": "Use, stories, construction and roof as printed, read against the 1951 key. Units (households) are not stated by the map (F-063). One building numbered 59-61.",
+    "entered_by": "Claude",
+    "entered_on": "2026-12-17"
+   },
+   "field_provenance": {
+    "footprint": {
+     "status": "probable",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2300,6460,2960,6800)",
+       "finding_id": "F-068"
+      }
+     ],
+     "note": "Measured by Claude from the full-resolution image on 2026-12-17 (crops enlarged 3x on a pixel grid; street and rear lot lines fitted to sampled dark pixels) and converted to local feet with research/sanborn/maynard_measure.py. Not checked by a person. Scale uncertain by about 2% along Maynard St. and up to about 7% across it (F-066); reading error about 1 ft. The footprint is the largest rectangle inside the solid outline of the main block (P-035); other parts are listed in mapped_details.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    },
+    "valid": {
+     "status": "hypothesis",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062",
+       "finding_id": "F-061"
+      },
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1957 volume (sanborn03774_007), sheet 62, file 03774_1957-0062",
+       "finding_id": "F-064"
+      }
+     ],
+     "reasoning": "Shown on sheet 62 of the volume corrected to March 1951 and, with the same outline, on the 1957 sheet (F-064). Sheet 62 is a 'New Sheet' of 1926 brought up to date by corrections, and the map does not say when each building was drawn, so it does not show that this stood in April 1950, when the game starts. Presence then is likely but not shown.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    },
+    "porches": {
+     "status": "hypothesis",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2300,6460,2960,6800)",
+       "finding_id": "F-061"
+      },
+      {
+       "source_id": "S-SANBORN-KEY-1951",
+       "locator": "1951 volume, file 03774_1951-0000, key region x 500-2150, y 680-2830",
+       "finding_id": "F-060"
+      }
+     ],
+     "reasoning": "A dashed outline is printed here (confirmed in general, D-066). It is read as a porch by Sanborn convention as Claude remembers it; the 1951 key, as read, has no entry for dashed outlines (S-SANBORN-KEY-1951). It can be raised to verified by a key with a porch entry or a photograph. The outline itself is not recorded as geometry.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    }
+   }
+  },
+  {
+   "id": "bd_maynard_s05_garage",
+   "type": "building",
+   "lot_id": "pc_maynard_s05",
+   "label": "Garage, 59-61 Maynard St.",
+   "building_type": "garage",
+   "mapped_use": "A (auto house or private garage)",
+   "stories": 1,
+   "half_story": false,
+   "stories_as_printed": "1",
+   "construction": "metal-clad frame or iron",
+   "roof": "non-combustible",
+   "footprint": [
+    [
+     193.8,
+     75.5
+    ],
+    [
+     207.9,
+     75.5
+    ],
+    [
+     207.9,
+     93.8
+    ],
+    [
+     193.8,
+     93.8
+    ]
+   ],
+   "porches": [],
+   "mapped_details": [],
+   "valid": {
+    "from": "1950-01-01",
+    "from_precision": "before_start",
+    "to": null,
+    "to_precision": "unknown"
+   },
+   "provenance": {
+    "status": "verified",
+    "sources": [
+     {
+      "source_id": "S-SANBORN-LOC-IIIF",
+      "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2300,6460,2960,6800)",
+      "finding_id": "F-061"
+     },
+     {
+      "source_id": "S-SANBORN-KEY-1951",
+      "locator": "1951 volume, file 03774_1951-0000, key region x 500-2150, y 680-2830",
+      "finding_id": "F-060"
+     }
+    ],
+    "read": "Read by Claude from the full-resolution image on 2026-12-17; confirmed in general by Derek on 2026-12-17 (D-066).",
+    "note": "At the rear. Printed grey; the key has two grey swatches (metal-clad frame, and iron) which were not told apart here.",
+    "entered_by": "Claude",
+    "entered_on": "2026-12-17"
+   },
+   "field_provenance": {
+    "footprint": {
+     "status": "probable",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2300,6460,2960,6800)",
+       "finding_id": "F-068"
+      }
+     ],
+     "note": "Measured by Claude from the full-resolution image on 2026-12-17 (crops enlarged 3x on a pixel grid; street and rear lot lines fitted to sampled dark pixels) and converted to local feet with research/sanborn/maynard_measure.py. Not checked by a person. Scale uncertain by about 2% along Maynard St. and up to about 7% across it (F-066); reading error about 1 ft.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    },
+    "valid": {
+     "status": "hypothesis",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062",
+       "finding_id": "F-061"
+      },
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1957 volume (sanborn03774_007), sheet 62, file 03774_1957-0062",
+       "finding_id": "F-064"
+      }
+     ],
+     "reasoning": "Shown on sheet 62 of the volume corrected to March 1951 and, with the same outline, on the 1957 sheet (F-064). Sheet 62 is a 'New Sheet' of 1926 brought up to date by corrections, and the map does not say when each building was drawn, so it does not show that this stood in April 1950, when the game starts. Presence then is likely but not shown.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    }
+   }
+  },
+  {
+   "id": "bd_maynard_s06_dwelling",
+   "type": "building",
+   "lot_id": "pc_maynard_s06",
+   "label": "55 57 Maynard St.",
+   "building_type": "dwelling",
+   "mapped_use": "D (dwelling)",
+   "stories": 2,
+   "half_story": false,
+   "stories_as_printed": "2",
+   "construction": "frame",
+   "roof": "composition",
+   "footprint": [
+    [
+     257.2,
+     36.4
+    ],
+    [
+     283.6,
+     36.4
+    ],
+    [
+     283.6,
+     68.5
+    ],
+    [
+     257.2,
+     68.5
+    ]
+   ],
+   "porches": [
+    "front, full width"
+   ],
+   "mapped_details": [
+    "The \"D\" is drawn like a \"V\""
+   ],
+   "valid": {
+    "from": "1950-01-01",
+    "from_precision": "before_start",
+    "to": null,
+    "to_precision": "unknown"
+   },
+   "provenance": {
+    "status": "verified",
+    "sources": [
+     {
+      "source_id": "S-SANBORN-LOC-IIIF",
+      "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2300,6460,2960,6800)",
+      "finding_id": "F-061"
+     },
+     {
+      "source_id": "S-SANBORN-LOC-IIIF",
+      "locator": "1957 volume (sanborn03774_007), sheet 62, file 03774_1957-0062",
+      "finding_id": "F-064"
+     },
+     {
+      "source_id": "S-SANBORN-KEY-1951",
+      "locator": "1951 volume, file 03774_1951-0000, key region x 500-2150, y 680-2830",
+      "finding_id": "F-060"
+     }
+    ],
+    "read": "Read by Claude from the full-resolution image on 2026-12-17; confirmed in general by Derek on 2026-12-17 (D-066).",
+    "note": "Use, stories, construction and roof as printed, read against the 1951 key. Units (households) are not stated by the map (F-063). One building with two numbers. The grey garages behind it lie beyond the rear lot line and belong to Claremont Av. lots.",
+    "entered_by": "Claude",
+    "entered_on": "2026-12-17"
+   },
+   "field_provenance": {
+    "footprint": {
+     "status": "probable",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2300,6460,2960,6800)",
+       "finding_id": "F-068"
+      }
+     ],
+     "note": "Measured by Claude from the full-resolution image on 2026-12-17 (crops enlarged 3x on a pixel grid; street and rear lot lines fitted to sampled dark pixels) and converted to local feet with research/sanborn/maynard_measure.py. Not checked by a person. Scale uncertain by about 2% along Maynard St. and up to about 7% across it (F-066); reading error about 1 ft. The footprint is the largest rectangle inside the solid outline of the main block (P-035); other parts are listed in mapped_details.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    },
+    "valid": {
+     "status": "hypothesis",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062",
+       "finding_id": "F-061"
+      },
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1957 volume (sanborn03774_007), sheet 62, file 03774_1957-0062",
+       "finding_id": "F-064"
+      }
+     ],
+     "reasoning": "Shown on sheet 62 of the volume corrected to March 1951 and, with the same outline, on the 1957 sheet (F-064). Sheet 62 is a 'New Sheet' of 1926 brought up to date by corrections, and the map does not say when each building was drawn, so it does not show that this stood in April 1950, when the game starts. Presence then is likely but not shown.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    },
+    "porches": {
+     "status": "hypothesis",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2300,6460,2960,6800)",
+       "finding_id": "F-061"
+      },
+      {
+       "source_id": "S-SANBORN-KEY-1951",
+       "locator": "1951 volume, file 03774_1951-0000, key region x 500-2150, y 680-2830",
+       "finding_id": "F-060"
+      }
+     ],
+     "reasoning": "A dashed outline is printed here (confirmed in general, D-066). It is read as a porch by Sanborn convention as Claude remembers it; the 1951 key, as read, has no entry for dashed outlines (S-SANBORN-KEY-1951). It can be raised to verified by a key with a porch entry or a photograph. The outline itself is not recorded as geometry.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    }
+   }
+  },
+  {
+   "id": "bd_maynard_s07_dwelling",
+   "type": "building",
+   "lot_id": "pc_maynard_s07",
+   "label": "51 Maynard St.",
+   "building_type": "dwelling",
+   "mapped_use": "D (dwelling)",
+   "stories": 2,
+   "half_story": false,
+   "stories_as_printed": "2",
+   "construction": "frame",
+   "roof": "composition",
+   "footprint": [
+    [
+     305.0,
+     35.8
+    ],
+    [
+     328.8,
+     35.8
+    ],
+    [
+     328.8,
+     66.2
+    ],
+    [
+     305.0,
+     66.2
+    ]
+   ],
+   "porches": [],
+   "mapped_details": [],
+   "valid": {
+    "from": "1950-01-01",
+    "from_precision": "before_start",
+    "to": null,
+    "to_precision": "unknown"
+   },
+   "provenance": {
+    "status": "verified",
+    "sources": [
+     {
+      "source_id": "S-SANBORN-LOC-IIIF",
+      "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2300,6460,2960,6800)",
+      "finding_id": "F-061"
+     },
+     {
+      "source_id": "S-SANBORN-LOC-IIIF",
+      "locator": "1957 volume (sanborn03774_007), sheet 62, file 03774_1957-0062",
+      "finding_id": "F-064"
+     },
+     {
+      "source_id": "S-SANBORN-KEY-1951",
+      "locator": "1951 volume, file 03774_1951-0000, key region x 500-2150, y 680-2830",
+      "finding_id": "F-060"
+     }
+    ],
+    "read": "Read by Claude from the full-resolution image on 2026-12-17; confirmed in general by Derek on 2026-12-17 (D-066).",
+    "note": "Use, stories, construction and roof as printed, read against the 1951 key. Units (households) are not stated by the map (F-063).",
+    "entered_by": "Claude",
+    "entered_on": "2026-12-17"
+   },
+   "field_provenance": {
+    "footprint": {
+     "status": "probable",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2300,6460,2960,6800)",
+       "finding_id": "F-068"
+      }
+     ],
+     "note": "Measured by Claude from the full-resolution image on 2026-12-17 (crops enlarged 3x on a pixel grid; street and rear lot lines fitted to sampled dark pixels) and converted to local feet with research/sanborn/maynard_measure.py. Not checked by a person. Scale uncertain by about 2% along Maynard St. and up to about 7% across it (F-066); reading error about 1 ft. The footprint is the largest rectangle inside the solid outline of the main block (P-035); other parts are listed in mapped_details.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    },
+    "valid": {
+     "status": "hypothesis",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062",
+       "finding_id": "F-061"
+      },
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1957 volume (sanborn03774_007), sheet 62, file 03774_1957-0062",
+       "finding_id": "F-064"
+      }
+     ],
+     "reasoning": "Shown on sheet 62 of the volume corrected to March 1951 and, with the same outline, on the 1957 sheet (F-064). Sheet 62 is a 'New Sheet' of 1926 brought up to date by corrections, and the map does not say when each building was drawn, so it does not show that this stood in April 1950, when the game starts. Presence then is likely but not shown.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    },
+    "stories": {
+     "status": "probable",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2300,6460,2960,6800)",
+       "finding_id": "F-061"
+      }
+     ],
+     "read": "Read by Claude from the full-resolution image on 2026-12-17; confirmed in general by Derek on 2026-12-17 (D-066).",
+     "note": "A short line beside the \"2\" is unexplained (medium confidence).",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    }
+   }
+  },
+  {
+   "id": "bd_maynard_s08_dwelling",
+   "type": "building",
+   "lot_id": "pc_maynard_s08",
+   "label": "47 Maynard St.",
+   "building_type": "dwelling",
+   "mapped_use": "D (dwelling)",
+   "stories": 1,
+   "half_story": true,
+   "stories_as_printed": "1½",
+   "construction": "frame",
+   "roof": "composition",
+   "footprint": [
+    [
+     347.3,
+     37.4
+    ],
+    [
+     375.7,
+     37.4
+    ],
+    [
+     375.7,
+     63.4
+    ],
+    [
+     347.3,
+     63.4
+    ]
+   ],
+   "porches": [],
+   "mapped_details": [
+    "Front projection toward the street, not in the footprint"
+   ],
+   "valid": {
+    "from": "1950-01-01",
+    "from_precision": "before_start",
+    "to": null,
+    "to_precision": "unknown"
+   },
+   "provenance": {
+    "status": "verified",
+    "sources": [
+     {
+      "source_id": "S-SANBORN-LOC-IIIF",
+      "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2300,6460,2960,6800)",
+      "finding_id": "F-061"
+     },
+     {
+      "source_id": "S-SANBORN-LOC-IIIF",
+      "locator": "1957 volume (sanborn03774_007), sheet 62, file 03774_1957-0062",
+      "finding_id": "F-064"
+     },
+     {
+      "source_id": "S-SANBORN-KEY-1951",
+      "locator": "1951 volume, file 03774_1951-0000, key region x 500-2150, y 680-2830",
+      "finding_id": "F-060"
+     }
+    ],
+    "read": "Read by Claude from the full-resolution image on 2026-12-17; confirmed in general by Derek on 2026-12-17 (D-066).",
+    "note": "Use, stories, construction and roof as printed, read against the 1951 key. Units (households) are not stated by the map (F-063).",
+    "entered_by": "Claude",
+    "entered_on": "2026-12-17"
+   },
+   "field_provenance": {
+    "footprint": {
+     "status": "probable",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2300,6460,2960,6800)",
+       "finding_id": "F-068"
+      }
+     ],
+     "note": "Measured by Claude from the full-resolution image on 2026-12-17 (crops enlarged 3x on a pixel grid; street and rear lot lines fitted to sampled dark pixels) and converted to local feet with research/sanborn/maynard_measure.py. Not checked by a person. Scale uncertain by about 2% along Maynard St. and up to about 7% across it (F-066); reading error about 1 ft. The footprint is the largest rectangle inside the solid outline of the main block (P-035); other parts are listed in mapped_details.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    },
+    "valid": {
+     "status": "hypothesis",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062",
+       "finding_id": "F-061"
+      },
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1957 volume (sanborn03774_007), sheet 62, file 03774_1957-0062",
+       "finding_id": "F-064"
+      }
+     ],
+     "reasoning": "Shown on sheet 62 of the volume corrected to March 1951 and, with the same outline, on the 1957 sheet (F-064). Sheet 62 is a 'New Sheet' of 1926 brought up to date by corrections, and the map does not say when each building was drawn, so it does not show that this stood in April 1950, when the game starts. Presence then is likely but not shown.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    }
+   }
+  },
+  {
+   "id": "bd_maynard_s08_garage",
+   "type": "building",
+   "lot_id": "pc_maynard_s08",
+   "label": "Garage, 47 Maynard St.",
+   "building_type": "garage",
+   "mapped_use": "A (auto house or private garage)",
+   "stories": 1,
+   "half_story": false,
+   "stories_as_printed": "1",
+   "construction": "concrete block",
+   "roof": "composition",
+   "footprint": [
+    [
+     340.4,
+     74.4
+    ],
+    [
+     358.6,
+     74.4
+    ],
+    [
+     358.6,
+     93.7
+    ],
+    [
+     340.4,
+     93.7
+    ]
+   ],
+   "porches": [],
+   "mapped_details": [],
+   "valid": {
+    "from": "1950-01-01",
+    "from_precision": "before_start",
+    "to": null,
+    "to_precision": "unknown"
+   },
+   "provenance": {
+    "status": "verified",
+    "sources": [
+     {
+      "source_id": "S-SANBORN-LOC-IIIF",
+      "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2300,6460,2960,6800)",
+      "finding_id": "F-061"
+     },
+     {
+      "source_id": "S-SANBORN-KEY-1951",
+      "locator": "1951 volume, file 03774_1951-0000, key region x 500-2150, y 680-2830",
+      "finding_id": "F-060"
+     }
+    ],
+    "read": "Read by Claude from the full-resolution image on 2026-12-17; confirmed in general by Derek on 2026-12-17 (D-066).",
+    "note": "\"C.B.\" printed (hollow concrete or cement block).",
+    "entered_by": "Claude",
+    "entered_on": "2026-12-17"
+   },
+   "field_provenance": {
+    "footprint": {
+     "status": "probable",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2300,6460,2960,6800)",
+       "finding_id": "F-068"
+      }
+     ],
+     "note": "Measured by Claude from the full-resolution image on 2026-12-17 (crops enlarged 3x on a pixel grid; street and rear lot lines fitted to sampled dark pixels) and converted to local feet with research/sanborn/maynard_measure.py. Not checked by a person. Scale uncertain by about 2% along Maynard St. and up to about 7% across it (F-066); reading error about 1 ft.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    },
+    "valid": {
+     "status": "hypothesis",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062",
+       "finding_id": "F-061"
+      },
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1957 volume (sanborn03774_007), sheet 62, file 03774_1957-0062",
+       "finding_id": "F-064"
+      }
+     ],
+     "reasoning": "Shown on sheet 62 of the volume corrected to March 1951 and, with the same outline, on the 1957 sheet (F-064). Sheet 62 is a 'New Sheet' of 1926 brought up to date by corrections, and the map does not say when each building was drawn, so it does not show that this stood in April 1950, when the game starts. Presence then is likely but not shown.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    }
+   }
+  },
+  {
+   "id": "bd_maynard_s09_dwelling",
+   "type": "building",
+   "lot_id": "pc_maynard_s09",
+   "label": "43 Maynard St.",
+   "building_type": "dwelling",
+   "mapped_use": "D (dwelling)",
+   "stories": 1,
+   "half_story": true,
+   "stories_as_printed": "1½",
+   "construction": "frame",
+   "roof": "composition",
+   "footprint": [
+    [
+     393.4,
+     38.8
+    ],
+    [
+     421.8,
+     38.8
+    ],
+    [
+     421.8,
+     64.2
+    ],
+    [
+     393.4,
+     64.2
+    ]
+   ],
+   "porches": [],
+   "mapped_details": [
+    "Front projection toward the street, not in the footprint"
+   ],
+   "valid": {
+    "from": "1950-01-01",
+    "from_precision": "before_start",
+    "to": null,
+    "to_precision": "unknown"
+   },
+   "provenance": {
+    "status": "verified",
+    "sources": [
+     {
+      "source_id": "S-SANBORN-LOC-IIIF",
+      "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (1950,6460,2400,6800)",
+      "finding_id": "F-061"
+     },
+     {
+      "source_id": "S-SANBORN-LOC-IIIF",
+      "locator": "1957 volume (sanborn03774_007), sheet 62, file 03774_1957-0062",
+      "finding_id": "F-064"
+     },
+     {
+      "source_id": "S-SANBORN-KEY-1951",
+      "locator": "1951 volume, file 03774_1951-0000, key region x 500-2150, y 680-2830",
+      "finding_id": "F-060"
+     }
+    ],
+    "read": "Read by Claude from the full-resolution image on 2026-12-17; confirmed in general by Derek on 2026-12-17 (D-066).",
+    "note": "Use, stories, construction and roof as printed, read against the 1951 key. Units (households) are not stated by the map (F-063).",
+    "entered_by": "Claude",
+    "entered_on": "2026-12-17"
+   },
+   "field_provenance": {
+    "footprint": {
+     "status": "probable",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (1950,6460,2400,6800)",
+       "finding_id": "F-068"
+      }
+     ],
+     "note": "Measured by Claude from the full-resolution image on 2026-12-17 (crops enlarged 3x on a pixel grid; street and rear lot lines fitted to sampled dark pixels) and converted to local feet with research/sanborn/maynard_measure.py. Not checked by a person. Scale uncertain by about 2% along Maynard St. and up to about 7% across it (F-066); reading error about 1 ft. The footprint is the largest rectangle inside the solid outline of the main block (P-035); other parts are listed in mapped_details.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    },
+    "valid": {
+     "status": "hypothesis",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062",
+       "finding_id": "F-061"
+      },
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1957 volume (sanborn03774_007), sheet 62, file 03774_1957-0062",
+       "finding_id": "F-064"
+      }
+     ],
+     "reasoning": "Shown on sheet 62 of the volume corrected to March 1951 and, with the same outline, on the 1957 sheet (F-064). Sheet 62 is a 'New Sheet' of 1926 brought up to date by corrections, and the map does not say when each building was drawn, so it does not show that this stood in April 1950, when the game starts. Presence then is likely but not shown.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    }
+   }
+  },
+  {
+   "id": "bd_maynard_s10_dwelling",
+   "type": "building",
+   "lot_id": "pc_maynard_s10",
+   "label": "39 Maynard St.",
+   "building_type": "dwelling",
+   "mapped_use": "D (dwelling)",
+   "stories": 1,
+   "half_story": true,
+   "stories_as_printed": "1½",
+   "construction": "frame",
+   "roof": "composition",
+   "footprint": [
+    [
+     439.6,
+     37.8
+    ],
+    [
+     467.4,
+     37.8
+    ],
+    [
+     467.4,
+     60.1
+    ],
+    [
+     439.6,
+     60.1
+    ]
+   ],
+   "porches": [
+    "front"
+   ],
+   "mapped_details": [
+    "Side extension at the rear corner toward 35, not in the footprint",
+    "The dashed front part has its own roof dot"
+   ],
+   "valid": {
+    "from": "1950-01-01",
+    "from_precision": "before_start",
+    "to": null,
+    "to_precision": "unknown"
+   },
+   "provenance": {
+    "status": "verified",
+    "sources": [
+     {
+      "source_id": "S-SANBORN-LOC-IIIF",
+      "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (1950,6460,2400,6800)",
+      "finding_id": "F-061"
+     },
+     {
+      "source_id": "S-SANBORN-LOC-IIIF",
+      "locator": "1957 volume (sanborn03774_007), sheet 62, file 03774_1957-0062",
+      "finding_id": "F-064"
+     },
+     {
+      "source_id": "S-SANBORN-KEY-1951",
+      "locator": "1951 volume, file 03774_1951-0000, key region x 500-2150, y 680-2830",
+      "finding_id": "F-060"
+     }
+    ],
+    "read": "Read by Claude from the full-resolution image on 2026-12-17; confirmed in general by Derek on 2026-12-17 (D-066).",
+    "note": "Use, stories, construction and roof as printed, read against the 1951 key. Units (households) are not stated by the map (F-063).",
+    "entered_by": "Claude",
+    "entered_on": "2026-12-17"
+   },
+   "field_provenance": {
+    "footprint": {
+     "status": "probable",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (1950,6460,2400,6800)",
+       "finding_id": "F-068"
+      }
+     ],
+     "note": "Measured by Claude from the full-resolution image on 2026-12-17 (crops enlarged 3x on a pixel grid; street and rear lot lines fitted to sampled dark pixels) and converted to local feet with research/sanborn/maynard_measure.py. Not checked by a person. Scale uncertain by about 2% along Maynard St. and up to about 7% across it (F-066); reading error about 1 ft. The footprint is the largest rectangle inside the solid outline of the main block (P-035); other parts are listed in mapped_details.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    },
+    "valid": {
+     "status": "hypothesis",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062",
+       "finding_id": "F-061"
+      },
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1957 volume (sanborn03774_007), sheet 62, file 03774_1957-0062",
+       "finding_id": "F-064"
+      }
+     ],
+     "reasoning": "Shown on sheet 62 of the volume corrected to March 1951 and, with the same outline, on the 1957 sheet (F-064). Sheet 62 is a 'New Sheet' of 1926 brought up to date by corrections, and the map does not say when each building was drawn, so it does not show that this stood in April 1950, when the game starts. Presence then is likely but not shown.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    },
+    "porches": {
+     "status": "hypothesis",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (1950,6460,2400,6800)",
+       "finding_id": "F-061"
+      },
+      {
+       "source_id": "S-SANBORN-KEY-1951",
+       "locator": "1951 volume, file 03774_1951-0000, key region x 500-2150, y 680-2830",
+       "finding_id": "F-060"
+      }
+     ],
+     "reasoning": "A dashed outline is printed here (confirmed in general, D-066). It is read as a porch by Sanborn convention as Claude remembers it; the 1951 key, as read, has no entry for dashed outlines (S-SANBORN-KEY-1951). It can be raised to verified by a key with a porch entry or a photograph. The outline itself is not recorded as geometry.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    },
+    "stories": {
+     "status": "probable",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (1950,6460,2400,6800)",
+       "finding_id": "F-061"
+      }
+     ],
+     "read": "Read by Claude from the full-resolution image on 2026-12-17; confirmed in general by Derek on 2026-12-17 (D-066).",
+     "note": "The lettering is overwritten (medium confidence).",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    }
+   }
+  },
+  {
+   "id": "bd_maynard_s03_s04_dwelling_63",
+   "type": "building",
+   "lot_id": "pc_maynard_s03_s04_1957",
+   "label": "63 Maynard St.",
+   "building_type": "dwelling",
+   "mapped_use": "D (dwelling)",
+   "stories": 1,
+   "half_story": false,
+   "stories_as_printed": "1",
+   "construction": null,
+   "roof": "composition",
+   "footprint": [
+    [
+     151.8,
+     38.4
+    ],
+    [
+     186.6,
+     38.4
+    ],
+    [
+     186.6,
+     59.0
+    ],
+    [
+     151.8,
+     59.0
+    ]
+   ],
+   "porches": [],
+   "mapped_details": [
+    "Notch at the front corner toward 59-61, outside the footprint"
+   ],
+   "valid": {
+    "from": "1951-03-01",
+    "from_precision": "between_sources",
+    "to": null,
+    "to_precision": "unknown",
+    "from_bounds": {
+     "after": "March 1951 (not on the volume corrected to March 1951)",
+     "by": "1957 (1957 volume)"
+    }
+   },
+   "provenance": {
+    "status": "verified",
+    "sources": [
+     {
+      "source_id": "S-SANBORN-LOC-IIIF",
+      "locator": "1957 volume (sanborn03774_007), sheet 62, file 03774_1957-0062, box (1780,4200,2280,4400)",
+      "finding_id": "F-064"
+     },
+     {
+      "source_id": "S-SANBORN-LOC-IIIF",
+      "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (1800,5850,3700,6900)",
+      "finding_id": "F-061"
+     }
+    ],
+    "read": "Read by Claude from the full-resolution image on 2026-12-17; confirmed in general by Derek on 2026-12-17 (D-066).",
+    "note": "A new dwelling on the 1957 sheet where the 1951 sheet shows two vacant lots. When it was built is not known: after March 1951, by 1957. Construction is not read: the 1957 sheet prints it uncoloured and the 1957 volume has no key (F-064).",
+    "entered_by": "Claude",
+    "entered_on": "2026-12-17"
+   },
+   "field_provenance": {
+    "stories": {
+     "status": "probable",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1957 volume (sanborn03774_007), sheet 62, file 03774_1957-0062, box (1780,4200,2280,4400)",
+       "finding_id": "F-064"
+      }
+     ],
+     "read": "Read by Claude from the full-resolution image on 2026-12-17; confirmed in general by Derek on 2026-12-17 (D-066).",
+     "note": "The \"1\" is medium confidence on the lower-resolution 1957 image.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    },
+    "roof": {
+     "status": "probable",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1957 volume (sanborn03774_007), sheet 62, file 03774_1957-0062",
+       "finding_id": "F-064"
+      },
+      {
+       "source_id": "S-SANBORN-KEY-1951",
+       "locator": "1951 volume, file 03774_1951-0000, key region x 500-2150, y 680-2830",
+       "finding_id": "F-060"
+      }
+     ],
+     "read": "Read by Claude from the full-resolution image on 2026-12-17; confirmed in general by Derek on 2026-12-17 (D-066).",
+     "note": "Roof dot read against the 1951 key; the 1957 volume has no key of its own.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    },
+    "footprint": {
+     "status": "probable",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1957 volume (sanborn03774_007), sheet 62, file 03774_1957-0062, box (1880,4210,2270,4420), enlarged 4x",
+       "finding_id": "F-070"
+      }
+     ],
+     "note": "Measured by Claude from the full-resolution image on 2026-12-17 (crops enlarged 3x on a pixel grid; street and rear lot lines fitted to sampled dark pixels) and converted to local feet with research/sanborn/maynard_measure.py. Not checked by a person. Scale uncertain by about 2% along Maynard St. and up to about 7% across it (F-066); reading error about 1 ft. Read on the 1957 image and carried to the 1951 frame by an affine fit to six lot-line points (residuals 1.1-2.6 px of the 1951 image); No. 67 read the same way lands within about 2 ft of its 1951 outline, so expect about 2 ft of error.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    },
+    "valid": {
+     "status": "verified",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062",
+       "finding_id": "F-061"
+      },
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1957 volume (sanborn03774_007), sheet 62, file 03774_1957-0062",
+       "finding_id": "F-064"
+      }
+     ],
+     "note": "Absent in March 1951, present in 1957 (change high confidence, confirmed in general, D-066).",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    }
+   }
+  },
+  {
+   "id": "bd_oliver_178_store",
+   "type": "building",
+   "lot_id": "pc_oliver_178",
+   "label": "Store, 178 Oliver St.",
+   "building_type": "store",
+   "mapped_use": "S (store)",
+   "stories": 2,
+   "half_story": false,
+   "stories_as_printed": "2",
+   "construction": "frame",
+   "roof": "composition",
+   "footprint": [
+    [
+     -59.4,
+     -175.2
+    ],
+    [
+     -27.2,
+     -175.2
+    ],
+    [
+     -27.2,
+     -153.4
+    ],
+    [
+     -59.4,
+     -153.4
+    ]
+   ],
+   "porches": [
+    "Oliver St. side and corner"
+   ],
+   "mapped_details": [
+    "Parts toward the rear and toward the lower lot line, not in the footprint"
+   ],
+   "valid": {
+    "from": "1950-01-01",
+    "from_precision": "before_start",
+    "to": null,
+    "to_precision": "unknown"
+   },
+   "provenance": {
+    "status": "verified",
+    "sources": [
+     {
+      "source_id": "S-SANBORN-LOC-IIIF",
+      "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (3380,5950,3900,6950)",
+      "finding_id": "F-065"
+     },
+     {
+      "source_id": "S-SANBORN-LOC-IIIF",
+      "locator": "1957 volume (sanborn03774_007), sheet 62, file 03774_1957-0062, box (2230,3850,2460,4650)",
+      "finding_id": "F-065"
+     },
+     {
+      "source_id": "S-SANBORN-KEY-1951",
+      "locator": "1951 volume, file 03774_1951-0000, key region x 500-2150, y 680-2830",
+      "finding_id": "F-060"
+     }
+    ],
+    "read": "Read by Claude from the full-resolution image on 2026-12-17; confirmed in general by Derek on 2026-12-17 (D-066).",
+    "note": "Marked \"S\" (store) on both sheets. The map gives no business name, trade or goods, and none is documented here: the label is a description, not a name. Opening hours are not documented.",
+    "entered_by": "Claude",
+    "entered_on": "2026-12-17"
+   },
+   "field_provenance": {
+    "footprint": {
+     "status": "probable",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (3380,5880,3800,6260)",
+       "finding_id": "F-069"
+      }
+     ],
+     "note": "Measured by Claude from the full-resolution image on 2026-12-17 (crops enlarged 3x on a pixel grid; street and rear lot lines fitted to sampled dark pixels) and converted to local feet with research/sanborn/maynard_measure.py. Not checked by a person. Scale uncertain by about 2% along Maynard St. and up to about 7% across it (F-066); reading error about 1 ft. Largest rectangle inside the solid outline (P-035).",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    },
+    "porches": {
+     "status": "hypothesis",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (3380,5880,3800,6260)",
+       "finding_id": "F-065"
+      },
+      {
+       "source_id": "S-SANBORN-KEY-1951",
+       "locator": "1951 volume, file 03774_1951-0000, key region x 500-2150, y 680-2830",
+       "finding_id": "F-060"
+      }
+     ],
+     "reasoning": "A dashed outline is printed here (confirmed in general, D-066). It is read as a porch by Sanborn convention as Claude remembers it; the 1951 key, as read, has no entry for dashed outlines (S-SANBORN-KEY-1951). It can be raised to verified by a key with a porch entry or a photograph. The outline itself is not recorded as geometry.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    },
+    "valid": {
+     "status": "hypothesis",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062",
+       "finding_id": "F-065"
+      },
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1957 volume (sanborn03774_007), sheet 62, file 03774_1957-0062",
+       "finding_id": "F-064"
+      }
+     ],
+     "reasoning": "Shown on sheet 62 of the volume corrected to March 1951 and, with the same outline, on the 1957 sheet (F-064). Sheet 62 is a 'New Sheet' of 1926 brought up to date by corrections, and the map does not say when each building was drawn, so it does not show that this stood in April 1950, when the game starts. Presence then is likely but not shown.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    }
+   }
+  }
+ ]
+}

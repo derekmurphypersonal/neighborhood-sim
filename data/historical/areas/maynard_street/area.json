@@ -1,0 +1,144 @@
+{
+ "layer": "historical",
+ "area_name": "Maynard St., Oliver St. end (Linden, Malden, Mass.)",
+ "records": [
+  {
+   "id": "ar_maynard_oliver_end",
+   "type": "area",
+   "name": "Maynard St., Oliver St. end (Linden, Malden, Mass.)",
+   "boundary": [
+    [
+     19.0,
+     -182
+    ],
+    [
+     19.0,
+     -102
+    ],
+    [
+     497,
+     -102
+    ],
+    [
+     497,
+     103
+    ],
+    [
+     -120,
+     103
+    ],
+    [
+     -120,
+     -182
+    ]
+   ],
+   "coordinate_reference": {
+    "units": "feet",
+    "origin": "Where the centre lines of Maynard St. and Oliver St. cross, as drawn on sheet 62 of the volume corrected to March 1951 (file 03774_1951-0062, pixel x 3488.5, y 6551.0).",
+    "x_axis": "Along the Maynard St. centre line, away from Oliver St. toward Salem St. On the sheet this points left, about 1.3 degrees above the horizontal, and about 3 degrees to the west of the sheet's north arrow (F-066).",
+    "y_axis": "90 degrees anticlockwise from x: down the sheet, across Maynard St. toward block 25. Block 24 lots have y below 0, block 25 lots y above 0, and the lot across Oliver St. has x below 0.",
+    "scale": "From the 1951 image: 3.110 px per ft along the sheet's horizontal (the printed bar, 'Scale 100 Ft. to One Inch.') and 2.905 px per ft along its vertical (Maynard St. printed 40 ft wide). See F-066.",
+    "pixel_conversion": "research/sanborn/maynard_measure.py (readings and conversion)",
+    "georeferenced": false,
+    "note": "Tied to the street corner as drawn, not to a modern survey or map projection. North is taken from the sheet's own arrow, which does not say whether it is true or magnetic north."
+   },
+   "contents": "Maynard St. lots N1-N10 (block 24) and S1-S10 (block 25) from the Oliver St. corner (D-066, D-069), the stretch of Oliver St. beside them, and the lot of the store at 178 Oliver St. across Oliver St. (block 27).",
+   "provenance": {
+    "status": "probable",
+    "sources": [
+     {
+      "source_id": "S-SANBORN-LOC-IIIF",
+      "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062",
+      "finding_id": "F-066"
+     },
+     {
+      "source_id": "S-SANBORN-LOC-IIIF",
+      "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062",
+      "finding_id": "F-067"
+     },
+     {
+      "source_id": "S-SANBORN-LOC-IIIF",
+      "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062; rows N1-N10 and S1-S10 as set in docs/research/MAYNARD_CONFIRMATION.md (D-066)",
+      "finding_id": "F-060"
+     },
+     {
+      "source_id": "S-SANBORN-LOC-IIIF",
+      "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062",
+      "finding_id": "F-061"
+     }
+    ],
+    "note": "The coordinate reference is Claude's measurement (F-066, F-067), not checked by a person. The boundary is a design choice (P-036): the rows Derek set (D-066) plus Oliver St. up to the Bellvale St. street line and the store lot; it makes no historical claim.",
+    "entered_by": "Claude",
+    "entered_on": "2026-12-17"
+   }
+  },
+  {
+   "id": "ex_maynard_salem_side",
+   "type": "exit",
+   "point": [
+    494.8,
+    0.0
+   ],
+   "provenance": {
+    "status": "probable",
+    "sources": [
+     {
+      "source_id": "S-SANBORN-LOC",
+      "locator": "1951 volume (item sanborn03774_006), sheet 62, medium-resolution image 62 (S-SANBORN-DATA)",
+      "finding_id": "F-058"
+     },
+     {
+      "source_id": "S-SANBORN-LOC-IIIF",
+      "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (1800,5850,3700,6900)",
+      "finding_id": "F-062"
+     }
+    ],
+    "note": "Maynard St. continues beyond this point toward Salem St. (F-058). The point is where the area's chosen boundary (a design choice, P-036) crosses the street's centre line; it marks where residents leave the playable area. The only historical claim is that the street continues beyond it.",
+    "entered_by": "Claude",
+    "entered_on": "2026-12-17"
+   }
+  },
+  {
+   "id": "ex_oliver_bellvale_side",
+   "type": "exit",
+   "point": [
+    -1.2,
+    -178.2
+   ],
+   "provenance": {
+    "status": "verified",
+    "sources": [
+     {
+      "source_id": "S-SANBORN-LOC-IIIF",
+      "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (3380,5950,3900,6950)",
+      "finding_id": "F-065"
+     }
+    ],
+    "note": "Oliver St. continues past Bellvale St. The point is where the area's chosen boundary (a design choice, P-036) crosses the street's centre line; it marks where residents leave the playable area. The only historical claim is that the street continues beyond it.",
+    "entered_by": "Claude",
+    "entered_on": "2026-12-17"
+   }
+  },
+  {
+   "id": "ex_oliver_claremont_side",
+   "type": "exit",
+   "point": [
+    0.7,
+    101.2
+   ],
+   "provenance": {
+    "status": "verified",
+    "sources": [
+     {
+      "source_id": "S-SANBORN-LOC-IIIF",
+      "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (3380,5950,3900,6950)",
+      "finding_id": "F-065"
+     }
+    ],
+    "note": "Oliver St. continues past the Maynard St. lots, with dwellings 194 to 200 opposite (F-065). The point is where the area's chosen boundary (a design choice, P-036) crosses the street's centre line; it marks where residents leave the playable area. The only historical claim is that the street continues beyond it.",
+    "entered_by": "Claude",
+    "entered_on": "2026-12-17"
+   }
+  }
+ ]
+}

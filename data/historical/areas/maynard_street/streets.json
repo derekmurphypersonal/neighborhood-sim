@@ -1,0 +1,165 @@
+{
+ "layer": "historical",
+ "records": [
+  {
+   "id": "st_maynard",
+   "type": "street",
+   "name": "Maynard St.",
+   "names_as_printed": {
+    "1951": "MAYNARD ST. (AV.)",
+    "1957": "MAYNARD ST."
+   },
+   "centerline": [
+    [
+     0.0,
+     0.0
+    ],
+    [
+     494.8,
+     0.0
+    ]
+   ],
+   "width_ft": 40,
+   "valid": {
+    "from": "1950-01-01",
+    "from_precision": "before_start",
+    "to": null,
+    "to_precision": "unknown"
+   },
+   "provenance": {
+    "status": "verified",
+    "sources": [
+     {
+      "source_id": "S-SANBORN-LOC-IIIF",
+      "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (1800,5850,3700,6900)",
+      "finding_id": "F-062"
+     },
+     {
+      "source_id": "S-SANBORN-LOC-IIIF",
+      "locator": "1957 volume (sanborn03774_007), sheet 62, file 03774_1957-0062, box (1000,3850,2460,4650)",
+      "finding_id": "F-062"
+     }
+    ],
+    "read": "Read by Claude from the full-resolution image on 2026-12-17; confirmed in general by Derek on 2026-12-17 (D-066).",
+    "note": "Name and the printed width \"40'\" between block lines at the Oliver St. end. Widths elsewhere on Maynard St. were not checked.",
+    "entered_by": "Claude",
+    "entered_on": "2026-12-17"
+   },
+   "field_provenance": {
+    "centerline": {
+     "status": "probable",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062; street lines fitted over x 1975-3420",
+       "finding_id": "F-067"
+      }
+     ],
+     "note": "Measured by Claude from the full-resolution image on 2026-12-17 (crops enlarged 3x on a pixel grid; street and rear lot lines fitted to sampled dark pixels) and converted to local feet with research/sanborn/maynard_measure.py. Not checked by a person. Scale uncertain by about 2% along Maynard St. and up to about 7% across it (F-066); reading error about 1 ft. Drawn as straight: the fitted lines bow by about 1 ft at most over the stretch. The line ends just beyond the last lots of the area.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    },
+    "valid": {
+     "status": "hypothesis",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062",
+       "finding_id": "F-062"
+      },
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1957 volume (sanborn03774_007), sheet 62, file 03774_1957-0062",
+       "finding_id": "F-062"
+      }
+     ],
+     "reasoning": "The street is on the 1926 sheet as corrected to March 1951 and on the 1957 sheet, so it very likely existed in 1950; the map itself does not date it.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    }
+   }
+  },
+  {
+   "id": "st_oliver",
+   "type": "street",
+   "name": "Oliver St.",
+   "centerline": [
+    [
+     -1.2,
+     -178.2
+    ],
+    [
+     0.7,
+     101.2
+    ]
+   ],
+   "width_ft": 40,
+   "valid": {
+    "from": "1950-01-01",
+    "from_precision": "before_start",
+    "to": null,
+    "to_precision": "unknown"
+   },
+   "provenance": {
+    "status": "verified",
+    "sources": [
+     {
+      "source_id": "S-SANBORN-LOC-IIIF",
+      "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (3380,5950,3900,6950)",
+      "finding_id": "F-065"
+     }
+    ],
+    "read": "Read by Claude from the full-resolution image on 2026-12-17; confirmed in general by Derek on 2026-12-17 (D-066).",
+    "note": "Name and position at the Maynard St. corner.",
+    "entered_by": "Claude",
+    "entered_on": "2026-12-17"
+   },
+   "field_provenance": {
+    "width_ft": {
+     "status": "probable",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, printed \"40'\" in Oliver St. between Bellvale St. and Maynard St., near pixel (3500, 6110)",
+       "finding_id": "F-067"
+      }
+     ],
+     "note": "Printed width read by Claude on 2026-12-17; not yet checked by a person. Measured as drawn: 38.8-38.9 ft.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    },
+    "centerline": {
+     "status": "probable",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062; street lines fitted over y 6050-6850",
+       "finding_id": "F-067"
+      }
+     ],
+     "note": "Measured by Claude from the full-resolution image on 2026-12-17 (crops enlarged 3x on a pixel grid; street and rear lot lines fitted to sampled dark pixels) and converted to local feet with research/sanborn/maynard_measure.py. Not checked by a person. Scale uncertain by about 2% along Maynard St. and up to about 7% across it (F-066); reading error about 1 ft. Runs from the Bellvale St. street line to the rear lot line of Maynard St. block 25; it meets Maynard St. at about 90.4 degrees.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    },
+    "valid": {
+     "status": "hypothesis",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062",
+       "finding_id": "F-065"
+      },
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1957 volume (sanborn03774_007), sheet 62, file 03774_1957-0062",
+       "finding_id": "F-065"
+      }
+     ],
+     "reasoning": "On the 1926 sheet as corrected to March 1951 and on the 1957 sheet; very likely existed in 1950, not dated by the map.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    }
+   }
+  }
+ ]
+}

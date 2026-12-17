@@ -1,0 +1,1809 @@
+{
+ "layer": "historical",
+ "records": [
+  {
+   "id": "pc_maynard_n01",
+   "type": "lot",
+   "sanborn_block": "24",
+   "street_id": "st_oliver",
+   "street_address_numbers": [
+    "187"
+   ],
+   "boundary": [
+    [
+     73.8,
+     -19.9
+    ],
+    [
+     19.3,
+     -19.8
+    ],
+    [
+     18.8,
+     -100.2
+    ],
+    [
+     74.5,
+     -100.1
+    ]
+   ],
+   "old_numbers": [
+    "195"
+   ],
+   "valid": {
+    "from": "1950-01-01",
+    "from_precision": "before_start",
+    "to": null,
+    "to_precision": "unknown"
+   },
+   "provenance": {
+    "status": "verified",
+    "sources": [
+     {
+      "source_id": "S-SANBORN-LOC-IIIF",
+      "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2950,6230,3500,6520)",
+      "finding_id": "F-060"
+     }
+    ],
+    "read": "Read by Claude from the full-resolution image on 2026-12-17; confirmed in general by Derek on 2026-12-17 (D-066).",
+    "note": "Corner lot. The dwelling is numbered on Oliver St. (\"187\"; \"195\" farther out is the old number); no Maynard St. number.",
+    "entered_by": "Claude",
+    "entered_on": "2026-12-17"
+   },
+   "field_provenance": {
+    "boundary": {
+     "status": "probable",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2950,6230,3500,6520)",
+       "finding_id": "F-068"
+      }
+     ],
+     "note": "Measured by Claude from the full-resolution image on 2026-12-17 (crops enlarged 3x on a pixel grid; street and rear lot lines fitted to sampled dark pixels) and converted to local feet with research/sanborn/maynard_measure.py. Not checked by a person. Scale uncertain by about 2% along Maynard St. and up to about 7% across it (F-066); reading error about 1 ft. Lot lines as drawn; no lot dimensions are printed for these lots.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    },
+    "valid": {
+     "status": "hypothesis",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062",
+       "finding_id": "F-068"
+      },
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1957 volume (sanborn03774_007), sheet 62, file 03774_1957-0062",
+       "finding_id": "F-064"
+      }
+     ],
+     "reasoning": "Lot lines as drawn on the volume corrected to March 1951; the 1957 sheet shows the same lines here (F-064, F-070). Whether they were the same in April 1950 is not shown; likely.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    },
+    "street_address_numbers": {
+     "status": "probable",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2950,6230,3500,6520)",
+       "finding_id": "F-060"
+      }
+     ],
+     "read": "Read by Claude from the full-resolution image on 2026-12-17; confirmed in general by Derek on 2026-12-17 (D-066).",
+     "note": "Number medium confidence (vertical lettering).",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    }
+   }
+  },
+  {
+   "id": "pc_maynard_n02",
+   "type": "lot",
+   "sanborn_block": "24",
+   "street_id": "st_maynard",
+   "street_address_numbers": [],
+   "boundary": [
+    [
+     120.9,
+     -19.9
+    ],
+    [
+     73.8,
+     -19.9
+    ],
+    [
+     74.5,
+     -100.1
+    ],
+    [
+     121.0,
+     -100.5
+    ]
+   ],
+   "valid": {
+    "from": "1950-01-01",
+    "from_precision": "before_start",
+    "to": null,
+    "to_precision": "unknown"
+   },
+   "provenance": {
+    "status": "verified",
+    "sources": [
+     {
+      "source_id": "S-SANBORN-LOC-IIIF",
+      "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2950,6230,3500,6520)",
+      "finding_id": "F-060"
+     }
+    ],
+    "read": "Read by Claude from the full-resolution image on 2026-12-17; confirmed in general by Derek on 2026-12-17 (D-066).",
+    "note": "No number printed; holds only a garage. Whether it belongs with the corner property is not shown.",
+    "entered_by": "Claude",
+    "entered_on": "2026-12-17"
+   },
+   "field_provenance": {
+    "boundary": {
+     "status": "probable",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2950,6230,3500,6520)",
+       "finding_id": "F-068"
+      }
+     ],
+     "note": "Measured by Claude from the full-resolution image on 2026-12-17 (crops enlarged 3x on a pixel grid; street and rear lot lines fitted to sampled dark pixels) and converted to local feet with research/sanborn/maynard_measure.py. Not checked by a person. Scale uncertain by about 2% along Maynard St. and up to about 7% across it (F-066); reading error about 1 ft. Lot lines as drawn; no lot dimensions are printed for these lots.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    },
+    "valid": {
+     "status": "hypothesis",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062",
+       "finding_id": "F-068"
+      },
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1957 volume (sanborn03774_007), sheet 62, file 03774_1957-0062",
+       "finding_id": "F-064"
+      }
+     ],
+     "reasoning": "Lot lines as drawn on the volume corrected to March 1951; the 1957 sheet shows the same lines here (F-064, F-070). Whether they were the same in April 1950 is not shown; likely.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    }
+   }
+  },
+  {
+   "id": "pc_maynard_n03",
+   "type": "lot",
+   "sanborn_block": "24",
+   "street_id": "st_maynard",
+   "street_address_numbers": [
+    "66"
+   ],
+   "boundary": [
+    [
+     171.4,
+     -19.9
+    ],
+    [
+     120.9,
+     -19.9
+    ],
+    [
+     121.0,
+     -100.5
+    ],
+    [
+     173.0,
+     -99.7
+    ]
+   ],
+   "valid": {
+    "from": "1950-01-01",
+    "from_precision": "before_start",
+    "to": null,
+    "to_precision": "unknown"
+   },
+   "provenance": {
+    "status": "verified",
+    "sources": [
+     {
+      "source_id": "S-SANBORN-LOC-IIIF",
+      "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2950,6230,3500,6520)",
+      "finding_id": "F-060"
+     }
+    ],
+    "read": "Read by Claude from the full-resolution image on 2026-12-17; confirmed in general by Derek on 2026-12-17 (D-066).",
+    "entered_by": "Claude",
+    "entered_on": "2026-12-17"
+   },
+   "field_provenance": {
+    "boundary": {
+     "status": "probable",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2950,6230,3500,6520)",
+       "finding_id": "F-068"
+      }
+     ],
+     "note": "Measured by Claude from the full-resolution image on 2026-12-17 (crops enlarged 3x on a pixel grid; street and rear lot lines fitted to sampled dark pixels) and converted to local feet with research/sanborn/maynard_measure.py. Not checked by a person. Scale uncertain by about 2% along Maynard St. and up to about 7% across it (F-066); reading error about 1 ft. Lot lines as drawn; no lot dimensions are printed for these lots.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    },
+    "valid": {
+     "status": "hypothesis",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062",
+       "finding_id": "F-068"
+      },
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1957 volume (sanborn03774_007), sheet 62, file 03774_1957-0062",
+       "finding_id": "F-064"
+      }
+     ],
+     "reasoning": "Lot lines as drawn on the volume corrected to March 1951; the 1957 sheet shows the same lines here (F-064, F-070). Whether they were the same in April 1950 is not shown; likely.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    }
+   }
+  },
+  {
+   "id": "pc_maynard_n04",
+   "type": "lot",
+   "sanborn_block": "24",
+   "street_id": "st_maynard",
+   "street_address_numbers": [
+    "62"
+   ],
+   "boundary": [
+    [
+     218.2,
+     -20.0
+    ],
+    [
+     171.4,
+     -19.9
+    ],
+    [
+     173.0,
+     -99.7
+    ],
+    [
+     219.4,
+     -98.4
+    ]
+   ],
+   "valid": {
+    "from": "1950-01-01",
+    "from_precision": "before_start",
+    "to": null,
+    "to_precision": "unknown"
+   },
+   "provenance": {
+    "status": "verified",
+    "sources": [
+     {
+      "source_id": "S-SANBORN-LOC-IIIF",
+      "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2300,6230,2980,6520)",
+      "finding_id": "F-060"
+     }
+    ],
+    "read": "Read by Claude from the full-resolution image on 2026-12-17; confirmed in general by Derek on 2026-12-17 (D-066).",
+    "entered_by": "Claude",
+    "entered_on": "2026-12-17"
+   },
+   "field_provenance": {
+    "boundary": {
+     "status": "probable",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2300,6230,2980,6520)",
+       "finding_id": "F-068"
+      }
+     ],
+     "note": "Measured by Claude from the full-resolution image on 2026-12-17 (crops enlarged 3x on a pixel grid; street and rear lot lines fitted to sampled dark pixels) and converted to local feet with research/sanborn/maynard_measure.py. Not checked by a person. Scale uncertain by about 2% along Maynard St. and up to about 7% across it (F-066); reading error about 1 ft. Lot lines as drawn; no lot dimensions are printed for these lots.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    },
+    "valid": {
+     "status": "hypothesis",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062",
+       "finding_id": "F-068"
+      },
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1957 volume (sanborn03774_007), sheet 62, file 03774_1957-0062",
+       "finding_id": "F-064"
+      }
+     ],
+     "reasoning": "Lot lines as drawn on the volume corrected to March 1951; the 1957 sheet shows the same lines here (F-064, F-070). Whether they were the same in April 1950 is not shown; likely.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    }
+   }
+  },
+  {
+   "id": "pc_maynard_n05",
+   "type": "lot",
+   "sanborn_block": "24",
+   "street_id": "st_maynard",
+   "street_address_numbers": [
+    "60"
+   ],
+   "boundary": [
+    [
+     245.1,
+     -20.0
+    ],
+    [
+     218.2,
+     -20.0
+    ],
+    [
+     219.4,
+     -98.4
+    ],
+    [
+     246.3,
+     -98.5
+    ]
+   ],
+   "valid": {
+    "from": "1950-01-01",
+    "from_precision": "before_start",
+    "to": null,
+    "to_precision": "unknown"
+   },
+   "provenance": {
+    "status": "verified",
+    "sources": [
+     {
+      "source_id": "S-SANBORN-LOC-IIIF",
+      "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2300,6230,2980,6520)",
+      "finding_id": "F-060"
+     }
+    ],
+    "read": "Read by Claude from the full-resolution image on 2026-12-17; confirmed in general by Derek on 2026-12-17 (D-066).",
+    "entered_by": "Claude",
+    "entered_on": "2026-12-17"
+   },
+   "field_provenance": {
+    "boundary": {
+     "status": "probable",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2300,6230,2980,6520)",
+       "finding_id": "F-068"
+      }
+     ],
+     "note": "Measured by Claude from the full-resolution image on 2026-12-17 (crops enlarged 3x on a pixel grid; street and rear lot lines fitted to sampled dark pixels) and converted to local feet with research/sanborn/maynard_measure.py. Not checked by a person. Scale uncertain by about 2% along Maynard St. and up to about 7% across it (F-066); reading error about 1 ft. Lot lines as drawn; no lot dimensions are printed for these lots.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    },
+    "valid": {
+     "status": "hypothesis",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062",
+       "finding_id": "F-068"
+      },
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1957 volume (sanborn03774_007), sheet 62, file 03774_1957-0062",
+       "finding_id": "F-064"
+      }
+     ],
+     "reasoning": "Lot lines as drawn on the volume corrected to March 1951; the 1957 sheet shows the same lines here (F-064, F-070). Whether they were the same in April 1950 is not shown; likely.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    }
+   }
+  },
+  {
+   "id": "pc_maynard_n06",
+   "type": "lot",
+   "sanborn_block": "24",
+   "street_id": "st_maynard",
+   "street_address_numbers": [],
+   "boundary": [
+    [
+     267.7,
+     -20.0
+    ],
+    [
+     245.1,
+     -20.0
+    ],
+    [
+     246.3,
+     -100.1
+    ],
+    [
+     267.8,
+     -99.9
+    ]
+   ],
+   "label_as_printed": "A1",
+   "label_meaning": "unknown",
+   "valid": {
+    "from": "1950-01-01",
+    "from_precision": "before_start",
+    "to": null,
+    "to_precision": "unknown"
+   },
+   "provenance": {
+    "status": "verified",
+    "sources": [
+     {
+      "source_id": "S-SANBORN-LOC-IIIF",
+      "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2300,6230,2980,6520)",
+      "finding_id": "F-060"
+     }
+    ],
+    "read": "Read by Claude from the full-resolution image on 2026-12-17; confirmed in general by Derek on 2026-12-17 (D-066).",
+    "note": "\"A1\" is printed where a house number goes; its meaning is unknown (D-066). Holds only a garage.",
+    "entered_by": "Claude",
+    "entered_on": "2026-12-17"
+   },
+   "field_provenance": {
+    "boundary": {
+     "status": "probable",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2300,6230,2980,6520)",
+       "finding_id": "F-068"
+      }
+     ],
+     "note": "Measured by Claude from the full-resolution image on 2026-12-17 (crops enlarged 3x on a pixel grid; street and rear lot lines fitted to sampled dark pixels) and converted to local feet with research/sanborn/maynard_measure.py. Not checked by a person. Scale uncertain by about 2% along Maynard St. and up to about 7% across it (F-066); reading error about 1 ft. Lot lines as drawn; no lot dimensions are printed for these lots.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    },
+    "valid": {
+     "status": "hypothesis",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062",
+       "finding_id": "F-068"
+      },
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1957 volume (sanborn03774_007), sheet 62, file 03774_1957-0062",
+       "finding_id": "F-064"
+      }
+     ],
+     "reasoning": "Lot lines as drawn on the volume corrected to March 1951; the 1957 sheet shows the same lines here (F-064, F-070). Whether they were the same in April 1950 is not shown; likely.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    }
+   }
+  },
+  {
+   "id": "pc_maynard_n07",
+   "type": "lot",
+   "sanborn_block": "24",
+   "street_id": "st_maynard",
+   "street_address_numbers": [],
+   "boundary": [
+    [
+     316.0,
+     -20.0
+    ],
+    [
+     267.7,
+     -20.0
+    ],
+    [
+     267.8,
+     -99.9
+    ],
+    [
+     317.2,
+     -99.9
+    ]
+   ],
+   "label_as_printed": "J.",
+   "label_meaning": "unknown",
+   "valid": {
+    "from": "1950-01-01",
+    "from_precision": "before_start",
+    "to": null,
+    "to_precision": "unknown"
+   },
+   "provenance": {
+    "status": "verified",
+    "sources": [
+     {
+      "source_id": "S-SANBORN-LOC-IIIF",
+      "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2300,6230,2980,6520)",
+      "finding_id": "F-060"
+     }
+    ],
+    "read": "Read by Claude from the full-resolution image on 2026-12-17; confirmed in general by Derek on 2026-12-17 (D-066).",
+    "note": "\"J.\" is printed where a house number goes; its meaning is unknown (D-066). Holds only a garage.",
+    "entered_by": "Claude",
+    "entered_on": "2026-12-17"
+   },
+   "field_provenance": {
+    "boundary": {
+     "status": "probable",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2300,6230,2980,6520)",
+       "finding_id": "F-068"
+      }
+     ],
+     "note": "Measured by Claude from the full-resolution image on 2026-12-17 (crops enlarged 3x on a pixel grid; street and rear lot lines fitted to sampled dark pixels) and converted to local feet with research/sanborn/maynard_measure.py. Not checked by a person. Scale uncertain by about 2% along Maynard St. and up to about 7% across it (F-066); reading error about 1 ft. Lot lines as drawn; no lot dimensions are printed for these lots.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    },
+    "valid": {
+     "status": "hypothesis",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062",
+       "finding_id": "F-068"
+      },
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1957 volume (sanborn03774_007), sheet 62, file 03774_1957-0062",
+       "finding_id": "F-064"
+      }
+     ],
+     "reasoning": "Lot lines as drawn on the volume corrected to March 1951; the 1957 sheet shows the same lines here (F-064, F-070). Whether they were the same in April 1950 is not shown; likely.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    }
+   }
+  },
+  {
+   "id": "pc_maynard_n08",
+   "type": "lot",
+   "sanborn_block": "24",
+   "street_id": "st_maynard",
+   "street_address_numbers": [
+    "52"
+   ],
+   "boundary": [
+    [
+     366.3,
+     -20.1
+    ],
+    [
+     316.0,
+     -20.0
+    ],
+    [
+     317.2,
+     -99.9
+    ],
+    [
+     367.8,
+     -98.9
+    ]
+   ],
+   "old_numbers": [
+    "64"
+   ],
+   "valid": {
+    "from": "1950-01-01",
+    "from_precision": "before_start",
+    "to": null,
+    "to_precision": "unknown"
+   },
+   "provenance": {
+    "status": "verified",
+    "sources": [
+     {
+      "source_id": "S-SANBORN-LOC-IIIF",
+      "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2300,6230,2980,6520)",
+      "finding_id": "F-060"
+     }
+    ],
+    "read": "Read by Claude from the full-resolution image on 2026-12-17; confirmed in general by Derek on 2026-12-17 (D-066).",
+    "note": "The first digit of 52 is overstruck.",
+    "entered_by": "Claude",
+    "entered_on": "2026-12-17"
+   },
+   "field_provenance": {
+    "boundary": {
+     "status": "probable",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2300,6230,2980,6520)",
+       "finding_id": "F-068"
+      }
+     ],
+     "note": "Measured by Claude from the full-resolution image on 2026-12-17 (crops enlarged 3x on a pixel grid; street and rear lot lines fitted to sampled dark pixels) and converted to local feet with research/sanborn/maynard_measure.py. Not checked by a person. Scale uncertain by about 2% along Maynard St. and up to about 7% across it (F-066); reading error about 1 ft. Lot lines as drawn; no lot dimensions are printed for these lots.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    },
+    "valid": {
+     "status": "hypothesis",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062",
+       "finding_id": "F-068"
+      },
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1957 volume (sanborn03774_007), sheet 62, file 03774_1957-0062",
+       "finding_id": "F-064"
+      }
+     ],
+     "reasoning": "Lot lines as drawn on the volume corrected to March 1951; the 1957 sheet shows the same lines here (F-064, F-070). Whether they were the same in April 1950 is not shown; likely.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    },
+    "street_address_numbers": {
+     "status": "probable",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2300,6230,2980,6520)",
+       "finding_id": "F-060"
+      }
+     ],
+     "read": "Read by Claude from the full-resolution image on 2026-12-17; confirmed in general by Derek on 2026-12-17 (D-066).",
+     "note": "First digit of 52 overstruck.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    }
+   }
+  },
+  {
+   "id": "pc_maynard_n09",
+   "type": "lot",
+   "sanborn_block": "24",
+   "street_id": "st_maynard",
+   "street_address_numbers": [
+    "46",
+    "48"
+   ],
+   "boundary": [
+    [
+     416.2,
+     -20.1
+    ],
+    [
+     366.3,
+     -20.1
+    ],
+    [
+     367.8,
+     -98.9
+    ],
+    [
+     417.8,
+     -98.1
+    ]
+   ],
+   "valid": {
+    "from": "1950-01-01",
+    "from_precision": "before_start",
+    "to": null,
+    "to_precision": "unknown"
+   },
+   "provenance": {
+    "status": "verified",
+    "sources": [
+     {
+      "source_id": "S-SANBORN-LOC-IIIF",
+      "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (1950,6200,2400,6500)",
+      "finding_id": "F-060"
+     }
+    ],
+    "read": "Read by Claude from the full-resolution image on 2026-12-17; confirmed in general by Derek on 2026-12-17 (D-066).",
+    "note": "Printed \"46·48\": one building with two numbers.",
+    "entered_by": "Claude",
+    "entered_on": "2026-12-17"
+   },
+   "field_provenance": {
+    "boundary": {
+     "status": "probable",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (1950,6200,2400,6500)",
+       "finding_id": "F-068"
+      }
+     ],
+     "note": "Measured by Claude from the full-resolution image on 2026-12-17 (crops enlarged 3x on a pixel grid; street and rear lot lines fitted to sampled dark pixels) and converted to local feet with research/sanborn/maynard_measure.py. Not checked by a person. Scale uncertain by about 2% along Maynard St. and up to about 7% across it (F-066); reading error about 1 ft. Lot lines as drawn; no lot dimensions are printed for these lots.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    },
+    "valid": {
+     "status": "hypothesis",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062",
+       "finding_id": "F-068"
+      },
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1957 volume (sanborn03774_007), sheet 62, file 03774_1957-0062",
+       "finding_id": "F-064"
+      }
+     ],
+     "reasoning": "Lot lines as drawn on the volume corrected to March 1951; the 1957 sheet shows the same lines here (F-064, F-070). Whether they were the same in April 1950 is not shown; likely.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    }
+   }
+  },
+  {
+   "id": "pc_maynard_n09v",
+   "type": "lot",
+   "sanborn_block": "24",
+   "street_id": "st_maynard",
+   "street_address_numbers": [],
+   "boundary": [
+    [
+     464.9,
+     -20.2
+    ],
+    [
+     416.2,
+     -20.1
+    ],
+    [
+     417.8,
+     -98.1
+    ],
+    [
+     466.1,
+     -97.9
+    ]
+   ],
+   "valid": {
+    "from": "1950-01-01",
+    "from_precision": "before_start",
+    "to": null,
+    "to_precision": "unknown"
+   },
+   "provenance": {
+    "status": "verified",
+    "sources": [
+     {
+      "source_id": "S-SANBORN-LOC-IIIF",
+      "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (1950,6200,2400,6500)",
+      "finding_id": "F-060"
+     }
+    ],
+    "read": "Read by Claude from the full-resolution image on 2026-12-17; confirmed in general by Derek on 2026-12-17 (D-066).",
+    "note": "Vacant lot between 46·48 and 40; no number.",
+    "entered_by": "Claude",
+    "entered_on": "2026-12-17"
+   },
+   "field_provenance": {
+    "boundary": {
+     "status": "probable",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (1950,6200,2400,6500)",
+       "finding_id": "F-068"
+      }
+     ],
+     "note": "Measured by Claude from the full-resolution image on 2026-12-17 (crops enlarged 3x on a pixel grid; street and rear lot lines fitted to sampled dark pixels) and converted to local feet with research/sanborn/maynard_measure.py. Not checked by a person. Scale uncertain by about 2% along Maynard St. and up to about 7% across it (F-066); reading error about 1 ft. Lot lines as drawn; no lot dimensions are printed for these lots.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    },
+    "valid": {
+     "status": "hypothesis",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062",
+       "finding_id": "F-068"
+      },
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1957 volume (sanborn03774_007), sheet 62, file 03774_1957-0062",
+       "finding_id": "F-064"
+      }
+     ],
+     "reasoning": "Lot lines as drawn on the volume corrected to March 1951; the 1957 sheet shows the same lines here (F-064, F-070). Whether they were the same in April 1950 is not shown; likely.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    }
+   }
+  },
+  {
+   "id": "pc_maynard_n10",
+   "type": "lot",
+   "sanborn_block": "24",
+   "street_id": "st_maynard",
+   "street_address_numbers": [
+    "40"
+   ],
+   "boundary": [
+    [
+     490.0,
+     -20.2
+    ],
+    [
+     464.9,
+     -20.2
+    ],
+    [
+     466.1,
+     -97.9
+    ],
+    [
+     490.8,
+     -97.1
+    ]
+   ],
+   "valid": {
+    "from": "1950-01-01",
+    "from_precision": "before_start",
+    "to": null,
+    "to_precision": "unknown"
+   },
+   "provenance": {
+    "status": "verified",
+    "sources": [
+     {
+      "source_id": "S-SANBORN-LOC-IIIF",
+      "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (1950,6200,2400,6500)",
+      "finding_id": "F-060"
+     }
+    ],
+    "read": "Read by Claude from the full-resolution image on 2026-12-17; confirmed in general by Derek on 2026-12-17 (D-066).",
+    "entered_by": "Claude",
+    "entered_on": "2026-12-17"
+   },
+   "field_provenance": {
+    "boundary": {
+     "status": "probable",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (1950,6200,2400,6500)",
+       "finding_id": "F-068"
+      }
+     ],
+     "note": "Measured by Claude from the full-resolution image on 2026-12-17 (crops enlarged 3x on a pixel grid; street and rear lot lines fitted to sampled dark pixels) and converted to local feet with research/sanborn/maynard_measure.py. Not checked by a person. Scale uncertain by about 2% along Maynard St. and up to about 7% across it (F-066); reading error about 1 ft. Lot lines as drawn; no lot dimensions are printed for these lots.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    },
+    "valid": {
+     "status": "hypothesis",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062",
+       "finding_id": "F-068"
+      },
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1957 volume (sanborn03774_007), sheet 62, file 03774_1957-0062",
+       "finding_id": "F-064"
+      }
+     ],
+     "reasoning": "Lot lines as drawn on the volume corrected to March 1951; the 1957 sheet shows the same lines here (F-064, F-070). Whether they were the same in April 1950 is not shown; likely.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    }
+   }
+  },
+  {
+   "id": "pc_maynard_s01_s02",
+   "type": "lot",
+   "sanborn_block": "25",
+   "street_id": "st_maynard",
+   "street_address_numbers": [
+    "67",
+    "73"
+   ],
+   "boundary": [
+    [
+     141.4,
+     96.6
+    ],
+    [
+     20.0,
+     99.8
+    ],
+    [
+     19.5,
+     19.8
+    ],
+    [
+     140.4,
+     19.9
+    ]
+   ],
+   "valid": {
+    "from": "1950-01-01",
+    "from_precision": "before_start",
+    "to": null,
+    "to_precision": "unknown"
+   },
+   "provenance": {
+    "status": "verified",
+    "sources": [
+     {
+      "source_id": "S-SANBORN-LOC-IIIF",
+      "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2950,6460,3500,6800)",
+      "finding_id": "F-061"
+     }
+    ],
+    "read": "Read by Claude from the full-resolution image on 2026-12-17; confirmed in general by Derek on 2026-12-17 (D-066).",
+    "note": "One outline holds 67 and 73 (the corner to Oliver St.): no line divides them on either sheet. On the 1951 sheet a pasted correction slip covers this part of the lot; on the 1957 sheet no line is drawn (F-068). Whether they were one property is not shown.",
+    "entered_by": "Claude",
+    "entered_on": "2026-12-17"
+   },
+   "field_provenance": {
+    "boundary": {
+     "status": "probable",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2950,6460,3500,6800)",
+       "finding_id": "F-068"
+      }
+     ],
+     "note": "Measured by Claude from the full-resolution image on 2026-12-17 (crops enlarged 3x on a pixel grid; street and rear lot lines fitted to sampled dark pixels) and converted to local feet with research/sanborn/maynard_measure.py. Not checked by a person. Scale uncertain by about 2% along Maynard St. and up to about 7% across it (F-066); reading error about 1 ft. Lot lines as drawn; no lot dimensions are printed for these lots. Under the pasted slip the outline is less certain.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    },
+    "valid": {
+     "status": "hypothesis",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062",
+       "finding_id": "F-068"
+      },
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1957 volume (sanborn03774_007), sheet 62, file 03774_1957-0062",
+       "finding_id": "F-064"
+      }
+     ],
+     "reasoning": "Lot lines as drawn on the volume corrected to March 1951; the 1957 sheet shows the same lines here (F-064, F-070). Whether they were the same in April 1950 is not shown; likely.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    }
+   }
+  },
+  {
+   "id": "pc_maynard_s03",
+   "type": "lot",
+   "sanborn_block": "25",
+   "street_id": "st_maynard",
+   "street_address_numbers": [],
+   "boundary": [
+    [
+     168.7,
+     95.7
+    ],
+    [
+     141.4,
+     96.6
+    ],
+    [
+     140.4,
+     19.9
+    ],
+    [
+     169.0,
+     19.9
+    ]
+   ],
+   "valid": {
+    "from": "1950-01-01",
+    "from_precision": "before_start",
+    "to": "1951-03-01",
+    "to_precision": "between_sources",
+    "to_bounds": {
+     "after": "March 1951 (volume corrected to March 1951)",
+     "by": "1957 (1957 volume)"
+    }
+   },
+   "provenance": {
+    "status": "verified",
+    "sources": [
+     {
+      "source_id": "S-SANBORN-LOC-IIIF",
+      "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2950,6460,3500,6800)",
+      "finding_id": "F-061"
+     }
+    ],
+    "read": "Read by Claude from the full-resolution image on 2026-12-17; confirmed in general by Derek on 2026-12-17 (D-066).",
+    "note": "Vacant lot in 1951, beside 67. By 1957 drawn as one lot with s04 (pc_maynard_s03_s04_1957).",
+    "entered_by": "Claude",
+    "entered_on": "2026-12-17"
+   },
+   "field_provenance": {
+    "boundary": {
+     "status": "probable",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2950,6460,3500,6800)",
+       "finding_id": "F-068"
+      }
+     ],
+     "note": "Measured by Claude from the full-resolution image on 2026-12-17 (crops enlarged 3x on a pixel grid; street and rear lot lines fitted to sampled dark pixels) and converted to local feet with research/sanborn/maynard_measure.py. Not checked by a person. Scale uncertain by about 2% along Maynard St. and up to about 7% across it (F-066); reading error about 1 ft. Lot lines as drawn; no lot dimensions are printed for these lots.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    },
+    "valid": {
+     "status": "probable",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2950,6460,3500,6800)",
+       "finding_id": "F-061"
+      },
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1957 volume (sanborn03774_007), sheet 62, file 03774_1957-0062, box (1880,4210,2270,4420)",
+       "finding_id": "F-070"
+      }
+     ],
+     "note": "Two vacant lots in 1951; on the 1957 sheet no line divides them. When the line was taken out is not known: after March 1951, by 1957. The start of the interval (before the game starts) is a hypothesis as for every lot here.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    }
+   }
+  },
+  {
+   "id": "pc_maynard_s04",
+   "type": "lot",
+   "sanborn_block": "25",
+   "street_id": "st_maynard",
+   "street_address_numbers": [],
+   "boundary": [
+    [
+     192.8,
+     95.4
+    ],
+    [
+     168.7,
+     95.7
+    ],
+    [
+     169.0,
+     19.9
+    ],
+    [
+     193.6,
+     20.0
+    ]
+   ],
+   "valid": {
+    "from": "1950-01-01",
+    "from_precision": "before_start",
+    "to": "1951-03-01",
+    "to_precision": "between_sources",
+    "to_bounds": {
+     "after": "March 1951 (volume corrected to March 1951)",
+     "by": "1957 (1957 volume)"
+    }
+   },
+   "provenance": {
+    "status": "verified",
+    "sources": [
+     {
+      "source_id": "S-SANBORN-LOC-IIIF",
+      "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2300,6460,2960,6800)",
+      "finding_id": "F-061"
+     }
+    ],
+    "read": "Read by Claude from the full-resolution image on 2026-12-17; confirmed in general by Derek on 2026-12-17 (D-066).",
+    "note": "Vacant lot in 1951, beside 59-61. By 1957 drawn as one lot with s03 (pc_maynard_s03_s04_1957).",
+    "entered_by": "Claude",
+    "entered_on": "2026-12-17"
+   },
+   "field_provenance": {
+    "boundary": {
+     "status": "probable",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2300,6460,2960,6800)",
+       "finding_id": "F-068"
+      }
+     ],
+     "note": "Measured by Claude from the full-resolution image on 2026-12-17 (crops enlarged 3x on a pixel grid; street and rear lot lines fitted to sampled dark pixels) and converted to local feet with research/sanborn/maynard_measure.py. Not checked by a person. Scale uncertain by about 2% along Maynard St. and up to about 7% across it (F-066); reading error about 1 ft. Lot lines as drawn; no lot dimensions are printed for these lots.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    },
+    "valid": {
+     "status": "probable",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2300,6460,2960,6800)",
+       "finding_id": "F-061"
+      },
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1957 volume (sanborn03774_007), sheet 62, file 03774_1957-0062, box (1880,4210,2270,4420)",
+       "finding_id": "F-070"
+      }
+     ],
+     "note": "Two vacant lots in 1951; on the 1957 sheet no line divides them. When the line was taken out is not known: after March 1951, by 1957. The start of the interval (before the game starts) is a hypothesis as for every lot here.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    }
+   }
+  },
+  {
+   "id": "pc_maynard_s05",
+   "type": "lot",
+   "sanborn_block": "25",
+   "street_id": "st_maynard",
+   "street_address_numbers": [
+    "59",
+    "61"
+   ],
+   "boundary": [
+    [
+     240.3,
+     96.2
+    ],
+    [
+     192.8,
+     95.4
+    ],
+    [
+     193.6,
+     20.0
+    ],
+    [
+     241.2,
+     20.0
+    ]
+   ],
+   "valid": {
+    "from": "1950-01-01",
+    "from_precision": "before_start",
+    "to": null,
+    "to_precision": "unknown"
+   },
+   "provenance": {
+    "status": "verified",
+    "sources": [
+     {
+      "source_id": "S-SANBORN-LOC-IIIF",
+      "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2300,6460,2960,6800)",
+      "finding_id": "F-061"
+     }
+    ],
+    "read": "Read by Claude from the full-resolution image on 2026-12-17; confirmed in general by Derek on 2026-12-17 (D-066).",
+    "note": "Printed \"59-61\": one building.",
+    "entered_by": "Claude",
+    "entered_on": "2026-12-17"
+   },
+   "field_provenance": {
+    "boundary": {
+     "status": "probable",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2300,6460,2960,6800)",
+       "finding_id": "F-068"
+      }
+     ],
+     "note": "Measured by Claude from the full-resolution image on 2026-12-17 (crops enlarged 3x on a pixel grid; street and rear lot lines fitted to sampled dark pixels) and converted to local feet with research/sanborn/maynard_measure.py. Not checked by a person. Scale uncertain by about 2% along Maynard St. and up to about 7% across it (F-066); reading error about 1 ft. Lot lines as drawn; no lot dimensions are printed for these lots.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    },
+    "valid": {
+     "status": "hypothesis",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062",
+       "finding_id": "F-068"
+      },
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1957 volume (sanborn03774_007), sheet 62, file 03774_1957-0062",
+       "finding_id": "F-064"
+      }
+     ],
+     "reasoning": "Lot lines as drawn on the volume corrected to March 1951; the 1957 sheet shows the same lines here (F-064, F-070). Whether they were the same in April 1950 is not shown; likely.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    }
+   }
+  },
+  {
+   "id": "pc_maynard_s06",
+   "type": "lot",
+   "sanborn_block": "25",
+   "street_id": "st_maynard",
+   "street_address_numbers": [
+    "55",
+    "57"
+   ],
+   "boundary": [
+    [
+     288.7,
+     95.9
+    ],
+    [
+     240.3,
+     96.2
+    ],
+    [
+     241.2,
+     20.0
+    ],
+    [
+     289.3,
+     20.0
+    ]
+   ],
+   "valid": {
+    "from": "1950-01-01",
+    "from_precision": "before_start",
+    "to": null,
+    "to_precision": "unknown"
+   },
+   "provenance": {
+    "status": "verified",
+    "sources": [
+     {
+      "source_id": "S-SANBORN-LOC-IIIF",
+      "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2300,6460,2960,6800)",
+      "finding_id": "F-061"
+     }
+    ],
+    "read": "Read by Claude from the full-resolution image on 2026-12-17; confirmed in general by Derek on 2026-12-17 (D-066).",
+    "note": "Printed \"55 57\": one building with two numbers.",
+    "entered_by": "Claude",
+    "entered_on": "2026-12-17"
+   },
+   "field_provenance": {
+    "boundary": {
+     "status": "probable",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2300,6460,2960,6800)",
+       "finding_id": "F-068"
+      }
+     ],
+     "note": "Measured by Claude from the full-resolution image on 2026-12-17 (crops enlarged 3x on a pixel grid; street and rear lot lines fitted to sampled dark pixels) and converted to local feet with research/sanborn/maynard_measure.py. Not checked by a person. Scale uncertain by about 2% along Maynard St. and up to about 7% across it (F-066); reading error about 1 ft. Lot lines as drawn; no lot dimensions are printed for these lots.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    },
+    "valid": {
+     "status": "hypothesis",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062",
+       "finding_id": "F-068"
+      },
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1957 volume (sanborn03774_007), sheet 62, file 03774_1957-0062",
+       "finding_id": "F-064"
+      }
+     ],
+     "reasoning": "Lot lines as drawn on the volume corrected to March 1951; the 1957 sheet shows the same lines here (F-064, F-070). Whether they were the same in April 1950 is not shown; likely.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    }
+   }
+  },
+  {
+   "id": "pc_maynard_s07",
+   "type": "lot",
+   "sanborn_block": "25",
+   "street_id": "st_maynard",
+   "street_address_numbers": [
+    "51"
+   ],
+   "boundary": [
+    [
+     336.2,
+     63.6
+    ],
+    [
+     338.7,
+     64.7
+    ],
+    [
+     338.0,
+     96.3
+    ],
+    [
+     288.7,
+     95.9
+    ],
+    [
+     289.3,
+     20.0
+    ],
+    [
+     337.2,
+     20.1
+    ]
+   ],
+   "valid": {
+    "from": "1950-01-01",
+    "from_precision": "before_start",
+    "to": null,
+    "to_precision": "unknown"
+   },
+   "provenance": {
+    "status": "verified",
+    "sources": [
+     {
+      "source_id": "S-SANBORN-LOC-IIIF",
+      "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2300,6460,2960,6800)",
+      "finding_id": "F-061"
+     }
+    ],
+    "read": "Read by Claude from the full-resolution image on 2026-12-17; confirmed in general by Derek on 2026-12-17 (D-066).",
+    "note": "The side line toward 47 steps by about 2.5 ft partway back.",
+    "entered_by": "Claude",
+    "entered_on": "2026-12-17"
+   },
+   "field_provenance": {
+    "boundary": {
+     "status": "probable",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2300,6460,2960,6800)",
+       "finding_id": "F-068"
+      }
+     ],
+     "note": "Measured by Claude from the full-resolution image on 2026-12-17 (crops enlarged 3x on a pixel grid; street and rear lot lines fitted to sampled dark pixels) and converted to local feet with research/sanborn/maynard_measure.py. Not checked by a person. Scale uncertain by about 2% along Maynard St. and up to about 7% across it (F-066); reading error about 1 ft. Lot lines as drawn; no lot dimensions are printed for these lots.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    },
+    "valid": {
+     "status": "hypothesis",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062",
+       "finding_id": "F-068"
+      },
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1957 volume (sanborn03774_007), sheet 62, file 03774_1957-0062",
+       "finding_id": "F-064"
+      }
+     ],
+     "reasoning": "Lot lines as drawn on the volume corrected to March 1951; the 1957 sheet shows the same lines here (F-064, F-070). Whether they were the same in April 1950 is not shown; likely.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    }
+   }
+  },
+  {
+   "id": "pc_maynard_s08",
+   "type": "lot",
+   "sanborn_block": "25",
+   "street_id": "st_maynard",
+   "street_address_numbers": [
+    "47"
+   ],
+   "boundary": [
+    [
+     385.9,
+     96.8
+    ],
+    [
+     338.0,
+     96.3
+    ],
+    [
+     338.7,
+     64.7
+    ],
+    [
+     336.2,
+     63.6
+    ],
+    [
+     337.2,
+     20.1
+    ],
+    [
+     386.1,
+     20.1
+    ]
+   ],
+   "valid": {
+    "from": "1950-01-01",
+    "from_precision": "before_start",
+    "to": null,
+    "to_precision": "unknown"
+   },
+   "provenance": {
+    "status": "verified",
+    "sources": [
+     {
+      "source_id": "S-SANBORN-LOC-IIIF",
+      "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2300,6460,2960,6800)",
+      "finding_id": "F-061"
+     }
+    ],
+    "read": "Read by Claude from the full-resolution image on 2026-12-17; confirmed in general by Derek on 2026-12-17 (D-066).",
+    "entered_by": "Claude",
+    "entered_on": "2026-12-17"
+   },
+   "field_provenance": {
+    "boundary": {
+     "status": "probable",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2300,6460,2960,6800)",
+       "finding_id": "F-068"
+      }
+     ],
+     "note": "Measured by Claude from the full-resolution image on 2026-12-17 (crops enlarged 3x on a pixel grid; street and rear lot lines fitted to sampled dark pixels) and converted to local feet with research/sanborn/maynard_measure.py. Not checked by a person. Scale uncertain by about 2% along Maynard St. and up to about 7% across it (F-066); reading error about 1 ft. Lot lines as drawn; no lot dimensions are printed for these lots.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    },
+    "valid": {
+     "status": "hypothesis",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062",
+       "finding_id": "F-068"
+      },
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1957 volume (sanborn03774_007), sheet 62, file 03774_1957-0062",
+       "finding_id": "F-064"
+      }
+     ],
+     "reasoning": "Lot lines as drawn on the volume corrected to March 1951; the 1957 sheet shows the same lines here (F-064, F-070). Whether they were the same in April 1950 is not shown; likely.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    }
+   }
+  },
+  {
+   "id": "pc_maynard_s09",
+   "type": "lot",
+   "sanborn_block": "25",
+   "street_id": "st_maynard",
+   "street_address_numbers": [
+    "43"
+   ],
+   "boundary": [
+    [
+     436.9,
+     96.4
+    ],
+    [
+     385.9,
+     96.8
+    ],
+    [
+     386.1,
+     20.1
+    ],
+    [
+     437.8,
+     20.1
+    ]
+   ],
+   "valid": {
+    "from": "1950-01-01",
+    "from_precision": "before_start",
+    "to": null,
+    "to_precision": "unknown"
+   },
+   "provenance": {
+    "status": "verified",
+    "sources": [
+     {
+      "source_id": "S-SANBORN-LOC-IIIF",
+      "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (1950,6460,2400,6800)",
+      "finding_id": "F-061"
+     }
+    ],
+    "read": "Read by Claude from the full-resolution image on 2026-12-17; confirmed in general by Derek on 2026-12-17 (D-066).",
+    "entered_by": "Claude",
+    "entered_on": "2026-12-17"
+   },
+   "field_provenance": {
+    "boundary": {
+     "status": "probable",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (1950,6460,2400,6800)",
+       "finding_id": "F-068"
+      }
+     ],
+     "note": "Measured by Claude from the full-resolution image on 2026-12-17 (crops enlarged 3x on a pixel grid; street and rear lot lines fitted to sampled dark pixels) and converted to local feet with research/sanborn/maynard_measure.py. Not checked by a person. Scale uncertain by about 2% along Maynard St. and up to about 7% across it (F-066); reading error about 1 ft. Lot lines as drawn; no lot dimensions are printed for these lots.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    },
+    "valid": {
+     "status": "hypothesis",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062",
+       "finding_id": "F-068"
+      },
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1957 volume (sanborn03774_007), sheet 62, file 03774_1957-0062",
+       "finding_id": "F-064"
+      }
+     ],
+     "reasoning": "Lot lines as drawn on the volume corrected to March 1951; the 1957 sheet shows the same lines here (F-064, F-070). Whether they were the same in April 1950 is not shown; likely.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    }
+   }
+  },
+  {
+   "id": "pc_maynard_s10",
+   "type": "lot",
+   "sanborn_block": "25",
+   "street_id": "st_maynard",
+   "street_address_numbers": [
+    "39"
+   ],
+   "boundary": [
+    [
+     487.6,
+     96.4
+    ],
+    [
+     436.9,
+     96.4
+    ],
+    [
+     437.8,
+     20.1
+    ],
+    [
+     488.2,
+     20.2
+    ]
+   ],
+   "valid": {
+    "from": "1950-01-01",
+    "from_precision": "before_start",
+    "to": null,
+    "to_precision": "unknown"
+   },
+   "provenance": {
+    "status": "verified",
+    "sources": [
+     {
+      "source_id": "S-SANBORN-LOC-IIIF",
+      "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (1950,6460,2400,6800)",
+      "finding_id": "F-061"
+     }
+    ],
+    "read": "Read by Claude from the full-resolution image on 2026-12-17; confirmed in general by Derek on 2026-12-17 (D-066).",
+    "entered_by": "Claude",
+    "entered_on": "2026-12-17"
+   },
+   "field_provenance": {
+    "boundary": {
+     "status": "probable",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (1950,6460,2400,6800)",
+       "finding_id": "F-068"
+      }
+     ],
+     "note": "Measured by Claude from the full-resolution image on 2026-12-17 (crops enlarged 3x on a pixel grid; street and rear lot lines fitted to sampled dark pixels) and converted to local feet with research/sanborn/maynard_measure.py. Not checked by a person. Scale uncertain by about 2% along Maynard St. and up to about 7% across it (F-066); reading error about 1 ft. Lot lines as drawn; no lot dimensions are printed for these lots.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    },
+    "valid": {
+     "status": "hypothesis",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062",
+       "finding_id": "F-068"
+      },
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1957 volume (sanborn03774_007), sheet 62, file 03774_1957-0062",
+       "finding_id": "F-064"
+      }
+     ],
+     "reasoning": "Lot lines as drawn on the volume corrected to March 1951; the 1957 sheet shows the same lines here (F-064, F-070). Whether they were the same in April 1950 is not shown; likely.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    }
+   }
+  },
+  {
+   "id": "pc_maynard_s03_s04_1957",
+   "type": "lot",
+   "sanborn_block": "25",
+   "street_id": "st_maynard",
+   "street_address_numbers": [
+    "63"
+   ],
+   "boundary": [
+    [
+     192.8,
+     95.4
+    ],
+    [
+     141.4,
+     96.6
+    ],
+    [
+     140.4,
+     19.9
+    ],
+    [
+     193.6,
+     20.0
+    ]
+   ],
+   "replaces": [
+    "pc_maynard_s03",
+    "pc_maynard_s04"
+   ],
+   "valid": {
+    "from": "1951-03-01",
+    "from_precision": "between_sources",
+    "to": null,
+    "to_precision": "unknown",
+    "from_bounds": {
+     "after": "March 1951 (volume corrected to March 1951)",
+     "by": "1957 (1957 volume)"
+    }
+   },
+   "provenance": {
+    "status": "probable",
+    "sources": [
+     {
+      "source_id": "S-SANBORN-LOC-IIIF",
+      "locator": "1957 volume (sanborn03774_007), sheet 62, file 03774_1957-0062, box (1880,4210,2270,4420), enlarged 4x",
+      "finding_id": "F-070"
+     },
+     {
+      "source_id": "S-SANBORN-LOC-IIIF",
+      "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (2300,6460,3500,6800)",
+      "finding_id": "F-061"
+     }
+    ],
+    "note": "On the 1957 sheet, one lot runs from the line beside 59-61 to the line beside 67 and holds No. 63; the 1951 line between the two vacant lots is not drawn. Read by Claude on 2026-12-17 at 4x; the worksheet had left the division uncertain, so this reading is not confirmed by a person.",
+    "entered_by": "Claude",
+    "entered_on": "2026-12-17"
+   },
+   "field_provenance": {
+    "boundary": {
+     "status": "probable",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062; the 1951 outer lines of pc_maynard_s03 and pc_maynard_s04",
+       "finding_id": "F-070"
+      }
+     ],
+     "note": "Measured by Claude from the full-resolution image on 2026-12-17 (crops enlarged 3x on a pixel grid; street and rear lot lines fitted to sampled dark pixels) and converted to local feet with research/sanborn/maynard_measure.py. Not checked by a person. Scale uncertain by about 2% along Maynard St. and up to about 7% across it (F-066); reading error about 1 ft. Built from the 1951 lines, which the 1957 lines match within about 1 ft after registration (F-070).",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    }
+   }
+  },
+  {
+   "id": "pc_oliver_178",
+   "type": "lot",
+   "sanborn_block": "27",
+   "street_id": "st_oliver",
+   "street_address_numbers": [
+    "178"
+   ],
+   "old_numbers": [
+    "196"
+   ],
+   "boundary": [
+    [
+     -20.6,
+     -178.7
+    ],
+    [
+     -20.2,
+     -125.8
+    ],
+    [
+     -118.4,
+     -127.9
+    ],
+    [
+     -117.2,
+     -180.4
+    ]
+   ],
+   "valid": {
+    "from": "1950-01-01",
+    "from_precision": "before_start",
+    "to": null,
+    "to_precision": "unknown"
+   },
+   "provenance": {
+    "status": "verified",
+    "sources": [
+     {
+      "source_id": "S-SANBORN-LOC-IIIF",
+      "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (3380,5950,3900,6950)",
+      "finding_id": "F-065"
+     }
+    ],
+    "read": "Read by Claude from the full-resolution image on 2026-12-17; confirmed in general by Derek on 2026-12-17 (D-066).",
+    "note": "Corner of Oliver St. and Bellvale St., across Oliver St. from the Maynard St. corner.",
+    "entered_by": "Claude",
+    "entered_on": "2026-12-17"
+   },
+   "field_provenance": {
+    "boundary": {
+     "status": "probable",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062, box (3380,5880,3800,6260) and (3380,5950,3900,6950)",
+       "finding_id": "F-069"
+      }
+     ],
+     "note": "Measured by Claude from the full-resolution image on 2026-12-17 (crops enlarged 3x on a pixel grid; street and rear lot lines fitted to sampled dark pixels) and converted to local feet with research/sanborn/maynard_measure.py. Not checked by a person. Scale uncertain by about 2% along Maynard St. and up to about 7% across it (F-066); reading error about 1 ft.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    },
+    "valid": {
+     "status": "hypothesis",
+     "sources": [
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1951 volume (sanborn03774_006), sheet 62, file 03774_1951-0062",
+       "finding_id": "F-068"
+      },
+      {
+       "source_id": "S-SANBORN-LOC-IIIF",
+       "locator": "1957 volume (sanborn03774_007), sheet 62, file 03774_1957-0062",
+       "finding_id": "F-064"
+      }
+     ],
+     "reasoning": "Lot lines as drawn on the volume corrected to March 1951; the 1957 sheet shows the same lines here (F-064, F-070). Whether they were the same in April 1950 is not shown; likely.",
+     "entered_by": "Claude",
+     "entered_on": "2026-12-17"
+    }
+   }
+  }
+ ]
+}
