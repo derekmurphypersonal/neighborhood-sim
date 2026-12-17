@@ -6,7 +6,7 @@ Instructions for Claude (and any other AI assistant) working in this repository.
 
 An original historical neighborhood life-simulation game set in Linden, Malden, Massachusetts, played through 1950–1959. Real place, fictional people. Gameplay and emergent stories come first; history supplies the stage and must not be falsified.
 
-Current phase: **M1 is accepted (D-048). A polish pass, M1-P, is authorized (D-057): playability, graphics, look and feel on the fictional Fixture Street, no M2 systems. Its working scope is proposal P-023, not yet confirmed.** See `docs/ROADMAP.md`, `docs/M1_PLAN.md` and `docs/HANDOFF.md`. Maynard Street research is `probable` and must not be entered as historical data until confirmed.
+Current phase: **M1 is accepted (D-048). The M1-P polish pass (D-057; working look confirmed as D-058; weekly "things to try" D-059) is done after eight rounds. The next milestone is M1-C "Neighbors who matter", on the fictional Fixture Street with no M2 systems. Derek has approved working on it (2026-12-17); its design choices are being recorded as proposals in `DECISIONS.md` and must not be implemented until he confirms them.** See `docs/ROADMAP.md` and `docs/HANDOFF.md`. Maynard Street research is `probable` and must not be entered as historical data until confirmed.
 
 ## Read before working
 

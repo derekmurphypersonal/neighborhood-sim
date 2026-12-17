@@ -1,6 +1,6 @@
 # Game Design Document
 
-Working title: **The Neighborhood**. Status: updated 2026-11-13 after the second design review; the systems table's "Built so far" column updated 2026-11-15 for M1-B steps 1 to 10.
+Working title: **The Neighborhood**. Status: updated 2026-11-13 after the second design review; the systems table's "Built so far" column describes M1 as accepted (D-048); checked 2026-12-17 after the M1-P polish pass, which changed presentation only. P-numbers in the table were confirmed as D-049 to D-055. The next milestone, M1-C "Neighbors who matter" ([ROADMAP.md](ROADMAP.md)), will add rows or entries here once Derek confirms its proposals.
 
 Items marked *(confirmed)* trace to a confirmed decision in [DECISIONS.md](../DECISIONS.md). Items marked *(proposed)* are recommendations not yet confirmed. Everything else is design intent that will be tested by the prototype.
 

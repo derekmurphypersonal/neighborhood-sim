@@ -1,6 +1,6 @@
-# M1 Implementation Plan (proposal)
+# M1 Implementation Plan (completed; historical)
 
-Status: updated 2026-11-15. **This is the plan Derek approved for M1. M1-A is the accepted small playable loop on the fictional Fixture Street (D-041, D-044). M1-B is authorized (D-046); steps 1 to 10 are built on Fixture Street, and step 11 is outstanding.** Current status and the authoritative M1-B scope are in [ROADMAP.md](ROADMAP.md). Sections 6 to 9 below were written before M1-A was built; each now carries a note saying what is obsolete. One departure from this plan: step 3 kept records as plain dictionaries under a no-fractions rule instead of typed classes (confirmed as D-042).
+Status: 2026-12-17. **Completed and kept for the record. This is the plan Derek approved for M1; M1 was built to it and accepted on 2026-11-15 (D-048), M1-B's choices confirmed as D-049 to D-055. It is not updated further.** Later work (the M1-P polish pass and M1-C) is in [ROADMAP.md](ROADMAP.md). The authoritative M1-B scope is in [ROADMAP.md](ROADMAP.md). Sections 6 to 9 below were written before M1-A was built; each now carries a note saying what is obsolete. One departure from this plan: step 3 kept records as plain dictionaries under a no-fractions rule instead of typed classes (confirmed as D-042).
 
 The M1 milestone and its outcome are unchanged (D-021, [ROADMAP.md](ROADMAP.md)): one week on one block, with one player household among autonomous neighbors, that is enjoyable to watch and direct. This plan only splits the work in two.
 

@@ -1,7 +1,10 @@
 extends Node2D
-## The game's main scene for M1-A. It owns the simulation, advances it in
-## step with real time, and shows it. All rules live in res://sim; this
-## scene only reads state and gives orders (docs/ARCHITECTURE.md, section 3).
+## The game's main scene. It shows the title screen, starts, saves and loads
+## games, owns the simulation and advances it in step with real time, and
+## runs the presentation around it: the street and HUD, menus, settings,
+## sheets and pages, music and sounds, and the self-check and screenshot
+## modes. All rules live in res://sim; this scene only reads state and gives
+## orders (docs/ARCHITECTURE.md, section 3).
 ##
 ## It also watches for things worth pointing out (someone starting to talk,
 ## regard changing, payday, people leaving and returning) and tells the view

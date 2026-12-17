@@ -1,6 +1,6 @@
 # Roadmap and First Playable Milestone
 
-Status: updated 2026-11-15. **M0 is reviewed and accepted. M1 is accepted by Derek (D-048). A polish pass, M1-P, is authorized before M2 (D-057); its working scope is proposal P-023.** See [DECISIONS.md](../DECISIONS.md).
+Status: updated 2026-12-17. **M0 and M1 are accepted (D-048). The M1-P polish pass (D-057, D-058, D-059) is done after eight rounds. Next is M1-C, "Neighbors who matter": approved by Derek on 2026-12-17; step 1 (documents) is done and step 2 (design proposals in `DECISIONS.md`) awaits his confirmation before any code. A research track on Maynard Street runs alongside.** See [DECISIONS.md](../DECISIONS.md).
 
 Milestones are defined by what a player can do at the end of each, not by which systems exist.
 
@@ -10,7 +10,9 @@ Milestones are defined by what a player can do at the end of each, not by which 
 |---|---|---|---|
 | Pre-production | Documentation and review | — read a documented, reviewed design and plan | Done |
 | **M0** | Groundwork | — nothing yet; a decade runs headless on a fixture, and candidate blocks in the real Linden are identified | Done; no historical data entered yet |
-| **M1** | **A Week on the Block** | live one week of spring 1950 with one household on one block, with pause and speed controls | Accepted (D-048); polish pass M1-P under way (D-057) |
+| **M1** | **A Week on the Block** | live one week of spring 1950 with one household on one block, with pause and speed controls | Accepted (D-048) |
+| M1-P | Polish pass | play that week in a finished-looking small game: title screen, settings, a drawn street, pages, a weekly paper, things to try | Done, eight rounds (D-057, D-058, D-059) |
+| M1-C | Neighbors who matter | see friends seek each other, help a neighbor, host a visit; on Fixture Street; no M2 systems | Approved by Derek 2026-12-17; proposals awaiting confirmation |
 | M2 | A Year on the Block | play through 1950 continuously, fast-forwarding at will, with birthdays, life events and summaries of skipped time | |
 | M3 | The Decade on the Block | play 1950–1959 on that block, with documented changes arriving on their dates | |
 | M4+ | Widening Linden | play on a growing map, block by researched block | |
@@ -39,7 +41,7 @@ Milestones are defined by what a player can do at the end of each, not by which 
 - A fictional fixture world ("Fixture Street": twelve residents in four households) loaded from data.
 - Day-by-day (abstract level) simulation of two things only: birthdays, and a simple weekly household budget with seeded variation. Events are written to a life-event log.
 - A data validator enforcing the provenance and layer rules, including that the fixture is marked fictional and never uses the real place names.
-- 31 automated tests at the end of M0 (105 now).
+- 31 automated tests at the end of M0 (112 now).
 
 It deliberately does **not** include: needs, schedules, movement, conversations, relationships, jobs, interiors, any drawing of a map, player control, saves, or the close and routine detail levels. Those are M1 and M2.
 
@@ -101,7 +103,7 @@ Not in M1-A, by design: interiors, an enterable building, wages tied to days wor
 
 Done: Derek reviewed the stabilization, ran the checks on the Mac, and authorized M1-B on 2026-11-13 (D-046).
 
-### M1-B: the complete first week — authorized (D-046); steps 1 to 10 built
+### M1-B: the complete first week — done (authorized D-046; M1 accepted D-048)
 
 Scope and order as set by Derek (D-045). Implement only this, in this order, entirely on the fictional fixture:
 
@@ -123,7 +125,7 @@ For every step: tests first when fixing a bug; the core stays independent of sce
 
 #### What steps 1 to 10 built (2026-11-15)
 
-Each step was committed on its own, on Fixture Street only. The lasting choices made on the way are proposals P-016 to P-022 in `DECISIONS.md`, implemented and awaiting Derek's confirmation.
+Each step was committed on its own, on Fixture Street only. The lasting choices made on the way were proposals P-016 to P-022, since confirmed by Derek as D-049 to D-055. The P-numbers below are kept as written at the time.
 
 1. Five households and seventeen residents, all fictional, with names that are plainly invented.
 2. Timetables for weekdays, Saturdays and Sundays: a Saturday shift for one worker, the storekeeper's six-day week, Sunday dinner at 13:00 for every household (P-016).
@@ -169,9 +171,40 @@ The list below is unchanged. Where each item stands on 2026-11-15, after M1-B st
 3. A 1950s aerial photograph and a 1950s street directory (still not found).
 4. An answer to Q-017 (how the scenario's fictional residents are named).
 
-## M1-P: polish pass *(authorized, D-057)*
+## M1-P: polish pass *(done; D-057, D-058, D-059)*
 
-Make the accepted week look and play like a finished small game, still on Fixture Street: a warmer, more detailed drawing of the street, houses and people; a clearer, better-looking interface; smoother controls; and small playability fixes. No M2 systems. Scope and the working look are proposal P-023. What has been done is listed in `docs/HANDOFF.md` until the pass is reviewed.
+Make the accepted week look and play like a finished small game, still on Fixture Street, with no M2 systems. The look is drawn in code, with no bundled images or fonts; decorations are chosen from IDs and never stored in simulation state (D-058). The simulation, data and reference hashes were not changed by any round. Eight rounds, 2026-11-15 to 2026-12-17 (details in [HANDOFF.md](HANDOFF.md)):
+
+1. A warm mid-century interface theme; the street redrawn (houses, store, trees, lamps, shadows, evening light, walking figures); zoom and pan.
+2. Things to try this week (D-059, `sim/reports/week_goals.gd`); a welcome card; follow camera; street life and day and night ambience.
+3. Title screen; settings (volumes, full screen); richer person card and money ledger; the weekly paper; a fuller street.
+4. Order feedback on the map; the building page; first-time tips; tooltips; interface sounds and an evening music piece.
+5. A faster layered map; finding things from the feed and lists; How to play; F12 pictures; speed gauge.
+6. Mini-map; street label modes; feed filters and folding; settings in sections; Large text; colour-independent cues.
+7. Trackpad pinch and scroll; person menu and person page; story cards; a furnished home cutaway; the saved game's picture.
+8. Postcard view; folding cards; week-on-week paper; mood icons and conversation pictures; one set of motion timings.
+
+## M1-C: Neighbors who matter *(approved by Derek 2026-12-17; proposals awaiting confirmation)*
+
+**Goal:** make the one-week game on Fixture Street matter. Relationships change what residents do, and the player has a few household choices with real costs. Still on the fictional Fixture Street; no M2 systems (fast-forward detail levels, life events, resident goals).
+
+**Done when:**
+
+1. In an unattended week, friends visibly seek each other out.
+2. The player can host a neighbor and help a household that has run short, both with a cost.
+3. At least one small neighborhood story can unfold differently depending on what the player does.
+4. Tests, saves and reproducibility hold, with new reference hashes recorded.
+
+**Steps:**
+
+1. Bring the documents up to date with M1 and M1-P, and describe M1-C (documents only; no behavior change).
+2. Write proposals in `DECISIONS.md` for: (a) regard-weighted choices of whom to talk to, visit and sit out with; (b) children of friendly households playing together; (c) a "help a neighbor" order carrying meals from your pantry to a household that has run short; (d) a "host a visit" order; (e) whether day-level work runs for a game's first day. Then wait for Derek.
+3. to 7. Implement the confirmed proposals, one step at a time, with tests and exact-save coverage for any new state.
+8. Playtest the week and record the new reference hashes.
+
+Steps 3 to 8 are not authorized until Derek confirms the step 2 proposals. Any proposal he changes or declines changes these steps.
+
+**Parallel research track:** reading the full-resolution 1951 Sanborn sheet 62 for the Oliver Street end of Maynard Street (finding F-058, still `probable`). It enters no data into the game; see "Research still needed for Maynard Street" above and `docs/research/`.
 
 ## M2: A Year on the Block
 

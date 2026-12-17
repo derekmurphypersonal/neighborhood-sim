@@ -3,10 +3,13 @@ extends RefCounted
 ## time: it can be created and advanced with nothing on screen (D-029).
 ##
 ## There is one way time advances: tick(), one minute at a time. Work that
-## belongs to a whole day (birthdays, the weekly budget) runs when a tick
-## falls on midnight. advance_day_abstract() runs only that day-level work
-## and jumps to the next midnight; it is what a long fast-forward uses, and
-## it calls the very same day-level code, so the two can never disagree.
+## belongs to a whole day (birthdays; crediting yesterday's wages; rent on
+## Mondays and pay on Fridays) runs when a tick falls on midnight.
+## advance_day_abstract() runs that same day-level code, then reckons the
+## day's wages and groceries from timetables (there are no movements to go
+## by), and jumps to the next midnight; it is what a long fast-forward uses.
+## Because both levels share the day-level code, they agree exactly on what
+## the calendar drives and on money only roughly (D-053).
 
 const SimDate := preload("res://sim/clock/sim_date.gd")
 const SimClock := preload("res://sim/clock/sim_clock.gd")
