@@ -4,6 +4,7 @@ extends RefCounted
 
 const SimDate := preload("res://sim/clock/sim_date.gd")
 const Records := preload("res://sim/state/records.gd")
+const WeekSummary := preload("res://sim/reports/week_summary.gd")
 
 
 static func given_name(sim: RefCounted, person_id: String) -> String:
@@ -236,11 +237,14 @@ static func relationship_word(met: bool, mine: int, theirs: int) -> String:
 
 
 ## The week paper's headline: the biggest thing in the week's summary, in a
-## few words. Every case reads only the summary and the goals; when nothing
-## stands out it says so.
-static func week_headline(sim: RefCounted, summary: Dictionary, goals: Array) -> String:
+## few words. Every case reads only the summary and the goals (and, from the
+## second week, last week's summary); when nothing stands out it says so.
+## Each case has a few wordings, picked by the week's first day, so the paper
+## does not repeat itself week after week but a week always reads the same.
+static func week_headline(sim: RefCounted, summary: Dictionary, goals: Array, last_summary: Dictionary = {}) -> String:
+	var week: int = int(summary["first_day"])
 	for birthday: Dictionary in summary["birthdays"]:
-		return "Happy birthday, %s!" % given_name(sim, birthday["person_id"])
+		return _pick(HEADLINES_BIRTHDAY, week) % given_name(sim, birthday["person_id"])
 	var met_now: Dictionary = {}
 	for pair: Array in summary["first_meetings"]:
 		met_now[pair[0] + "|" + pair[1]] = true
@@ -252,23 +256,94 @@ static func week_headline(sim: RefCounted, summary: Dictionary, goals: Array) ->
 			best_warmth = warmth
 			best = pair
 	if summary["rent_short_cents"] > 0:
-		return "Rent comes up short"
+		return _pick(HEADLINES_RENT_SHORT, week)
 	if not best.is_empty() and best_warmth >= HEADLINE_WARMTH:
 		var names: String = "%s and %s" % [given_name(sim, best["member_id"]), given_name(sim, best["other_id"])]
 		if met_now.has(best["member_id"] + "|" + best["other_id"]):
-			return "%s hit it off" % names
-		return "%s grow closer" % names
+			return _pick(HEADLINES_HIT_IT_OFF, week) % names
+		return _pick(HEADLINES_CLOSER, week) % names
 	if summary["thin_meal_days"] > 0:
-		return "A lean week in the pantry"
+		return _pick(HEADLINES_LEAN, week)
 	if (summary["first_meetings"] as Array).size() >= HEADLINE_MEETINGS:
-		return "%d new acquaintances" % (summary["first_meetings"] as Array).size()
+		return _pick(HEADLINES_MEETINGS, week) % (summary["first_meetings"] as Array).size()
+	var done: int = goals_done(goals)
+	if not goals.is_empty() and done == goals.size():
+		return _pick(HEADLINES_ALL_DONE, week)
+	if not last_summary.is_empty():
+		var talks: int = summary["conversations"]
+		var talks_before: int = last_summary["conversations"]
+		if talks >= talks_before + HEADLINE_TALK_SWING:
+			return _pick(HEADLINES_BUSIER, week)
+		if talks + HEADLINE_TALK_SWING <= talks_before:
+			return _pick(HEADLINES_QUIETER, week)
+	return _pick(HEADLINES_QUIET, week)
+
+
+static func _pick(wordings: Array[String], week_first_day: int) -> String:
+	return wordings[posmod(("week %d" % week_first_day).hash(), wordings.size())]
+
+
+static func goals_done(goals: Array) -> int:
 	var done: int = 0
 	for goal: Dictionary in goals:
 		if goal["status"] == "done":
 			done += 1
-	if not goals.is_empty() and done == goals.size():
-		return "Everything tried, everything done"
-	return "A quiet week"
+	return done
+
+
+## A line or two comparing a week with the one before, for the paper from the
+## second week on. Both summaries come from sim/reports/week_summary.gd and
+## both goal lists from sim/reports/week_goals.gd; so_far is true while the
+## week is still being played (its numbers are then set beside the whole of
+## last week, and money, which comes in on Friday, is left out).
+static func week_comparison(summary: Dictionary, goals: Array, last_summary: Dictionary, last_goals: Array, so_far: bool) -> Array[String]:
+	var talks: int = summary["conversations"]
+	var before: int = last_summary["conversations"]
+	var talk_line: String = ""
+	if so_far:
+		talk_line = "So far: %d %s with the neighbors (%d in all last week)" % [talks, "talk" if talks == 1 else "talks", before]
+	elif talks > before:
+		talk_line = "More talks with the neighbors: %d, against %d" % [talks, before]
+	elif talks < before:
+		talk_line = "Fewer talks with the neighbors: %d, against %d" % [talks, before]
+	else:
+		talk_line = "As many talks with the neighbors as last week: %d" % talks
+	var lines: Array[String] = []
+	lines.append("%s; %d of %d things to try done (%d of %d last week)." % [
+		talk_line, goals_done(goals), goals.size(), goals_done(last_goals), last_goals.size(),
+	])
+	var net: int = summary["net_cents"]
+	var net_before: int = last_summary["net_cents"]
+	var then: String = "%s %s" % ["up" if net_before >= 0 else "down", money(absi(net_before))]
+	if so_far:
+		lines.append("Last week ended %s." % then)
+	elif net == net_before:
+		lines.append("Money came out as it did last week: %s." % then)
+	else:
+		lines.append("Money did %s: %s %s, after %s." % ["better" if net > net_before else "worse", "up" if net >= 0 else "down", money(absi(net)), then])
+	return lines
+
+
+## Headline wordings, one list per case (see week_headline).
+const HEADLINES_BIRTHDAY: Array[String] = ["Happy birthday, %s!", "Many happy returns, %s", "A birthday for %s"]
+const HEADLINES_RENT_SHORT: Array[String] = ["Rent comes up short", "Short at rent time", "The rent falls short"]
+const HEADLINES_HIT_IT_OFF: Array[String] = ["%s hit it off", "A fast friendship: %s", "%s get on at once"]
+const HEADLINES_CLOSER: Array[String] = ["%s grow closer", "%s warm to each other", "Closer neighbors: %s"]
+const HEADLINES_LEAN: Array[String] = ["A lean week in the pantry", "Thin meals this week", "The pantry runs low"]
+const HEADLINES_MEETINGS: Array[String] = ["%d new acquaintances", "%d new faces to know", "Meeting the street: %d new"]
+const HEADLINES_ALL_DONE: Array[String] = ["Everything tried, everything done", "Every one of them done", "A clean sweep of things to try"]
+const HEADLINES_BUSIER: Array[String] = ["A busier week than the last", "More to talk about this week", "The street livens up"]
+const HEADLINES_QUIETER: Array[String] = ["A quieter week than the last", "Fewer visits this week", "The street settles down"]
+const HEADLINES_QUIET: Array[String] = ["A quiet week", "A calm week on the street", "Nothing much to report"]
+## How many more (or fewer) talks than last week make a busier (quieter) week.
+const HEADLINE_TALK_SWING: int = 3
+
+
+## Which week of the game a day falls in: the week (Monday to Sunday) the
+## game started in is week 1.
+static func week_number(start_day: int, day_index: int) -> int:
+	@warning_ignore("integer_division")
+	return (WeekSummary.week_start(day_index) - WeekSummary.week_start(start_day)) / 7 + 1
 
 
 ## How much both sides must have warmed to each other for a pair to make

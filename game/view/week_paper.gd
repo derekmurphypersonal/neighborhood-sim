@@ -23,19 +23,30 @@ const GUTTER: float = 14.0
 const COLUMN_TOP: float = 150.0
 const COLUMN_BOTTOM: float = 412.0
 const CLOSEST_SHOWN: int = 3
+## From the second week, a band at the foot compares the week with the last.
+const COMPARE_HEIGHT: float = 64.0
 
 var _sim: RefCounted
 var _summary: Dictionary
 var _goals: Array
+var _week: int = 0
+var _last_summary: Dictionary = {}
+var _comparison: Array[String] = []
 var _bold: FontVariation
 var _italic: FontVariation
 
 
-func setup(sim: RefCounted, summary: Dictionary, goals: Array) -> void:
+## week is the week's number in the game (0: not shown). last_summary and
+## comparison, from the second week, are last week's summary and the lines
+## comparing the two (Describe.week_comparison).
+func setup(sim: RefCounted, summary: Dictionary, goals: Array, week: int = 0, last_summary: Dictionary = {}, comparison: Array[String] = []) -> void:
 	_sim = sim
 	_summary = summary
 	_goals = goals
-	custom_minimum_size = PAGE_SIZE
+	_week = week
+	_last_summary = last_summary
+	_comparison = comparison
+	custom_minimum_size = PAGE_SIZE + Vector2(0, COMPARE_HEIGHT if not comparison.is_empty() else 0.0)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
@@ -47,6 +58,11 @@ func _ready() -> void:
 	_italic = FontVariation.new()
 	_italic.base_font = base
 	_italic.variation_transform = Transform2D(Vector2(1, 0), Vector2(0.22, 1), Vector2.ZERO)
+
+
+## The lines comparing the week with the last (empty in the first week).
+func comparison_lines() -> Array[String]:
+	return _comparison
 
 
 func _street_name() -> String:
@@ -73,7 +89,7 @@ func _draw() -> void:
 	draw_string(_bold, Vector2(0, 42), title, HORIZONTAL_ALIGNMENT_CENTER, width, 30, INK)
 	draw_line(Vector2(MARGIN, 52), Vector2(width - MARGIN, 52), RULE, 2.0)
 	draw_line(Vector2(MARGIN, 55), Vector2(width - MARGIN, 55), RULE, 0.8)
-	var dateline: String = "Week of %s to %s" % [_date(_summary["first_day"]), _date(_summary["last_day"])]
+	var dateline: String = "%s %s to %s" % ["Week %d:" % _week if _week > 0 else "Week of", _date(_summary["first_day"]), _date(_summary["last_day"])]
 	draw_string(font, Vector2(MARGIN, 70), dateline, HORIZONTAL_ALIGNMENT_LEFT, width * 0.6, 11, INK_SOFT)
 	if _sim.area.placeholder:
 		draw_string(_italic, Vector2(width * 0.5, 70), "A made-up street for testing; not a real place",
@@ -81,7 +97,7 @@ func _draw() -> void:
 	draw_line(Vector2(MARGIN, 77), Vector2(width - MARGIN, 77), RULE, 0.8)
 
 	# Headline and a factual line under it.
-	var headline: String = Describe.week_headline(_sim, _summary, _goals)
+	var headline: String = Describe.week_headline(_sim, _summary, _goals, _last_summary)
 	draw_string(_bold, Vector2(MARGIN, 106), headline, HORIZONTAL_ALIGNMENT_CENTER, width - 2 * MARGIN, 24, INK)
 	var meetings: int = (_summary["first_meetings"] as Array).size()
 	var dek: String = "%d %s with neighbors, %d minutes in all; %d first %s. The %s." % [
@@ -111,6 +127,17 @@ func _draw() -> void:
 		HudArt.event_icon(self, Vector2(MARGIN + 7, COLUMN_BOTTOM + 18), "cake", 7.0)
 	draw_string(font, Vector2(MARGIN + (18 if not births.is_empty() else 0), COLUMN_BOTTOM + 22), foot,
 			HORIZONTAL_ALIGNMENT_LEFT, width - 2 * MARGIN - 18, 12, INK)
+	if not _comparison.is_empty():
+		_draw_comparison(font, PAGE_SIZE.y, width)
+
+
+## The band comparing the week with the last: a double rule, a small head
+## and the lines from Describe.week_comparison, wrapped to two lines at most.
+func _draw_comparison(font: Font, top: float, width: float) -> void:
+	draw_line(Vector2(MARGIN, top), Vector2(width - MARGIN, top), RULE, 1.4)
+	draw_line(Vector2(MARGIN, top + 3), Vector2(width - MARGIN, top + 3), RULE, 0.6)
+	draw_string(_bold, Vector2(MARGIN, top + 18), "COMPARED WITH LAST WEEK", HORIZONTAL_ALIGNMENT_LEFT, width - 2 * MARGIN, 11, HudArt.TEAL)
+	_para(_italic, MARGIN, top + 33, width - 2 * MARGIN, " ".join(PackedStringArray(_comparison)), 11, INK, 2)
 
 
 func _column_head(x: float, w: float, text: String) -> float:

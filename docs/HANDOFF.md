@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated: 2026-11-15, by Claude (Opus 5.5), after the seventh M1-P round.
+Last updated: 2026-11-15, by Claude (Opus 5.5), after the eighth M1-P round.
 
 This file says what is in progress and what is next. Settled matters are in [DECISIONS.md](../DECISIONS.md) and [ROADMAP.md](ROADMAP.md) and are not repeated here. Read `DECISIONS.md` first, then this.
 
@@ -90,9 +90,20 @@ Known: with a household member selected, the first click of a double-click on a 
 - **Story cards** (`story_cards.gd`): first meetings, new friends, falling-outs, birthdays and payday for your household slide in at the top right; they replace the matching toasts.
 - **Menu card** (`menu_card.gd`) with large buttons and a save preview: saving also writes `user://saved_game.png` (presentation only; the save file is unchanged; never written by the self-check, screenshots or tests). The title's Continue shows the picture and the saved moment.
 
+### Eighth round (2026-12-17; on Opus because Fable had no credits; the cloud copy was rebuilt from Derek's folder)
+
+- **Postcard view (V):** panels slide away, the map fills the screen under a slim clock strip; the fictional-street badge stays. `world_view.set_map_rect()` / `map_rect` / `interior_visible`.
+- **Folding cards:** "Inside your home" and "Things to try" fold to a header strip (kept in settings).
+- **Week-on-week paper:** from week 2, "Compared with last week" (talks, goals, money) and varied headlines, all from the reports; "Week N" on the paper, menu and save preview.
+- **Mood icons** (plate, z, cloud, heart, note) and **conversation pictures** (weather, flower, ball, pie, hammer, radio, basket) pop over people outdoors; invented flavour, no text.
+- **Motion:** `motion.gd` holds one set of timings and easings for sheets and panels.
+- Fixed on the way: the first-week lead showing on later papers; the side panel ballooning on first move; the top bar overflowing when paused; cut-off goal counts; "Your home" and "N inside" pills overlapping at the map's top edge.
+
+Draw time at 21:00 is near the 4 ms target (3.6–4.1 ms in the normal view, up to 5 ms in the postcard view, on a busy machine); worth a look if the Mac ever stutters at night.
+
 ## 3. Test status
 
-Run in the cloud on Linux, Godot 4.7.2 stable, after the seventh round (also: a normal launch through the title screen for 600 frames, no script errors):
+Run in the cloud on Linux, Godot 4.7.2 stable, after the eighth round (also: a normal launch through the title screen for 600 frames, no script errors):
 
 | Command | Result |
 |---|---|

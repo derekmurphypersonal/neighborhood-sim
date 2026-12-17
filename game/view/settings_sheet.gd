@@ -11,14 +11,13 @@ signal closed
 
 const Hud := preload("res://view/hud.gd")
 const TextSize := preload("res://view/text_size.gd")
+const Motion := preload("res://view/motion.gd")
 
 const PAPER: Color = Color("#F3E9D2")
 const PAPER_DARK: Color = Color("#E4D3AE")
 const TEAL: Color = Color("#2F5D62")
 const TEAL_DARK: Color = Color("#22474B")
 const MUSTARD: Color = Color("#E0A526")
-const OPEN_SECONDS: float = 0.22
-const CLOSE_SECONDS: float = 0.14
 const SCREEN: Vector2 = Vector2(1280, 720)
 const CARD_WIDTH: float = 560.0
 const LABEL_WIDTH: float = 210.0
@@ -261,19 +260,21 @@ func open(settings: Dictionary) -> void:
 		_tween.kill()
 	_place_card()
 	modulate.a = 0.0
-	_card.scale = Vector2(0.94, 0.94)
-	_tween = create_tween().set_parallel(true)
-	_tween.tween_property(self, "modulate:a", 1.0, OPEN_SECONDS)
-	_tween.tween_property(_card, "scale", Vector2.ONE, OPEN_SECONDS).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_settle()
 
 
 ## Wrapped text takes its height only once laid out at its width, so the
-## card is sized and centred again a frame after it opens.
+## card is sized and centred a frame after it is shown (still invisible),
+## and only then grows in: it never jumps while opening.
 func _settle() -> void:
 	await get_tree().process_frame
-	if _open:
-		_place_card()
+	if not _open:
+		return
+	_place_card()
+	if _tween != null:
+		_tween.kill()
+	_tween = create_tween()
+	Motion.open(_tween, self, _card)
 
 
 ## Centres the card on the screen at its natural size.
@@ -291,8 +292,7 @@ func close() -> void:
 	if _tween != null:
 		_tween.kill()
 	_tween = create_tween()
-	_tween.tween_property(self, "modulate:a", 0.0, CLOSE_SECONDS)
-	_tween.tween_callback(func() -> void: visible = false)
+	Motion.close(_tween, self)
 	closed.emit()
 
 

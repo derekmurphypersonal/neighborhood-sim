@@ -64,8 +64,6 @@ const FOLLOW_EASE: float = 3.0
 ## Where labels on the map may sit: inside the map's frame, clear of the
 ## panels around it. Labels that would cross the edge are nudged inward.
 const LABEL_AREA: Rect2 = Rect2(255, 70, 650, 435)
-## A stack of bubbles that would rise above this flips below the figures.
-const BUBBLE_CEILING: float = 75.0
 
 ## Game minutes (of the day) when kitchen stoves and furnaces send smoke up
 ## the chimney: early morning, midday and supper. Invented, for atmosphere.
@@ -175,6 +173,23 @@ var minimap_visible: bool = true:
 	set(value):
 		minimap_visible = value
 		queue_redraw()
+
+## The screen area the map is framed in. MAP_RECT is the normal layout, with
+## the panels round it; set_map_rect() moves it (the postcard view uses the
+## whole screen). Clamping, culling, the minimap and notices follow it.
+var map_rect: Rect2 = MAP_RECT
+## Whether the cutaway of the player's home is drawn and takes clicks.
+var interior_visible: bool = true:
+	set(value):
+		interior_visible = value
+		queue_redraw()
+## An easing change of the map's frame: from, to, and when it began (ms).
+var _map_from: Rect2 = MAP_RECT
+var _map_to: Rect2 = MAP_RECT
+var _map_since: int = -100000
+const MAP_EASE_MS: int = 350
+## Where labels may sit, worked out from map_rect (LABEL_AREA for the normal layout).
+var _label_area: Rect2 = LABEL_AREA
 
 var _scale: float = 0.1
 var _offset: Vector2 = Vector2.ZERO
@@ -354,6 +369,10 @@ var _mini_buildings: Array = []  # [building_id, polygon]
 ## How much of the minimap shows (eases between 0 and 1), and whether the
 ## pointer is dragging on it.
 var _mini_alpha: float = 0.0
+## Where the card is now (the map's bottom-right corner), and how far that is
+## from where its picture was worked out.
+var _minimap_rect: Rect2 = MINIMAP_RECT
+var _mini_shift: Vector2 = Vector2.ZERO
 var _mini_dragging: bool = false
 ## Whether it was last wanted, and when (ms) that last changed: the fade is
 ## timed by the clock on the wall, not by frames.
@@ -500,8 +519,8 @@ func _set_static_indices() -> void:
 ## The top-left corner that keeps a box of this size inside the map's label
 ## area, moving it no further than it must.
 func _nudge_in(at: Vector2, size: Vector2) -> Vector2:
-	var x: float = clampf(at.x, LABEL_AREA.position.x, maxf(LABEL_AREA.position.x, LABEL_AREA.end.x - size.x))
-	var y: float = clampf(at.y, LABEL_AREA.position.y, maxf(LABEL_AREA.position.y, LABEL_AREA.end.y - size.y))
+	var x: float = clampf(at.x, _label_area.position.x, maxf(_label_area.position.x, _label_area.end.x - size.x))
+	var y: float = clampf(at.y, _label_area.position.y, maxf(_label_area.position.y, _label_area.end.y - size.y))
 	return Vector2(x, y)
 
 
@@ -575,6 +594,7 @@ func after_ticks() -> void:
 
 
 func _process(delta: float) -> void:
+	_map_step()
 	if absf(_zoom - _zoom_target) > 0.001:
 		var before: Vector2 = _iso_of_screen(_zoom_anchor)
 		_zoom = lerpf(_zoom, _zoom_target, clampf(delta * 12.0, 0.0, 1.0))
@@ -669,14 +689,61 @@ func _fit_to_screen() -> void:
 	var bounds: Rect2 = Rect2(corners[0], Vector2.ZERO)
 	for corner: Vector2 in corners:
 		bounds = bounds.expand(corner)
-	_base_scale = minf(MAP_RECT.size.x / maxf(bounds.size.x, 1.0), MAP_RECT.size.y / maxf(bounds.size.y, 1.0)) * 1.04
 	_mini_bounds = bounds
-	_base_offset = MAP_RECT.get_center() - bounds.get_center() * _base_scale
+	_fit_base()
 	_apply_view()
 
 
+## The scale and offset that show the whole area in the map's frame at zoom 1.
+func _fit_base() -> void:
+	var bounds: Rect2 = _mini_bounds
+	_base_scale = minf(map_rect.size.x / maxf(bounds.size.x, 1.0), map_rect.size.y / maxf(bounds.size.y, 1.0)) * 1.04
+	_base_offset = map_rect.get_center() - bounds.get_center() * _base_scale
+
+
+## Moves the map's frame on screen, easing the camera's framing there over
+## MAP_EASE_MS (or at once). The pan and zoom are kept.
+func set_map_rect(rect: Rect2, animate: bool = true) -> void:
+	_map_from = map_rect
+	_map_to = rect
+	if not animate or map_rect == rect:
+		_map_since = -100000
+		_set_map_now(rect)
+		return
+	_map_since = Time.get_ticks_msec()
+
+
+func get_map_rect() -> Rect2:
+	return map_rect
+
+
+func _map_step() -> void:
+	if map_rect == _map_to:
+		return
+	var t: float = clampf(float(Time.get_ticks_msec() - _map_since) / float(MAP_EASE_MS), 0.0, 1.0)
+	if t >= 1.0:
+		_set_map_now(_map_to)
+		return
+	var k: float = t * t * (3.0 - 2.0 * t)
+	_set_map_now(Rect2(_map_from.position.lerp(_map_to.position, k), _map_from.size.lerp(_map_to.size, k)))
+
+
+func _set_map_now(rect: Rect2) -> void:
+	map_rect = rect
+	_label_area = Rect2(rect.position - Vector2(7, 0), rect.size + Vector2(12, 5)).intersection(Rect2(Vector2.ZERO, VIEW_SIZE))
+	# In the normal layout the card sits just inside the map's frame; at the
+	# screen's own edge it keeps a wider margin.
+	var margin: Vector2 = Vector2(10.0 if rect.end.x >= VIEW_SIZE.x - 1.0 else 2.0, 10.0 if rect.end.y >= VIEW_SIZE.y - 1.0 else 2.0)
+	_minimap_rect = Rect2(rect.end - MINIMAP_RECT.size - margin, MINIMAP_RECT.size)
+	_mini_shift = _minimap_rect.position - MINIMAP_RECT.position
+	if area != null and _mini_bounds.has_area():
+		_fit_base()
+		_apply_view()
+	queue_redraw()
+
+
 func _apply_view() -> void:
-	var centre: Vector2 = MAP_RECT.get_center()
+	var centre: Vector2 = map_rect.get_center()
 	_scale = _base_scale * _zoom
 	_offset = (_base_offset - centre) * _zoom + centre + _pan
 	var limit: Vector2 = Vector2(520, 360) * _zoom
@@ -733,7 +800,7 @@ func _follow_step(delta: float) -> void:
 func _ease_toward(target: Vector2, delta: float) -> bool:
 	if target == Vector2.INF:
 		return false
-	var gap: Vector2 = MAP_RECT.get_center() - target
+	var gap: Vector2 = map_rect.get_center() - target
 	if gap.length() < 0.5:
 		return false
 	var before: Vector2 = _pan
@@ -792,7 +859,7 @@ func _draw_follow_pill() -> void:
 	var text: String = "Following %s%s  (F to stop)" % [person["given_name"], ", who is away" if away else ""]
 	var size: Vector2 = _text_size(text, 12) + Vector2(26, 8)
 	# Top left of the map, where it is least likely to cover the person followed.
-	var at: Vector2 = MAP_RECT.position + Vector2(6, 6)
+	var at: Vector2 = map_rect.position + Vector2(6, 6)
 	_cv.draw_style_box(_home_pill, Rect2(at, size))
 	_cv.draw_circle(at + Vector2(11, size.y / 2.0), 3.5, MUSTARD)
 	_cv.draw_string(_font, at + Vector2(19, size.y - 8.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, PAPER)
@@ -1767,7 +1834,7 @@ func _draw_order_flag() -> void:
 	var size: float = clampf(sqrt(_zoom), 0.9, 1.6)
 	var foot: Vector2 = _pv(door, 9.6 * FOOT) - Vector2(0, 2.0 + 1.5 * sin(now / 300.0))
 	# Keep the whole flag (pole, pennant and foot) on the map, if its door is.
-	if not LABEL_AREA.grow(30.0).has_point(foot):
+	if not _label_area.grow(30.0).has_point(foot):
 		return
 	foot = _nudge_in(foot - Vector2(3.0 * size, 19.0 * size), Vector2(15.0 * size, 22.0 * size)) + Vector2(3.0 * size, 19.0 * size)
 	var top: Vector2 = foot - Vector2(0, 17.0 * size)
@@ -1957,6 +2024,7 @@ func _paint(canvas: CanvasItem, what: int, index: int) -> void:
 		PAINT_MARKS:
 			_draw_order_flag()
 			_draw_ripples()
+			_draw_emotes()
 			_draw_bubbles()
 			_draw_hover_label(_frame_hovered)
 		PAINT_INTERIOR:
@@ -2611,13 +2679,17 @@ func _draw_building_badges(home_id: String) -> void:
 				lines.append("%d inside" % inside)
 		var lift: float = 38.0 * sqrt(_zoom) if _is_store(building) else 10.0
 		# Pills for a building off the map are not pushed onto it.
-		if not LABEL_AREA.grow(10.0).has_point(top - Vector2(0, lift + 9.0)):
+		if not _label_area.grow(10.0).has_point(top - Vector2(0, lift + 9.0)):
 			continue
+		# When the map's edge pushes the pills down, they stack downward
+		# instead of covering one another.
+		var previous: Rect2 = Rect2()
 		if building_id == home_id:
 			var text: String = "Your home"
 			var width: float = _text_size(text, 12).x + 14.0
 			var pill: Rect2 = Rect2(top - Vector2(width / 2.0, lift + 22.0), Vector2(width, 18))
 			pill.position = _nudge_in(pill.position, pill.size)
+			previous = pill
 			_cv.draw_style_box(_home_pill, pill)
 			_cv.draw_string(_font, pill.position + Vector2(7, 13), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, PAPER)
 			lift += 22.0
@@ -2625,6 +2697,9 @@ func _draw_building_badges(home_id: String) -> void:
 			var width: float = _text_size(text, 11).x + 12.0
 			var pill: Rect2 = Rect2(top - Vector2(width / 2.0, lift + 18.0), Vector2(width, 16))
 			pill.position = _nudge_in(pill.position, pill.size)
+			if previous.has_area() and pill.intersects(previous):
+				pill.position.y = previous.end.y + 2.0
+			previous = pill
 			_cv.draw_style_box(_pill_box, pill)
 			_cv.draw_string(_font, pill.position + Vector2(6, 12), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(1, 1, 1, 0.95))
 
@@ -3248,7 +3323,7 @@ func _draw_golden_light() -> void:
 	if strength < 0.02:
 		return
 	var sun: Vector2 = Vector2(-1.0, -0.5).normalized() if simulation.clock.minute_of_day > 750 else Vector2(1.0, 0.5).normalized()
-	var centre: Vector2 = MAP_RECT.get_center()
+	var centre: Vector2 = map_rect.get_center()
 	var corners: PackedVector2Array = PackedVector2Array([Vector2.ZERO, Vector2(VIEW_SIZE.x, 0), VIEW_SIZE, Vector2(0, VIEW_SIZE.y)])
 	var colors: PackedColorArray = PackedColorArray()
 	for corner: Vector2 in corners:
@@ -3259,8 +3334,10 @@ func _draw_golden_light() -> void:
 
 ## A soft darkening toward the edges of the map, like an old photograph.
 func _draw_vignette() -> void:
-	var outer: Rect2 = MAP_RECT.grow(22.0)
-	var inner: Rect2 = MAP_RECT.grow(-70.0)
+	# The fade reaches further in on a larger frame (the postcard view), so
+	# it stays as soft for its size.
+	var outer: Rect2 = map_rect.grow(22.0)
+	var inner: Rect2 = map_rect.grow(-clampf(minf(map_rect.size.x, map_rect.size.y) * 0.163, 40.0, 130.0))
 	var edge: Color = Color(0.06, 0.08, 0.10, 0.22 + 0.10 * _night)
 	var none: Color = Color(edge, 0.0)
 	var o: Array[Vector2] = [outer.position, Vector2(outer.end.x, outer.position.y), outer.end, Vector2(outer.position.x, outer.end.y)]
@@ -3548,8 +3625,8 @@ func _draw_birds() -> void:
 		return
 	var key: int = absi(("birds" + str(cycle)).hash())
 	var leftward: bool = key % 2 == 0
-	var y: float = MAP_RECT.position.y + 30.0 + float(key % 110)
-	var x: float = lerpf(MAP_RECT.position.x - 20.0, MAP_RECT.end.x + 20.0, 1.0 - age if leftward else age)
+	var y: float = map_rect.position.y + 30.0 + float(key % 110)
+	var x: float = lerpf(map_rect.position.x - 20.0, map_rect.end.x + 20.0, 1.0 - age if leftward else age)
 	var ink: Color = Color(INK, 0.75 * (1.0 - _night))
 	for bird: int in 1 + key % 3:
 		var at: Vector2 = Vector2(x + float(bird) * (14.0 if leftward else -14.0), y + float(bird) * 7.0 + sin(age * 9.0 + float(bird)) * 3.0)
@@ -3878,7 +3955,7 @@ func _draw_bubbles() -> void:
 		var k: float = _figure_scales[person_id]
 		# Off the map (or under a panel): no bubble, rather than one pushed
 		# to the edge away from its figure.
-		if not LABEL_AREA.grow(4.0).has_point(_screen_positions[person_id]):
+		if not _label_area.grow(4.0).has_point(_screen_positions[person_id]):
 			continue
 		var head_top: Vector2 = (_screen_positions[person_id] as Vector2) - Vector2(0, 21.0 * k)
 		var shown: int = _bubble_shown(person_id, person)
@@ -3905,7 +3982,8 @@ func _draw_bubbles() -> void:
 					anchor.y = other.position.y - 1.0
 					moved = true
 		var natural: Vector2 = head_top + (Vector2(-6 - size.x, 0) if covered else Vector2(6, 0))
-		var below: bool = anchor.y - size.y < BUBBLE_CEILING
+		# A stack that would rise past the top of the label area flips below the figure.
+		var below: bool = anchor.y - size.y < _label_area.position.y + 5.0
 		if below:
 			# Near the top of the map the stack would leave it: hang the
 			# bubble under the figure's feet instead, stacking downward.
@@ -3977,6 +4055,292 @@ func _draw_bubble(anchor: Vector2, text: String, age_ms: int, tail_to: Vector2 =
 	_cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
+# --- Mood emotes and conversation pictures -----------------------------------
+# Small drawn pictures over people outdoors, read from their needs and what
+# they are doing. Flavour only: the timing comes from the wall clock and a
+# hash of IDs, never from the simulation's generators or state (D-058), and
+# the conversation pictures are invented everyday subjects, not claims about
+# what anyone said.
+
+enum {EMOTE_NONE, EMOTE_HUNGRY, EMOTE_TIRED, EMOTE_LONELY, EMOTE_HAPPY, EMOTE_MUSIC}
+enum {TOPIC_WEATHER, TOPIC_GARDEN, TOPIC_CHILDREN, TOPIC_FOOD, TOPIC_WORK, TOPIC_RADIO, TOPIC_STORE}
+const TOPIC_COUNT: int = 7
+const EMOTE_SHOW_MS: int = 2800
+const EMOTE_MAX: int = 4
+const TOPIC_MAX: int = 4
+## How long one person speaks before the other takes a turn (ms).
+const TOPIC_TURN_MS: int = 3400
+## id -> its hash, so each frame does not hash every name again.
+var _id_hashes: Dictionary = {}
+## The emote's disc and the thought bubble's outline, worked out once.
+var _disc_shape: PackedVector2Array = PackedVector2Array()
+var _thought_shape: PackedVector2Array = PackedVector2Array()
+var _disc_line: PackedVector2Array = PackedVector2Array()
+var _thought_line: PackedVector2Array = PackedVector2Array()
+
+
+## The outline of a union of discs ([x, y, radius] each), as a closed polygon
+## found by casting rays from the origin, which lies inside every disc's
+## union here: the far edge along each ray.
+func _round_shape(discs: Array[Vector3], steps: int) -> PackedVector2Array:
+	var points: PackedVector2Array = PackedVector2Array()
+	for i: int in steps:
+		var d: Vector2 = Vector2.from_angle(float(i) * TAU / float(steps))
+		var reach: float = 0.0
+		for disc: Vector3 in discs:
+			var c: Vector2 = Vector2(disc.x, disc.y)
+			var along: float = c.dot(d)
+			var off: float = disc.z * disc.z - (c.length_squared() - along * along)
+			if off >= 0.0:
+				reach = maxf(reach, along + sqrt(off))
+		points.append(d * reach)
+	return points
+
+
+func _id_hash(id: String) -> int:
+	if not _id_hashes.has(id):
+		_id_hashes[id] = absi(id.hash())
+	return _id_hashes[id]
+
+
+## Whether a label-like picture may show over this person under the label mode.
+func _emote_allowed(person_id: String) -> bool:
+	if label_mode != LABELS_NONE:
+		return true
+	return person_id == selected_id or person_id == _frame_hovered_person
+
+
+## The picture a person's needs call for now, or EMOTE_NONE.
+func _emote_for(person: Dictionary) -> int:
+	var needs: Dictionary = person["needs"]
+	var top: float = float(Records.NEED_MAX)
+	var hunger: float = float(needs.get("hunger", top)) / top
+	var rest: float = float(needs.get("rest", top)) / top
+	var company: float = float(needs.get("company", top)) / top
+	var fun: float = float(needs.get("fun", top)) / top
+	if hunger < 0.3:
+		return EMOTE_HUNGRY
+	if rest < 0.25:
+		return EMOTE_TIRED
+	if company < 0.3:
+		return EMOTE_LONELY
+	var kind: String = person["action"].get("kind", "") if not person["action"].is_empty() else ""
+	if minf(minf(hunger, rest), minf(company, fun)) > 0.7:
+		if kind == "talk":
+			return EMOTE_HAPPY
+		if kind == "play" or kind == "sit_out":
+			return EMOTE_MUSIC
+	return EMOTE_NONE
+
+
+## How far into its showing a person's picture is (0..1), or -1 when it is
+## not showing now. Each person has their own period and moment.
+func _emote_phase(person_id: String, now: int) -> float:
+	var h: int = _id_hash(person_id)
+	var period: int = 11000 + h % 7000
+	var t: int = (now + h % 9973) % period
+	return float(t) / float(EMOTE_SHOW_MS) if t < EMOTE_SHOW_MS else -1.0
+
+
+## Who is speaking in a pair now and about what: [speaker_id, topic, phase 0..1].
+func _topic_now(a: String, b: String, now: int) -> Array:
+	var h: int = _id_hash(a + "|" + b)
+	var t: int = now + h % 5003
+	var turn: int = t / TOPIC_TURN_MS
+	var speaker: String = a if (turn + h) % 2 == 0 else b
+	var topic: int = absi(hash(Vector2i(h, turn))) % TOPIC_COUNT
+	return [speaker, topic, float(t % TOPIC_TURN_MS) / float(TOPIC_TURN_MS)]
+
+
+func _draw_emotes() -> void:
+	var now: int = Time.get_ticks_msec()
+	var speaking: Dictionary = {}  # speaker_id -> [topic, phase]
+	var pairs: int = 0
+	for person_id: String in _screen_positions:
+		if pairs >= TOPIC_MAX:
+			break
+		var person: Dictionary = simulation.state.people[person_id]
+		var action: Dictionary = person["action"]
+		if action.is_empty() or action["kind"] != "talk" or person["at"] != Records.AT_OUTSIDE:
+			continue
+		var other_id: String = action.get("other_id", "")
+		if person_id > other_id or not _screen_positions.has(other_id) \
+				or simulation.state.people[other_id]["at"] != Records.AT_OUTSIDE:
+			continue
+		if not (_emote_allowed(person_id) or _emote_allowed(other_id)):
+			continue
+		var turn: Array = _topic_now(person_id, other_id, now)
+		speaking[turn[0]] = [turn[1], turn[2]]
+		pairs += 1
+	var shown: int = 0
+	for person_id: String in _screen_positions:
+		var feet: Vector2 = _screen_positions[person_id]
+		if not _label_area.grow(-4.0).has_point(feet):
+			continue
+		var k: float = _figure_scales[person_id]
+		var head_top: Vector2 = feet - Vector2(0, 21.0 * k)
+		var s: float = clampf(0.75 + 0.25 * k, 0.9, 1.35)
+		if speaking.has(person_id):
+			var said: Array = speaking[person_id]
+			_draw_thought(head_top, s, int(said[0]), float(said[1]))
+			continue
+		if shown >= EMOTE_MAX:
+			continue
+		var person: Dictionary = simulation.state.people[person_id]
+		if person["at"] != Records.AT_OUTSIDE or not _emote_allowed(person_id):
+			continue
+		var phase: float = _emote_phase(person_id, now)
+		if phase < 0.0:
+			continue
+		var emote: int = _emote_for(person)
+		if emote == EMOTE_NONE:
+			continue
+		_draw_emote(head_top, s, emote, phase)
+		shown += 1
+
+
+## Pops in with a small overshoot and fades at the end; returns [scale, alpha].
+func _pop(phase: float, length_ms: float) -> Array:
+	var ms: float = phase * length_ms
+	var grow: float = 1.0
+	if ms < 160.0:
+		grow = 0.4 + 0.75 * ms / 160.0
+	elif ms < 320.0:
+		grow = 1.15 - 0.15 * (ms - 160.0) / 160.0
+	var alpha: float = clampf((length_ms - ms) / 350.0, 0.0, 1.0) * clampf(ms / 90.0, 0.0, 1.0)
+	return [grow, alpha]
+
+
+## A paper disc to the upper left of the head (clear of the selection arrow
+## and of the activity bubble, which sits to the right), with the picture in it.
+func _draw_emote(head_top: Vector2, s: float, emote: int, phase: float) -> void:
+	var pop: Array = _pop(phase, float(EMOTE_SHOW_MS))
+	var g: float = float(pop[0]) * s
+	var a: float = pop[1]
+	var centre: Vector2 = head_top + Vector2(-11.0, -6.0) * s
+	_cv.draw_set_transform(centre, 0.0, Vector2(g, g))
+	var paper: Color = Color(PAPER.lightened(0.3), 0.95 * a)
+	var edge: Color = Color(INK, 0.55 * a)
+	if _disc_shape.is_empty():
+		_disc_shape = _round_shape([Vector3(0, 0, 7.0)], 16)
+		_disc_line = _closed(_disc_shape)
+	_fill(PackedVector2Array([Vector2(3.0, 4.0), Vector2(6.5, 2.0), Vector2(8.5, 6.5)]), paper)
+	_cv.draw_colored_polygon(_disc_shape, paper)
+	_cv.draw_polyline(_disc_line, edge, 1.0, true)
+	match emote:
+		EMOTE_HUNGRY:
+			_draw_icon_plate(a)
+		EMOTE_TIRED:
+			var ink: Color = Color(TEAL_DARK, a)
+			_cv.draw_polyline(PackedVector2Array([Vector2(-4.5, -2.5), Vector2(-0.5, -2.5), Vector2(-4.5, 2.5), Vector2(-0.5, 2.5)]), ink, 1.3, true)
+			_cv.draw_polyline(PackedVector2Array([Vector2(1.0, -4.5), Vector2(4.0, -4.5), Vector2(1.0, -1.0), Vector2(4.0, -1.0)]), ink, 1.0, true)
+		EMOTE_LONELY:
+			var grey: Color = Color(0.58, 0.60, 0.63, a)
+			_cv.draw_circle(Vector2(-2.4, 0.8), 2.4, grey)
+			_cv.draw_circle(Vector2(0.6, -1.0), 3.0, grey)
+			_cv.draw_circle(Vector2(3.2, 1.0), 2.1, grey)
+			_cv.draw_rect(Rect2(-2.4, 0.8, 5.6, 2.3), grey)
+			_cv.draw_line(Vector2(-1.5, 4.2), Vector2(-2.0, 5.4), Color(0.45, 0.55, 0.70, a), 0.9)
+			_cv.draw_line(Vector2(1.5, 4.2), Vector2(1.0, 5.4), Color(0.45, 0.55, 0.70, a), 0.9)
+		EMOTE_HAPPY:
+			var red: Color = Color(CHERRY, a)
+			_cv.draw_circle(Vector2(-1.7, -1.2), 2.0, red)
+			_cv.draw_circle(Vector2(1.7, -1.2), 2.0, red)
+			_fill(PackedVector2Array([Vector2(-3.6, -0.6), Vector2(3.6, -0.6), Vector2(0, 3.8)]), red)
+		EMOTE_MUSIC:
+			var ink: Color = Color(TEAL_DARK, a)
+			_cv.draw_line(Vector2(1.6, -4.2), Vector2(1.6, 2.2), ink, 1.1)
+			_cv.draw_line(Vector2(1.6, -4.2), Vector2(4.0, -2.8), ink, 1.1)
+			_oval(Vector2(-0.2, 2.4), 2.0, 2.0 * 0.7, ink)
+	_cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## A filled oval drawn as a polygon, so it keeps the transform in force
+## (_ellipse sets its own).
+func _oval(centre: Vector2, rx: float, ry: float, color: Color) -> void:
+	var points: PackedVector2Array = PackedVector2Array()
+	for i: int in 12:
+		var d: Vector2 = Vector2.from_angle(float(i) * TAU / 12.0)
+		points.append(centre + Vector2(d.x * rx, d.y * ry))
+	_cv.draw_colored_polygon(points, color)
+
+
+## A plate seen from above, with a fork beside it.
+func _draw_icon_plate(a: float) -> void:
+	_oval(Vector2(0.8, 0.6), 4.2, 4.2 * 0.7, Color(0.36, 0.55, 0.70, a))
+	_oval(Vector2(0.8, 0.6), 3.4, 3.4 * 0.7, Color(0.99, 0.98, 0.95, a))
+	_oval(Vector2(0.8, 0.6), 2.0, 2.0 * 0.7, Color(0.86, 0.84, 0.80, a))
+	var steel: Color = Color(0.45, 0.45, 0.48, a)
+	_cv.draw_line(Vector2(-4.6, -3.0), Vector2(-4.6, 3.6), steel, 0.9)
+	_cv.draw_line(Vector2(-5.4, -3.0), Vector2(-5.4, -1.2), steel, 0.7)
+	_cv.draw_line(Vector2(-3.8, -3.0), Vector2(-3.8, -1.2), steel, 0.7)
+
+
+## A thought bubble over someone speaking, with a small picture of an
+## everyday subject. Each turn pops in, holds and fades.
+func _draw_thought(head_top: Vector2, s: float, topic: int, phase: float) -> void:
+	var pop: Array = _pop(phase, float(TOPIC_TURN_MS))
+	var g: float = float(pop[0]) * s
+	var a: float = pop[1]
+	var paper: Color = Color(1.0, 0.99, 0.95, 0.95 * a)
+	var edge: Color = Color(INK, 0.45 * a)
+	_cv.draw_circle(head_top + Vector2(-3.0, -1.0) * s, 1.2 * s, paper)
+	_cv.draw_circle(head_top + Vector2(-6.0, -4.0) * s, 1.8 * s, paper)
+	var centre: Vector2 = head_top + Vector2(-12.0, -12.0) * s
+	_cv.draw_set_transform(centre, 0.0, Vector2(g, g))
+	# A cloud-edged bubble: one disc with three bumps, outlined once.
+	if _thought_shape.is_empty():
+		_thought_shape = _round_shape([Vector3(0, 0, 8.0), Vector3(-5.5, -3.0, 4.0), Vector3(5.5, -3.0, 4.0), Vector3(0, -5.5, 4.0)], 24)
+		_thought_line = _closed(_thought_shape)
+	_cv.draw_colored_polygon(_thought_shape, paper)
+	_cv.draw_polyline(_thought_line, edge, 1.0, true)
+	match topic:
+		TOPIC_WEATHER:
+			var sun: Color = Color(MUSTARD, a)
+			_cv.draw_circle(Vector2(-1.5, -1.5), 3.0, sun)
+			for ray: int in 6:
+				var d: Vector2 = Vector2.from_angle(float(ray) * TAU / 6.0 + 0.3)
+				_cv.draw_line(Vector2(-1.5, -1.5) + d * 3.8, Vector2(-1.5, -1.5) + d * 5.0, sun, 0.8)
+			var cloud: Color = Color(0.70, 0.74, 0.80, a)
+			_cv.draw_circle(Vector2(1.2, 2.2), 2.2, cloud)
+			_cv.draw_circle(Vector2(3.6, 1.4), 2.6, cloud)
+			_cv.draw_rect(Rect2(0.8, 2.2, 5.0, 2.0), cloud)
+		TOPIC_GARDEN:
+			var stem: Color = Color(0.30, 0.52, 0.28, a)
+			_cv.draw_line(Vector2(0, 0), Vector2(0, 5.0), stem, 1.0)
+			_cv.draw_line(Vector2(0, 3.2), Vector2(2.4, 1.8), stem, 1.0)
+			for petal: int in 5:
+				_cv.draw_circle(Vector2.from_angle(float(petal) * TAU / 5.0) * 2.0 + Vector2(0, -1.8), 1.6, Color(0.95, 0.58, 0.70, a))
+			_cv.draw_circle(Vector2(0, -1.8), 1.1, Color(MUSTARD, a))
+		TOPIC_CHILDREN:
+			_cv.draw_circle(Vector2(0, 0), 4.2, Color(CHERRY, a))
+			_cv.draw_arc(Vector2(0, 0), 4.2, -0.6, 0.6, 6, Color(1, 1, 1, 0.8 * a), 1.0)
+			_cv.draw_line(Vector2(-4.0, 0.6), Vector2(4.0, 0.6), Color(1, 1, 1, 0.8 * a), 1.0)
+		TOPIC_FOOD:
+			var crust: Color = Color(0.82, 0.60, 0.32, a)
+			_fill(PackedVector2Array([Vector2(-5.0, 0), Vector2(5.0, 0), Vector2(4.0, 3.0), Vector2(-4.0, 3.0)]), Color(0.62, 0.62, 0.66, a))
+			_cv.draw_arc(Vector2(0, 0.4), 5.0, PI, TAU, 10, crust, 2.6)
+			for vent: int in 3:
+				_cv.draw_line(Vector2(-2.0 + 2.0 * float(vent), -2.6), Vector2(-1.4 + 2.0 * float(vent), -1.6), Color(0.55, 0.30, 0.18, a), 0.8)
+		TOPIC_WORK:
+			_cv.draw_line(Vector2(-3.6, 4.0), Vector2(2.0, -1.6), Color(0.55, 0.38, 0.22, a), 1.6)
+			_fill(PackedVector2Array([Vector2(-0.4, -4.6), Vector2(4.8, 0.6), Vector2(3.4, 2.0), Vector2(-1.8, -3.2)]), Color(0.40, 0.40, 0.44, a))
+		TOPIC_RADIO:
+			var wood: Color = Color(0.55, 0.36, 0.22, a)
+			_fill(PackedVector2Array([Vector2(-5.0, 4.0), Vector2(5.0, 4.0), Vector2(5.0, -1.0), Vector2(0, -4.2), Vector2(-5.0, -1.0)]), wood)
+			_cv.draw_circle(Vector2(-1.8, 0.8), 2.0, Color(0.93, 0.86, 0.66, a))
+			_cv.draw_circle(Vector2(2.8, -0.2), 0.8, Color(MUSTARD, a))
+			_cv.draw_circle(Vector2(2.8, 2.2), 0.8, Color(MUSTARD, a))
+		TOPIC_STORE:
+			var cane: Color = Color(0.78, 0.60, 0.34, a)
+			_cv.draw_arc(Vector2(0, -0.2), 3.6, PI, TAU, 10, Color(0.55, 0.38, 0.22, a), 1.0)
+			_fill(PackedVector2Array([Vector2(-5.0, -0.2), Vector2(5.0, -0.2), Vector2(3.6, 4.4), Vector2(-3.6, 4.4)]), cane)
+			_cv.draw_line(Vector2(-4.4, 2.0), Vector2(4.4, 2.0), Color(0.55, 0.38, 0.22, a), 0.7)
+			_cv.draw_circle(Vector2(-1.6, -1.0), 1.2, Color(0.80, 0.22, 0.20, a))
+			_cv.draw_circle(Vector2(1.2, -1.2), 1.1, Color(0.40, 0.62, 0.28, a))
+	_cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
 # --- Hover -------------------------------------------------------------------
 
 func _person_at(point: Vector2) -> String:
@@ -3991,7 +4355,7 @@ func _person_at(point: Vector2) -> String:
 
 
 func _hovered() -> Dictionary:
-	if _dragging or _mini_dragging or INTERIOR_RECT.has_point(_hover) or _minimap_has(_hover) \
+	if _dragging or _mini_dragging or _in_interior(_hover) or _minimap_has(_hover) \
 			or not Rect2(Vector2.ZERO, VIEW_SIZE).has_point(_hover):
 		return {}
 	if not _menu.is_empty() and _menu_rect().grow(2.0).has_point(_hover):
@@ -4044,9 +4408,9 @@ func _draw_person_card(person_id: String) -> void:
 	width = maxf(width, regard_width) + 22.0
 	var height: float = 26.0 + 8.0 + 16.0 * float(rows.size()) + (22.0 if not regard.is_empty() else 0.0) + 4.0
 	var at: Vector2 = _hover + Vector2(16, 20)
-	if at.x + width > LABEL_AREA.end.x:
+	if at.x + width > _label_area.end.x:
 		at.x = _hover.x - 16.0 - width
-	if at.y + height > LABEL_AREA.end.y:
+	if at.y + height > _label_area.end.y:
 		at.y = _hover.y - 12.0 - height
 	at = _nudge_in(at, Vector2(width, height)).round()
 	_cv.draw_style_box(_card_box, Rect2(at, Vector2(width, height)))
@@ -4085,9 +4449,9 @@ func _draw_hover_label(hovered: Dictionary) -> void:
 		return
 	var size: Vector2 = _text_size(text, 12) + Vector2(14, 8)
 	var at: Vector2 = _hover + Vector2(14, 22)
-	if at.x + size.x > LABEL_AREA.end.x:
+	if at.x + size.x > _label_area.end.x:
 		at.x = _hover.x - 14.0 - size.x
-	if at.y + size.y > LABEL_AREA.end.y:
+	if at.y + size.y > _label_area.end.y:
 		at.y = _hover.y - 12.0 - size.y
 	at = _nudge_in(at, size).round()
 	_cv.draw_style_box(_pill_box, Rect2(at, size))
@@ -4108,7 +4472,7 @@ func _draw_house_notes() -> void:
 		var text: String = note["text"]
 		var size: Vector2 = _text_size(text, 12) + Vector2(14, 8)
 		var at: Vector2 = to_screen(anchor["point"]) - Vector2(size.x / 2.0, float(anchor["lift"]))
-		if not LABEL_AREA.has_point(to_screen(anchor["point"])):
+		if not _label_area.has_point(to_screen(anchor["point"])):
 			continue
 		_draw_bubble(_nudge_in(at - Vector2(0, size.y), size) + Vector2(0, size.y), text, age)
 
@@ -4170,11 +4534,11 @@ func _draw_toasts() -> void:
 		var size: Vector2 = _text_size(text, 15) + Vector2(28, 14)
 		# Stacked upward from the bottom of the map, newest lowest; slides in.
 		var slide: float = clampf(float(age) / 220.0, 0.0, 1.0)
-		var top_left: Vector2 = Vector2(MAP_RECT.get_center().x - size.x / 2.0,
-				MAP_RECT.end.y - (row + 1) * (size.y + 6.0) + (1.0 - slide) * 16.0)
+		var top_left: Vector2 = Vector2(map_rect.get_center().x - size.x / 2.0,
+				map_rect.end.y - (row + 1) * (size.y + 6.0) + (1.0 - slide) * 16.0)
 		# Kept to the left of the minimap while it shows.
 		if _mini_alpha > 0.01:
-			top_left.x = maxf(MAP_RECT.position.x + 4.0, minf(top_left.x, MINIMAP_RECT.position.x - 8.0 - size.x))
+			top_left.x = maxf(map_rect.position.x + 4.0, minf(top_left.x, _minimap_rect.position.x - 8.0 - size.x))
 		var fade: float = clampf(float(TOAST_MS - age) / 600.0, 0.0, 1.0) * slide
 		modulate_box(_toast_box, fade)
 		_cv.draw_style_box(_toast_box, Rect2(top_left, size))
@@ -4192,9 +4556,16 @@ func modulate_box(box: StyleBoxFlat, alpha: float) -> void:
 # --- The player's home, seen from above ---------------------------------------
 
 ## The home of the player's household, if it has an interior ("" otherwise).
+## The home whose cutaway is drawn; empty when there is none or it is hidden.
 func _interior_home() -> String:
+	if not interior_visible:
+		return ""
 	var home: String = _player_home()
 	return home if home != "" and area.has_interior(home) else ""
+
+
+func _in_interior(point: Vector2) -> bool:
+	return interior_visible and INTERIOR_RECT.has_point(point)
 
 
 ## Screen rectangle of each room in the cutaway: {room_id: Rect2}.
@@ -4667,7 +5038,7 @@ func _minimap_wanted() -> bool:
 		return false
 	if _mini_dragging:
 		return true
-	var view: Rect2 = MAP_RECT.grow(20.0)
+	var view: Rect2 = map_rect.grow(20.0)
 	var b: Rect2 = _mini_bounds
 	for corner: Vector2 in [b.position, Vector2(b.end.x, b.position.y), b.end, Vector2(b.position.x, b.end.y)]:
 		if not view.has_point(corner * _scale + _offset):
@@ -4676,7 +5047,7 @@ func _minimap_wanted() -> bool:
 
 
 func _minimap_has(point: Vector2) -> bool:
-	return _mini_alpha > 0.5 and MINIMAP_RECT.has_point(point)
+	return _mini_alpha > 0.5 and _minimap_rect.has_point(point)
 
 
 func _draw_minimap() -> void:
@@ -4692,6 +5063,9 @@ func _draw_minimap() -> void:
 	if _mini_alpha < 0.01:
 		return
 	var a: float = _mini_alpha
+	# The card's picture is worked out once at its normal place; it is moved
+	# with the map's corner when the map's frame changes.
+	_cv.draw_set_transform(_mini_shift)
 	var card: Rect2 = MINIMAP_RECT
 	var inner: Rect2 = card.grow(-MINIMAP_PAD)
 	modulate_box(_mini_box, a)
@@ -4726,17 +5100,18 @@ func _draw_minimap() -> void:
 			_cv.draw_circle(at, 2.6, Color(PAPER, a))
 			_cv.draw_circle(at, 1.8, Color(color, a))
 	# What the map shows now, cut to the card.
-	var view: Rect2 = Rect2(_mini_of_iso(_iso_of_screen(MAP_RECT.position)), MAP_RECT.size / _scale * _mini_scale)
+	var view: Rect2 = Rect2(_mini_of_iso(_iso_of_screen(map_rect.position)), map_rect.size / _scale * _mini_scale)
 	view = view.intersection(inner)
 	if view.has_area():
 		_cv.draw_rect(view, Color(1, 1, 1, 0.16 * a))
 		_cv.draw_rect(view, Color(TEAL_DARK, 0.95 * a), false, 1.5)
+	_cv.draw_set_transform(Vector2.ZERO)
 
 
 ## Glides the camera so the minimap point comes to the middle of the map.
 func _minimap_go(point: Vector2) -> void:
 	var inner: Rect2 = MINIMAP_RECT.grow(-MINIMAP_PAD)
-	var p: Vector2 = point.clamp(inner.position, inner.end)
+	var p: Vector2 = (point - _mini_shift).clamp(inner.position, inner.end)
 	_following = false
 	_focus_point = _iso_of_mini(p)
 	_start_focus("point", "")
@@ -4804,9 +5179,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_F:
 				toggle_follow()
 			KEY_EQUAL, KEY_PLUS, KEY_KP_ADD:
-				_zoom_by(ZOOM_STEP, MAP_RECT.get_center())
+				_zoom_by(ZOOM_STEP, map_rect.get_center())
 			KEY_MINUS, KEY_KP_SUBTRACT:
-				_zoom_by(1.0 / ZOOM_STEP, MAP_RECT.get_center())
+				_zoom_by(1.0 / ZOOM_STEP, map_rect.get_center())
 			KEY_HOME, KEY_R:
 				reset_view()
 			_:
@@ -4864,7 +5239,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_dragging = false
 		_press_at = click.position
 		_double_pressed = false
-		if click.double_click and not INTERIOR_RECT.has_point(click.position):
+		if click.double_click and not _in_interior(click.position):
 			var person_id: String = _person_at(click.position)
 			if person_id != "":
 				# The first click of the pair was waiting to count: now it
@@ -4942,9 +5317,9 @@ func _menu_rect() -> Rect2:
 	for item: Array in _menu["items"]:
 		width = maxf(width, _text_size(item[1], 13).x)
 	var size: Vector2 = Vector2(width + 40.0, MENU_PAD * 2.0 + MENU_ROW_HEIGHT * float((_menu["items"] as Array).size()))
-	var chest: Vector2 = _chest(person_id) if _screen_positions.has(person_id) else MAP_RECT.get_center()
+	var chest: Vector2 = _chest(person_id) if _screen_positions.has(person_id) else map_rect.get_center()
 	var at: Vector2 = chest + Vector2(14, -size.y / 2.0)
-	if at.x + size.x > LABEL_AREA.end.x:
+	if at.x + size.x > _label_area.end.x:
 		at.x = chest.x - 14.0 - size.x
 	return Rect2(_nudge_in(at, size).round(), size)
 

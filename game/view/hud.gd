@@ -21,6 +21,14 @@ signal sheet_closed
 ## "About" on the person card, a name on a building or person page, or a
 ## story card: show that person's page.
 signal person_info_requested(person_id: String)
+## The "V back" hint in the postcard view's slim bar was clicked.
+signal postcard_requested
+## A card was folded or opened by its chevron ("interior" or "goals").
+signal fold_changed(panel_id: String, folded: bool)
+## Whether world_view should draw the home cutaway: not in the postcard view,
+## not while it is folded, and not while either is changing (the panel draws
+## a plain card in its place meanwhile).
+signal interior_shown_changed(shown: bool)
 
 const Simulation := preload("res://sim/simulation.gd")
 const SimDate := preload("res://sim/clock/sim_date.gd")
@@ -35,6 +43,7 @@ const PersonPage := preload("res://view/person_page.gd")
 const StoryCards := preload("res://view/story_cards.gd")
 const Tips := preload("res://view/tips.gd")
 const TextSize := preload("res://view/text_size.gd")
+const Motion := preload("res://view/motion.gd")
 
 const SPEED_LABELS: Array[String] = ["Pause", "1 min/s", "10 min/s", "1 hour/s"]
 ## Keyboard shortcuts as handled in main.gd's _unhandled_key_input.
@@ -108,8 +117,6 @@ const INK: Color = Color("#3B2F2A")
 const INK_SOFT: Color = Color("#7A6658")
 const LEAF: Color = Color("#5E8C4A")
 const SHADOW: Color = Color(0.12, 0.08, 0.05, 0.30)
-const SHEET_OPEN_SECONDS: float = 0.22
-const SHEET_CLOSE_SECONDS: float = 0.14
 const SHEET_TEXT_MIN_HEIGHT: int = 90
 const SHEET_TEXT_MAX_HEIGHT: int = 440
 ## Left plus right content margin of the "Sheet" panel style.
@@ -122,9 +129,26 @@ const GOAL_ROWS: int = 7
 const GOAL_ROW_HEIGHT: int = 15
 const GOAL_FONT_SIZE: int = 12
 const GOAL_METER_WIDTH: float = 22.0
-const GOAL_COUNT_WIDTH: float = 28.0
+const GOAL_COUNT_WIDTH: float = 34.0
 ## How long a goal's row shines after it is done, in real milliseconds.
 const GOAL_SHINE_MS: int = 1400
+## world_view's home cutaway, and the height of its teal header, which is
+## all that shows when it is folded. A folded cutaway lets the goals card
+## move up under it.
+const INTERIOR_RECT: Rect2 = WorldView.INTERIOR_RECT
+const INTERIOR_HEAD: float = 42.0
+const FOLD_GAP: float = 8.0
+const CHEVRON_SIZE: Vector2 = Vector2(22, 22)
+## The postcard view: the panels slide this far off screen, and the top bar
+## gives way to a slim strip this tall.
+const POSTCARD_STRIP_HEIGHT: float = 36.0
+const OFF_LEFT: float = -280.0
+const OFF_RIGHT: float = 1300.0
+const OFF_BOTTOM: float = 740.0
+const TOP_BAR_HEIGHT: float = 42.0
+const SIDE_PANEL_AT: Vector2 = Vector2(915, 78)
+const SIDE_PANEL_WIDTH: float = 350.0
+const FEED_AT: Vector2 = Vector2(20, 512)
 ## How quickly need bars glide to a new value (per second), and how long a
 ## new feed line takes to slide in (real milliseconds).
 const NEED_GLIDE_RATE: float = 6.0
@@ -245,6 +269,37 @@ var _large_text: bool = false
 ## size changes, the rows need a frame to take their new height).
 var _refit_wait: int = 0
 var _money_height: float = -1.0
+var _top_bar: PanelContainer
+## The fictional-street badge (D-035); it stays on screen in every view.
+var _badge: PanelContainer
+## The postcard view's slim strip: clock, date, speed and the way back.
+var _slim_bar: PanelContainer
+var _slim_time: Label
+var _slim_date: Label
+var _slim_speed: Label
+var _slim_paused: PanelContainer
+var _postcard: bool = false
+## "interior" and "goals": whether each card is folded to its header.
+var _folded: Dictionary = {"interior": false, "goals": false}
+var _layout_tween: Tween
+## A plain card drawn where the cutaway is while world_view does not draw it
+## (folded, or sliding in and out). Holds the cutaway's fold chevron.
+var _interior_cover: Control
+var _interior_chevron: Control
+var _interior_world_shown: bool = true
+var _interior_height: float = INTERIOR_RECT.size.y:
+	set(value):
+		_interior_height = value
+		_apply_interior_cover()
+var _goals_card: PanelContainer
+var _goals_drawer: Control
+var _goals_chevron: Control
+var _goals_count: Label
+## How open the goals card's rows are, 0 (folded) to 1.
+var _goals_open: float = 1.0:
+	set(value):
+		_goals_open = value
+		_apply_goals_drawer()
 
 
 func setup(sim: Simulation) -> void:
@@ -257,8 +312,10 @@ func setup(sim: Simulation) -> void:
 	_goal_fill = _box(TEAL, 3)
 	_goal_fill_done = _box(LEAF, 3)
 	_build_top_bar()
+	_build_slim_bar()
 	_build_side_panel()
 	_build_feed()
+	_build_interior_cover()
 	_build_goals()
 	tips = Tips.new()
 	add_child(tips)
@@ -397,6 +454,16 @@ static func _make_theme() -> Theme:
 	bar.border_width_bottom = 3
 	t.set_stylebox("panel", "TopBar", bar)
 
+	# The postcard view's slim strip along the top.
+	t.set_type_variation("SlimBar", "PanelContainer")
+	var slim: StyleBoxFlat = _box(Color(TEAL_DARK, 0.80), 0, 18, 3)
+	slim.border_color = Color(MUSTARD, 0.7)
+	slim.border_width_bottom = 2
+	t.set_stylebox("panel", "SlimBar", slim)
+	t.set_type_variation("SlimButton", "Button")
+	_set_button_styles(t, "SlimButton", Color(PAPER, 0.92), PAPER, MUSTARD, 6, 8, 1)
+	t.set_font_size("font_size", "SlimButton", 12)
+
 	t.set_type_variation("Badge", "PanelContainer")
 	t.set_stylebox("panel", "Badge", _with_shadow(_with_border(_box(CHERRY, 11, 12, 2), PAPER, 2), 3))
 
@@ -442,8 +509,9 @@ func _build_top_bar() -> void:
 	var strip: PanelContainer = PanelContainer.new()
 	strip.theme_type_variation = "TopBar"
 	strip.position = Vector2.ZERO
-	strip.custom_minimum_size = Vector2(1280, 42)
+	strip.custom_minimum_size = Vector2(1280, TOP_BAR_HEIGHT)
 	add_child(strip)
+	_top_bar = strip
 	var bar: HBoxContainer = HBoxContainer.new()
 	bar.add_theme_constant_override("separation", 6)
 	strip.add_child(bar)
@@ -468,7 +536,9 @@ func _build_top_bar() -> void:
 	_shimmer.draw.connect(_draw_shimmer)
 	_time_label.add_child(_shimmer)
 	_date_label = Label.new()
-	_date_label.custom_minimum_size = Vector2(232, 0)
+	# Wide enough for the longest date of the spring ("Wednesday, 26 April 1950")
+	# while the top bar still fits with the PAUSED tag showing.
+	_date_label.custom_minimum_size = Vector2(216, 0)
 	_date_label.add_theme_font_size_override("font_size", 16)
 	_date_label.add_theme_color_override("font_color", PAPER)
 	bar.add_child(_date_label)
@@ -496,7 +566,7 @@ func _build_top_bar() -> void:
 	_sound_button = _toggle("Sounds", func(on: bool) -> void: sound_toggled.emit(on))
 	_sound_button.tooltip_text = "Turn the sounds on or off: the chimes for news and the birds and crickets outside  (N)"
 	bar.add_child(_sound_button)
-	bar.add_child(_spacer(12))
+	bar.add_child(_spacer(4))
 	_build_paused_pill(bar)
 	var filler: Control = Control.new()
 	filler.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -504,6 +574,16 @@ func _build_top_bar() -> void:
 	var week: Button = _button("This week", func() -> void: week_requested.emit())
 	week.tooltip_text = "How the week is going for your household: money, neighbors and things to try"
 	bar.add_child(week)
+	# A small button with a drawn frame: the postcard view.
+	var postcard: Button = _button("", func() -> void: postcard_requested.emit())
+	postcard.custom_minimum_size = Vector2(34, 0)
+	postcard.tooltip_text = "Postcard view: the panels slide away and the street fills the screen  (V)"
+	var frame: Control = Control.new()
+	frame.set_anchors_preset(Control.PRESET_FULL_RECT)
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.draw.connect(func() -> void: _draw_postcard_icon(frame))
+	postcard.add_child(frame)
+	bar.add_child(postcard)
 	var help: Button = _button("Help", func() -> void: help_requested.emit())
 	help.tooltip_text = "How to play: controls, panels and goals  (H or F1)"
 	bar.add_child(help)
@@ -526,6 +606,7 @@ func _build_top_bar() -> void:
 	if simulation.area.placeholder:
 		# Required on screen by the project rules (D-035): this street is made up.
 		var badge: PanelContainer = PanelContainer.new()
+		_badge = badge
 		badge.theme_type_variation = "Badge"
 		badge.position = Vector2(915, 47)
 		badge.custom_minimum_size = Vector2(350, 0)
@@ -537,6 +618,17 @@ func _build_top_bar() -> void:
 		banner.add_theme_font_size_override("font_size", 12)
 		banner.add_theme_color_override("font_color", PAPER)
 		badge.add_child(banner)
+
+
+## Four corner marks round a small hill and sun: "show the whole picture".
+func _draw_postcard_icon(canvas: Control) -> void:
+	var r: Rect2 = Rect2(canvas.size / 2.0 - Vector2(9, 7), Vector2(18, 14))
+	var arm: float = 5.0
+	for corner: Vector2 in [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]:
+		var inward: Vector2 = (r.get_center() - corner).sign()
+		canvas.draw_polyline(PackedVector2Array([corner + Vector2(0, inward.y * arm), corner, corner + Vector2(inward.x * arm, 0)]), INK, 1.6)
+	canvas.draw_colored_polygon(PackedVector2Array([r.position + Vector2(3, 11), r.position + Vector2(8, 6), r.position + Vector2(15, 11)]), LEAF)
+	canvas.draw_circle(r.position + Vector2(12, 5), 1.8, MUSTARD.darkened(0.15))
 
 
 func _draw_sky() -> void:
@@ -794,6 +886,9 @@ func _build_side_panel() -> void:
 	_money_label = RichTextLabel.new()
 	_money_label.bbcode_enabled = true
 	_money_label.fit_content = true
+	# A wrapping label with no width yet asks for a very tall minimum, and the
+	# panel would grow to it the next time it is moved (the postcard view).
+	_money_label.custom_minimum_size.x = SIDE_PANEL_WIDTH - 28.0
 	_money_label.scroll_active = false
 	_money_label.add_theme_font_size_override("normal_font_size", 12)
 	_money_label.add_theme_font_size_override("bold_font_size", 12)
@@ -1367,28 +1462,315 @@ func event_target(event: Dictionary) -> Array:
 
 ## A small card under the home cutaway listing this week's things to try.
 ## Rows are drawn by hand so seven fit in the space; each has the goal's hint
-## as its tooltip.
+## as its tooltip. The rows sit in a drawer that folds away under the
+## header (the chevron), leaving the count of things done.
 func _build_goals() -> void:
 	var card: PanelContainer = PanelContainer.new()
 	card.theme_type_variation = "GoalsCard"
 	card.position = GOALS_RECT.position
-	card.custom_minimum_size = GOALS_RECT.size
+	card.custom_minimum_size = Vector2(GOALS_RECT.size.x, 0)
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(card)
+	_goals_card = card
 	var column: VBoxContainer = VBoxContainer.new()
 	column.add_theme_constant_override("separation", 0)
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.add_child(column)
+	var head: HBoxContainer = HBoxContainer.new()
+	head.add_theme_constant_override("separation", 4)
+	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(head)
 	var heading: Label = _caption("THINGS TO TRY THIS WEEK")
 	heading.add_theme_color_override("font_color", TEAL)
-	column.add_child(heading)
+	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(heading)
+	_goals_count = _caption("")
+	_goals_count.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	head.add_child(_goals_count)
+	_goals_chevron = _chevron_button("goals", Vector2(16, 14), TEAL)
+	_goals_chevron.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	head.add_child(_goals_chevron)
+	# A plain Control, so its height is only what the fold gives it.
+	_goals_drawer = Control.new()
+	_goals_drawer.clip_contents = true
+	_goals_drawer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(_goals_drawer)
+	var rows: VBoxContainer = VBoxContainer.new()
+	rows.add_theme_constant_override("separation", 0)
+	rows.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rows.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	_goals_drawer.add_child(rows)
 	for index: int in GOAL_ROWS:
 		var row: Control = Control.new()
 		row.custom_minimum_size = Vector2(0, GOAL_ROW_HEIGHT)
 		row.mouse_filter = Control.MOUSE_FILTER_PASS
 		row.draw.connect(func() -> void: _draw_goal(row, index))
-		column.add_child(row)
+		rows.add_child(row)
 		_goal_rows.append(row)
+	_apply_goals_drawer()
+
+
+func _apply_goals_drawer() -> void:
+	if _goals_drawer == null:
+		return
+	_goals_drawer.custom_minimum_size.y = roundf(GOAL_ROWS * GOAL_ROW_HEIGHT * _goals_open)
+	_goals_drawer.visible = _goals_open > 0.01
+	_goals_card.reset_size()
+
+
+# --- Folding cards and the postcard view --------------------------------------
+
+## A small round button with a chevron: up to fold the card, down to open it.
+func _chevron_button(panel_id: String, button_size: Vector2, ink: Color) -> Control:
+	var chevron: Control = Control.new()
+	chevron.custom_minimum_size = button_size
+	chevron.size = button_size
+	chevron.mouse_filter = Control.MOUSE_FILTER_STOP
+	chevron.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	chevron.set_meta("hover", false)
+	chevron.mouse_entered.connect(func() -> void: chevron.set_meta("hover", true); chevron.queue_redraw())
+	chevron.mouse_exited.connect(func() -> void: chevron.set_meta("hover", false); chevron.queue_redraw())
+	chevron.gui_input.connect(func(event: InputEvent) -> void:
+		if _is_left_click(event):
+			chevron.accept_event()
+			toggle_fold(panel_id))
+	chevron.draw.connect(func() -> void: _draw_chevron(chevron, panel_id, ink))
+	_set_chevron_tip(chevron, panel_id)
+	return chevron
+
+
+func _draw_chevron(chevron: Control, panel_id: String, ink: Color) -> void:
+	var middle: Vector2 = chevron.size / 2.0
+	var hover: bool = bool(chevron.get_meta("hover"))
+	chevron.draw_circle(middle, minf(chevron.size.x, chevron.size.y) / 2.0, Color(ink, 0.28 if hover else 0.12))
+	var w: float = chevron.size.x * 0.22
+	var h: float = w * 0.6
+	# Up (fold away) while open, down (open again) while folded.
+	var dip: float = h if bool(_folded[panel_id]) else -h
+	chevron.draw_polyline(PackedVector2Array([middle + Vector2(-w, -dip / 2.0), middle + Vector2(0, dip / 2.0), middle + Vector2(w, -dip / 2.0)]),
+			ink, 2.0, true)
+
+
+func _set_chevron_tip(chevron: Control, panel_id: String) -> void:
+	var what: String = "Inside your home" if panel_id == "interior" else "Things to try"
+	chevron.tooltip_text = ("Open %s again" if bool(_folded[panel_id]) else "Fold %s away to see more of the street") % what
+
+
+## The cutaway's stand-in: world_view's card look (paper, teal header with
+## the fictional-interior label) drawn here, at the height the fold gives it.
+func _build_interior_cover() -> void:
+	_interior_cover = Control.new()
+	_interior_cover.position = INTERIOR_RECT.position
+	_interior_cover.size = INTERIOR_RECT.size
+	_interior_cover.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_interior_cover.draw.connect(_draw_interior_cover)
+	add_child(_interior_cover)
+	_interior_chevron = _chevron_button("interior", CHEVRON_SIZE, PAPER)
+	_interior_chevron.position = Vector2(INTERIOR_RECT.size.x - CHEVRON_SIZE.x - 10.0, (INTERIOR_HEAD - CHEVRON_SIZE.y) / 2.0)
+	_interior_cover.add_child(_interior_chevron)
+	_apply_interior_cover()
+
+
+func _apply_interior_cover() -> void:
+	if _interior_cover == null:
+		return
+	_interior_cover.size = Vector2(INTERIOR_RECT.size.x, _interior_height)
+	# While drawn, the folded header takes clicks so they do not reach the street.
+	_interior_cover.mouse_filter = Control.MOUSE_FILTER_IGNORE if _interior_world_shown else Control.MOUSE_FILTER_STOP
+	_interior_cover.queue_redraw()
+
+
+func _draw_interior_cover() -> void:
+	if _interior_world_shown:
+		return
+	var c: Control = _interior_cover
+	var full: Rect2 = Rect2(Vector2.ZERO, c.size)
+	var folded: bool = c.size.y <= INTERIOR_HEAD + 0.5
+	var card: StyleBoxFlat = _with_shadow(_with_border(_box(PAPER, 10), Color(0.75, 0.66, 0.50), 1), 6)
+	c.draw_style_box(card, full)
+	var head: StyleBoxFlat = _box(TEAL, 10)
+	if not folded:
+		head.corner_radius_bottom_left = 0
+		head.corner_radius_bottom_right = 0
+	c.draw_style_box(head, Rect2(Vector2.ZERO, Vector2(c.size.x, minf(INTERIOR_HEAD, c.size.y))))
+	var font: Font = get_theme_default_font()
+	c.draw_string(font, Vector2(12, 19), "Inside your home", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, PAPER)
+	c.draw_string(font, Vector2(12, 35), "FICTIONAL INTERIOR (invented layout)", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, MUSTARD)
+
+
+func _build_slim_bar() -> void:
+	_slim_bar = PanelContainer.new()
+	_slim_bar.theme_type_variation = "SlimBar"
+	_slim_bar.custom_minimum_size = Vector2(1280, POSTCARD_STRIP_HEIGHT)
+	_slim_bar.position = Vector2(0, -POSTCARD_STRIP_HEIGHT - 8.0)
+	_slim_bar.modulate.a = 0.0
+	_slim_bar.visible = false
+	add_child(_slim_bar)
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	_slim_bar.add_child(row)
+	_slim_time = Label.new()
+	_slim_time.add_theme_font_size_override("font_size", 18)
+	_slim_time.add_theme_color_override("font_color", MUSTARD)
+	_slim_time.add_theme_color_override("font_outline_color", TEAL_DARK)
+	_slim_time.add_theme_constant_override("outline_size", 4)
+	_slim_time.custom_minimum_size = Vector2(72, 0)
+	row.add_child(_slim_time)
+	_slim_date = Label.new()
+	_slim_date.add_theme_font_size_override("font_size", 13)
+	_slim_date.add_theme_color_override("font_color", PAPER)
+	_slim_date.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(_slim_date)
+	_slim_speed = Label.new()
+	_slim_speed.add_theme_font_size_override("font_size", 12)
+	_slim_speed.add_theme_color_override("font_color", Color(PAPER, 0.75))
+	_slim_speed.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_slim_speed.tooltip_text = "Keys 1, 2 and 3 set the speed; Space pauses"
+	_slim_speed.mouse_filter = Control.MOUSE_FILTER_PASS
+	row.add_child(_slim_speed)
+	_slim_paused = PanelContainer.new()
+	_slim_paused.theme_type_variation = "Badge"
+	_slim_paused.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_slim_paused.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var paused: Label = Label.new()
+	paused.text = "PAUSED"
+	paused.add_theme_font_size_override("font_size", 11)
+	paused.add_theme_color_override("font_color", PAPER)
+	_slim_paused.add_child(paused)
+	row.add_child(_slim_paused)
+	var filler: Control = Control.new()
+	filler.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(filler)
+	var back: Button = _button("V  back to the panels", func() -> void: postcard_requested.emit())
+	back.theme_type_variation = "SlimButton"
+	back.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	back.tooltip_text = "Bring back the panels  (V or Esc)"
+	row.add_child(back)
+
+
+func _refresh_slim_bar(speed_index: int) -> void:
+	if not _slim_bar.visible:
+		return
+	_slim_time.text = _time_label.text
+	var date: Dictionary = SimDate.from_day_index(simulation.clock.day_index)
+	_slim_date.text = "%s %d %s" % [SimDate.weekday_name(simulation.clock.day_index), date["day"], MONTH_NAMES[int(date["month"]) - 1]]
+	_slim_speed.text = "Speed: %s" % ("paused" if speed_index == 0 else SPEED_LABELS[speed_index])
+	_slim_paused.visible = speed_index == 0
+	_slim_paused.modulate.a = _paused_pill.modulate.a
+
+
+## The postcard view: the panels slide away and the top bar becomes a slim
+## strip (main.gd widens the map to match). The fictional-street badge, story
+## cards, tips and sheets stay.
+func set_postcard(on: bool, animate: bool = true) -> void:
+	if on == _postcard:
+		return
+	_postcard = on
+	_place_panels(animate)
+
+
+func is_postcard() -> bool:
+	return _postcard
+
+
+## Folds a card to its header, or opens it again, and says so (main.gd keeps
+## the choice in the settings).
+func toggle_fold(panel_id: String) -> void:
+	set_folded(panel_id, not bool(_folded[panel_id]))
+	fold_changed.emit(panel_id, bool(_folded[panel_id]))
+
+
+func set_folded(panel_id: String, folded: bool, animate: bool = true) -> void:
+	if not _folded.has(panel_id) or bool(_folded[panel_id]) == folded:
+		return
+	_folded[panel_id] = folded
+	_set_chevron_tip(_interior_chevron if panel_id == "interior" else _goals_chevron, panel_id)
+	_interior_chevron.queue_redraw()
+	_goals_chevron.queue_redraw()
+	_place_panels(animate)
+
+
+func is_folded(panel_id: String) -> bool:
+	return bool(_folded.get(panel_id, false))
+
+
+## Moves every panel to where the view and the folds put it, gliding there
+## (view/motion.gd) unless animate is false.
+func _place_panels(animate: bool) -> void:
+	if _layout_tween != null:
+		_layout_tween.kill()
+		_layout_tween = null
+	var card: bool = _postcard
+	var interior_shown: bool = not card and not bool(_folded["interior"])
+	var goals_y: float = GOALS_RECT.position.y if not bool(_folded["interior"]) else INTERIOR_RECT.position.y + INTERIOR_HEAD + FOLD_GAP
+	var left_x: float = OFF_LEFT if card else INTERIOR_RECT.position.x
+	var targets: Array = [
+		[_top_bar, "position", Vector2(0, -TOP_BAR_HEIGHT - 12.0 if card else 0.0)],
+		[_top_bar, "modulate:a", 0.0 if card else 1.0],
+		[_slim_bar, "position", Vector2(0, 0.0 if card else -POSTCARD_STRIP_HEIGHT - 8.0)],
+		[_slim_bar, "modulate:a", 1.0 if card else 0.0],
+		[_message_note, "modulate:a", 0.0 if card else 1.0],
+		[_side_panel, "position", Vector2(OFF_RIGHT if card else SIDE_PANEL_AT.x, SIDE_PANEL_AT.y)],
+		[_feed_panel, "position", Vector2(FEED_AT.x, OFF_BOTTOM if card else FEED_AT.y)],
+		[_goals_card, "position", Vector2(left_x, goals_y)],
+		[_interior_cover, "position", Vector2(left_x, INTERIOR_RECT.position.y)],
+		[self, "_interior_height", INTERIOR_HEAD if bool(_folded["interior"]) else INTERIOR_RECT.size.y],
+		[self, "_goals_open", 0.0 if bool(_folded["goals"]) else 1.0],
+	]
+	# Everything that comes on screen is shown before it moves.
+	for part: Control in [_top_bar, _slim_bar, _side_panel, _feed_panel, _goals_card, _interior_cover]:
+		part.visible = true
+	_message_note.visible = _message_label.text != ""
+	# The real cutaway goes at once, and comes back only when all is in place.
+	_show_interior_world(false)
+	var finish: Callable = func() -> void:
+		_top_bar.visible = not card
+		_slim_bar.visible = card
+		_side_panel.visible = not card
+		_feed_panel.visible = not card
+		_goals_card.visible = not card
+		_show_interior_world(interior_shown)
+		_layout_tween = null
+	if not animate:
+		for target: Array in targets:
+			if (target[0] as Object).get_indexed(NodePath(target[1])) != target[2]:
+				(target[0] as Object).set_indexed(NodePath(target[1]), target[2])
+		finish.call()
+		return
+	_layout_tween = create_tween().set_parallel(true)
+	for target: Array in targets:
+		Motion.slide(_layout_tween, target[0], NodePath(target[1]), target[2])
+	_layout_tween.chain().tween_callback(finish)
+
+
+func _show_interior_world(shown: bool) -> void:
+	_interior_world_shown = shown
+	_interior_cover.visible = true
+	_apply_interior_cover()
+	interior_shown_changed.emit(shown)
+
+
+## Whether the panels are still gliding (for the self-check).
+func layout_moving() -> bool:
+	return _layout_tween != null
+
+
+## For the self-check: the fictional-street badge is showing and wholly on
+## screen (true when the area is not a placeholder and has none).
+func badge_on_screen() -> bool:
+	if not simulation.area.placeholder:
+		return true
+	return _badge != null and _badge.is_visible_in_tree() and _badge.modulate.a > 0.99 \
+			and Rect2(Vector2.ZERO, Vector2(1280, SCREEN_HEIGHT)).encloses(_badge.get_global_rect())
+
+
+## For the self-check: where the panels are now, on screen or not.
+func panel_rects() -> Dictionary:
+	var rects: Dictionary = {}
+	for entry: Array in [["side", _side_panel], ["feed", _feed_panel], ["goals", _goals_card], ["top", _top_bar], ["slim", _slim_bar], ["interior", _interior_cover]]:
+		var part: Control = entry[1]
+		rects[entry[0]] = part.get_global_rect() if part.visible else Rect2()
+	return rects
 
 
 ## Takes the goals for the week being played (worked out in main.gd). A goal
@@ -1409,6 +1791,11 @@ func show_goals(goals: Array) -> void:
 			_goal_shine[goal["id"]] = now
 		_goal_seen[goal["id"]] = goal["status"]
 	_goals = goals
+	var done: int = 0
+	for goal: Dictionary in goals:
+		if goal["status"] == "done":
+			done += 1
+	_goals_count.text = "%d/%d done" % [done, goals.size()] if not goals.is_empty() else ""
 	for index: int in _goal_rows.size():
 		var row: Control = _goal_rows[index]
 		row.visible = index < goals.size()
@@ -1550,6 +1937,8 @@ func show_sheet(title: String, text: String, actions: Array = [], close_label: S
 	_fit_sheet()
 	if not _sheet_open:
 		_animate_sheet(true)
+	else:
+		_settle_sheet()
 	_sheet_open = true
 
 
@@ -1584,24 +1973,31 @@ func _fit_sheet() -> void:
 	_sheet.pivot_offset = _sheet.size / 2.0
 
 
-## Sheets open with a short grow-and-fade and close with a fade. While one
-## fades out it no longer blocks clicks.
+## Sheets open with a short grow-and-fade and close with a fade (timings in
+## view/motion.gd, shared with the other sheets). While one fades out it no
+## longer blocks clicks.
 func _animate_sheet(opening: bool) -> void:
 	if _sheet_tween != null:
 		_sheet_tween.kill()
 	_sheet_layer.visible = true
 	_sheet_dim.mouse_filter = Control.MOUSE_FILTER_STOP if opening else Control.MOUSE_FILTER_IGNORE
 	_sheet.pivot_offset = _sheet.size / 2.0
-	_sheet_tween = create_tween().set_parallel(true)
+	_sheet.modulate.a = 1.0
+	_sheet_tween = create_tween()
 	if opening:
-		_sheet_layer.modulate.a = 0.0
-		_sheet.scale = Vector2(0.94, 0.94)
-		_sheet_tween.tween_property(_sheet_layer, "modulate:a", 1.0, SHEET_OPEN_SECONDS)
-		_sheet_tween.tween_property(_sheet, "scale", Vector2.ONE, SHEET_OPEN_SECONDS) \
-				.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		Motion.open(_sheet_tween, _sheet_layer, _sheet)
 	else:
-		_sheet_tween.tween_property(_sheet_layer, "modulate:a", 0.0, SHEET_CLOSE_SECONDS)
-		_sheet_tween.chain().tween_callback(func() -> void: _sheet_layer.visible = false)
+		Motion.close(_sheet_tween, _sheet_layer)
+
+
+## A sheet already open that is given new content (the menu after a save, a
+## confirmation) settles in place rather than jumping.
+func _settle_sheet() -> void:
+	if _sheet_tween != null and _sheet_tween.is_running():
+		return
+	_sheet.pivot_offset = _sheet.size / 2.0
+	_sheet_tween = create_tween()
+	Motion.swap(_sheet_tween, _sheet)
 
 
 func _button(text: String, on_press: Callable) -> Button:
@@ -1689,6 +2085,7 @@ func refresh(selected_id: String, speed_index: int, music_on: bool, sound_on: bo
 		_speed_buttons[index].set_pressed_no_signal(index == speed_index)
 	_refresh_speed(speed_index)
 	_show_paused(speed_index == 0)
+	_refresh_slim_bar(speed_index)
 	_music_button.set_pressed_no_signal(music_on)
 	_music_button.text = "Music on" if music_on else "Music off"
 	_sound_button.set_pressed_no_signal(sound_on)
@@ -2080,9 +2477,11 @@ func person_page(person_id: String) -> Control:
 ## The week's summary as a page of a small paper, for show_sheet's content.
 ## A lead, if given, is a short line above the paper (the end of the first
 ## week invites the player to carry on).
-func week_paper(summary: Dictionary, goals: Array, lead: String = "") -> Control:
+## week, last_summary and comparison are passed to the paper (see
+## view/week_paper.gd's setup).
+func week_paper(summary: Dictionary, goals: Array, lead: String = "", week: int = 0, last_summary: Dictionary = {}, comparison: Array[String] = []) -> Control:
 	var paper: Control = WeekPaper.new()
-	paper.setup(simulation, summary, goals)
+	paper.setup(simulation, summary, goals, week, last_summary, comparison)
 	if lead == "":
 		return paper
 	var page: VBoxContainer = VBoxContainer.new()

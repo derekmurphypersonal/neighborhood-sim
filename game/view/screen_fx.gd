@@ -46,6 +46,9 @@ var _banner_caption: String = ""
 ## Real seconds since the ribbon appeared; negative when none is showing.
 var _banner_age: float = -1.0
 var _font: Font
+## The street on screen, for where its map sits now (it widens in the
+## postcard view); null on the title screen.
+var world_view: WorldView
 
 
 func _ready() -> void:
@@ -100,6 +103,13 @@ func _process(delta: float) -> void:
 		($Ribbon as Control).queue_redraw()
 
 
+## The map as it is now: the ribbon follows it into the postcard view, and
+## the grey-out of a paused clock covers it (and anything outside it, which
+## is street too, under the panels).
+func _map_rect() -> Rect2:
+	return world_view.get_map_rect() if is_instance_valid(world_view) else WorldView.MAP_RECT
+
+
 func _draw_banner(canvas: Control) -> void:
 	if _banner_age < 0.0:
 		return
@@ -111,7 +121,7 @@ func _draw_banner(canvas: Control) -> void:
 	var ease_out: float = pow(slide_out, 2.0)
 	var shift: float = (1.0 - ease_in) * -140.0 + ease_out * 140.0
 	var alpha: float = ease_in * (1.0 - slide_out)
-	var map: Rect2 = WorldView.MAP_RECT
+	var map: Rect2 = _map_rect()
 	var top_left: Vector2 = Vector2(map.get_center().x - BANNER_SIZE.x / 2.0 + shift, map.position.y + 12.0)
 	var r: Rect2 = Rect2(top_left, BANNER_SIZE)
 	var notch: float = 14.0

@@ -26,6 +26,7 @@ const FocusRing := preload("res://view/focus_ring.gd")
 const MenuCard := preload("res://view/menu_card.gd")
 const PersonPage := preload("res://view/person_page.gd")
 const StoryCards := preload("res://view/story_cards.gd")
+const WeekPaper := preload("res://view/week_paper.gd")
 
 const SCENARIO: String = "fixture_street_spring_1950"
 ## Game minutes per real second for each speed setting.
@@ -78,6 +79,8 @@ const DEFAULT_SETTINGS: Dictionary = {
 	"label_mode": 0, "minimap": true, "large_text": false,
 	# Stop the clock while the window is in the background.
 	"pause_in_background": true,
+	# Cards folded to their header in the normal view: the home cutaway and the things to try.
+	"fold_interior": false, "fold_goals": false,
 }
 ## What L says as it moves through the street label settings.
 const LABEL_MODE_NAMES: Array[String] = ["Labels: everyone", "Labels: your household", "Labels: only on hover"]
@@ -101,6 +104,8 @@ const FLASH_SECONDS: float = 0.45
 const THUMB_SIZE: Vector2i = Vector2i(320, 216)
 ## The in-game menu's buttons, in order (the self-check confirms them).
 const MENU_BUTTONS: Array[String] = ["Resume", "Save game", "Load game", "Settings", "How to play", "Main menu"]
+## The postcard view (V): the map fills the screen under a slim strip.
+const POSTCARD_MAP_RECT: Rect2 = Rect2(0, 44, 1280, 676)
 ## Indoor activities not worth a note over the house.
 const QUIET_INDOORS: Array[String] = ["At home", "Deciding what to do", "Heading home"]
 
@@ -181,6 +186,10 @@ var _menu_snapshot: Image
 ## looked at ("friends", "fallen" or ""), so a story card is shown only when
 ## that changes during play, never for what was already true at the start.
 var _story_pairs: Dictionary = {}
+## Whether the postcard view is showing (V).
+var _postcard: bool = false
+## The scenario's first day (-1 until first needed), for week numbers.
+var _scenario_start: int = -1
 
 
 func _ready() -> void:
@@ -357,9 +366,14 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			_cycle_member(-1 if (event as InputEventKey).shift_pressed else 1)
 		KEY_L:
 			_cycle_labels()
+		KEY_V:
+			if not hud.sheet_is_open():
+				_set_postcard(not _postcard)
 		KEY_ESCAPE:
 			if hud.sheet_is_open():
 				hud.close_sheet()
+			elif _postcard:
+				_set_postcard(false)
 			else:
 				_show_menu()
 
@@ -412,7 +426,16 @@ func _show_simulation(shown: Simulation) -> void:
 	hud.focus_requested.connect(_focus)
 	hud.sheet_closed.connect(_on_sheet_closed)
 	hud.person_info_requested.connect(_show_person)
+	hud.postcard_requested.connect(func() -> void: _set_postcard(not _postcard))
+	hud.fold_changed.connect(_on_fold_changed)
+	hud.interior_shown_changed.connect(func(shown: bool) -> void:
+		if world_view != null:
+			world_view.interior_visible = shown)
 	_layer.add_child(hud)
+	_postcard = false
+	_fx.world_view = world_view
+	hud.set_folded("interior", bool(_settings["fold_interior"]), false)
+	hud.set_folded("goals", bool(_settings["fold_goals"]), false)
 	_apply_view_settings()
 	hud.tips.tip_shown.connect(_on_tip_shown)
 	_setup_tips()
@@ -460,7 +483,7 @@ func _week_so_far() -> String:
 	if net != 0:
 		money = "[color=%s]%s %s[/color] so far" % ["#9fd38a" if net > 0 else "#ff9c86", "up" if net > 0 else "down", Describe.money(absi(net))]
 	var cells: Array[String] = [
-		"[font_size=11][color=#e0a526]DAY[/color][/font_size]\n[b]%s[/b], day %d of 7" % [SimDate.weekday_name(simulation.clock.day_index), simulation.clock.day_index - first_day + 1],
+		"[font_size=11][color=#e0a526]WEEK %d[/color][/font_size]\n[b]%s[/b], day %d of 7" % [_week_number(simulation.clock.day_index), SimDate.weekday_name(simulation.clock.day_index), simulation.clock.day_index - first_day + 1],
 		"[font_size=11][color=#e0a526]MONEY THIS WEEK[/color][/font_size]\n[b]%s[/b]" % money,
 		"[font_size=11][color=#e0a526]THINGS TO TRY[/color][/font_size]\n[b]%d of %d[/b] done" % [done, goals.size()],
 	]
@@ -638,7 +661,7 @@ func _save_preview() -> Dictionary:
 		preview["detail"] = str(parsed["error"])
 		return preview
 	var clock: Dictionary = parsed["document"]["simulation"]["clock"]
-	preview["text"] = Describe.moment(int(clock["day_index"]), int(clock["minute_of_day"]))
+	preview["text"] = "Week %d: %s" % [_week_number(int(clock["day_index"])), Describe.moment(int(clock["day_index"]), int(clock["minute_of_day"]))]
 	preview["detail"] = "Save game replaces it; Load game goes back to it."
 	preview["texture"] = _load_thumbnail()
 	return preview
@@ -670,7 +693,8 @@ func _capture_map() -> Image:
 		return null
 	# The window may be scaled from the 1280x720 layout.
 	var to_pixels: Transform2D = get_viewport().get_final_transform()
-	var map: Rect2 = Rect2(to_pixels * WorldView.MAP_RECT.position, WorldView.MAP_RECT.size * to_pixels.get_scale())
+	var shown: Rect2 = world_view.get_map_rect()
+	var map: Rect2 = Rect2(to_pixels * shown.position, shown.size * to_pixels.get_scale())
 	var area: Rect2i = Rect2i(map).intersection(Rect2i(Vector2i.ZERO, shot.get_size()))
 	if area.size.x < 8 or area.size.y < 8:
 		return null
@@ -767,6 +791,8 @@ func _close_game() -> void:
 	_focus_ring = null
 	hud = null
 	world_view = null
+	_fx.world_view = null
+	_postcard = false
 	simulation = null
 	_first_day_banner = false
 	_fx.set_paused(false)
@@ -851,6 +877,23 @@ func _cycle_labels() -> void:
 	_apply_view_settings()
 	_settings_sheet.show_label_mode(mode)
 	world_view.add_toast(LABEL_MODE_NAMES[mode])
+	_save_settings()
+
+
+## V: the postcard view, or back to the panels. The panels glide away and
+## back (hud.gd); the map widens to fill the screen as they go.
+func _set_postcard(on: bool, animate: bool = true) -> void:
+	if world_view == null or hud == null or on == _postcard:
+		return
+	_postcard = on
+	hud.set_postcard(on, animate)
+	world_view.set_map_rect(POSTCARD_MAP_RECT if on else WorldView.MAP_RECT, animate)
+
+
+## A card folded or opened by its chevron: kept as a setting (never written
+## by the self-check or screenshots).
+func _on_fold_changed(panel_id: String, folded: bool) -> void:
+	_settings["fold_" + panel_id] = folded
 	_save_settings()
 
 
@@ -1059,19 +1102,42 @@ func _on_tip_shown(_tip_id: String) -> void:
 
 
 ## The player's household's week, made from the event log.
-## At the end of a week (end_of_week true) the first paper of the run also
-## carries a line inviting the player to keep going.
+## At the end of the game's first week (end_of_week true) the paper also
+## carries a line inviting the player to keep going. From the second week the
+## paper compares the week with the one before, both from the reports.
 func _show_week(first_day: int, title: String, end_of_week: bool = false) -> void:
 	var lead: String = ""
-	if end_of_week and not _week_paper_seen:
+	var week: int = _week_number(first_day)
+	if end_of_week and week == 1 and not _week_paper_seen:
 		_week_paper_seen = true
 		lead = FIRST_WEEK_LEAD
 	var household_id: String = simulation.state.player_household_id()
+	var today: int = simulation.clock.day_index
 	var summary: Dictionary = WeekSummary.summarize(simulation.state, household_id, first_day, first_day + 6)
-	var goals: Array = WeekGoals.evaluate(simulation.state, household_id, first_day, first_day + 6, simulation.clock.day_index)
+	var goals: Array = WeekGoals.evaluate(simulation.state, household_id, first_day, first_day + 6, today)
+	var last_summary: Dictionary = {}
+	var comparison: Array[String] = []
+	if week >= 2:
+		last_summary = WeekSummary.summarize(simulation.state, household_id, first_day - 7, first_day - 1)
+		var last_goals: Array = WeekGoals.evaluate(simulation.state, household_id, first_day - 7, first_day - 1, today)
+		comparison = Describe.week_comparison(summary, goals, last_summary, last_goals, today <= first_day + 6)
 	_open_sheet("%s: the %s" % [title, simulation.state.households[household_id]["name"]], Describe.week_summary(simulation, summary, goals),
-			[], "Continue", hud.week_paper(summary, goals, lead))
+			[], "Continue", hud.week_paper(summary, goals, lead, week, last_summary, comparison))
 	_tip("week")
+
+
+## Which week of the game a day falls in (the first week is week 1).
+func _week_number(day_index: int) -> int:
+	return Describe.week_number(_start_day(), day_index)
+
+
+## The scenario's first day. With no game on screen (the title's preview of
+## the saved game) the scenario is read once and remembered.
+func _start_day() -> int:
+	if _scenario_start < 0:
+		var scenario: Dictionary = simulation.world["scenario"] if simulation != null else WorldLoader.load_world(SCENARIO)["scenario"]
+		_scenario_start = int(SimDate.parse_iso(str(scenario.get("start_date", ""))))
+	return _scenario_start
 
 
 # --- Selecting and ordering --------------------------------------------------
@@ -1547,7 +1613,9 @@ func _self_check() -> void:
 	if _last_activity.size() != simulation.state.people.size():  # one per resident
 		problems.append("not everyone has an activity bubble")
 	_check_help_and_focus(problems)
+	await _check_postcard_and_folds(problems)
 	await _check_front_screens(problems)
+	_check_weeks(problems)
 	_note_anything_playing(problems, "by the end of the check")
 	if problems.is_empty():
 		print("SELF-CHECK  no sound played: none of the %d players was ever started" % _audio_players().size())
@@ -1763,6 +1831,105 @@ func _press_key(key: Key, shift: bool) -> void:
 	get_viewport().push_input(release)
 
 
+## Part of the self-check: V brings the postcard view (panels away, the map
+## filling the screen, the cutaway hidden, the fictional-street badge still
+## on screen) and Esc brings everything back where it was; both cards fold
+## to their header and open again. None of it writes the settings file.
+func _check_postcard_and_folds(problems: Array[String]) -> void:
+	hud.close_sheet()
+	var settings_file: String = ProjectSettings.globalize_path(SETTINGS_PATH)
+	var file_before: int = FileAccess.get_modified_time(settings_file) if FileAccess.file_exists(settings_file) else -1
+	var screen: Rect2 = Rect2(Vector2.ZERO, WorldView.VIEW_SIZE)
+	var before: Dictionary = hud.panel_rects()
+	_press_key(KEY_V, false)
+	var arrived: bool = await _settle_layout(POSTCARD_MAP_RECT)
+	var rects: Dictionary = hud.panel_rects()
+	if not _postcard or not hud.is_postcard() or not arrived:
+		problems.append("V did not bring the postcard view (map now %s)" % str(world_view.get_map_rect()))
+	elif world_view.interior_visible:
+		problems.append("the home cutaway still shows in the postcard view")
+	elif screen.intersects(rects["side"]) or screen.intersects(rects["feed"]) or screen.intersects(rects["goals"]) or screen.intersects(rects["top"]):
+		problems.append("a panel is still on screen in the postcard view: %s" % str(rects))
+	elif rects["slim"].size.y > POSTCARD_MAP_RECT.position.y or not screen.encloses(rects["slim"]):
+		problems.append("the postcard view's strip is not a slim bar along the top: %s" % str(rects["slim"]))
+	elif not hud.badge_on_screen():
+		problems.append("the fictional-street badge left the screen in the postcard view")
+	else:
+		print("SELF-CHECK  V: postcard view, map %s, panels away, the fictional-street badge still on screen" % str(world_view.get_map_rect()))
+	_press_key(KEY_ESCAPE, false)
+	arrived = await _settle_layout(WorldView.MAP_RECT)
+	rects = hud.panel_rects()
+	if _postcard or hud.is_postcard() or not arrived or not world_view.interior_visible:
+		problems.append("Esc did not leave the postcard view")
+	elif rects["side"] != before["side"] or rects["goals"] != before["goals"] or rects["feed"].position != before["feed"].position \
+			or rects["top"].position != before["top"].position or not screen.encloses(rects["top"]):
+		problems.append("the panels did not come back where they were: %s, before %s" % [str(rects), str(before)])
+	elif not hud.badge_on_screen() or hud.sheet_page() != null:
+		problems.append("the badge is off screen or a sheet opened after the postcard view")
+	else:
+		print("SELF-CHECK  Esc: back to the panels, each where it was")
+
+	hud.toggle_fold("interior")
+	hud.toggle_fold("goals")
+	await _settle_layout(WorldView.MAP_RECT)
+	var folded: Dictionary = hud.panel_rects()
+	var goals_before: Rect2 = before["goals"]
+	if world_view.interior_visible or not bool(_settings["fold_interior"]) or not bool(_settings["fold_goals"]):
+		problems.append("folding the cards did not hide the cutaway or was not kept in the settings")
+	elif folded["interior"].size.y > Hud.INTERIOR_HEAD + 0.5 or folded["goals"].size.y > goals_before.size.y / 2.0 \
+			or folded["goals"].position.y >= goals_before.position.y:
+		problems.append("the folded cards are not header strips: %s" % str(folded))
+	else:
+		print("SELF-CHECK  both cards folded to header strips (%d and %d px tall); the things to try moved up" % [folded["interior"].size.y, folded["goals"].size.y])
+	hud.toggle_fold("interior")
+	hud.toggle_fold("goals")
+	await _settle_layout(WorldView.MAP_RECT)
+	if not world_view.interior_visible or hud.panel_rects()["goals"] != goals_before or bool(_settings["fold_interior"]) or bool(_settings["fold_goals"]):
+		problems.append("opening the cards again did not put them back: %s" % str(hud.panel_rects()["goals"]))
+	else:
+		print("SELF-CHECK  both cards opened again where they were")
+	var file_after: int = FileAccess.get_modified_time(settings_file) if FileAccess.file_exists(settings_file) else -1
+	if file_after != file_before:
+		problems.append("the postcard view or folding wrote the settings file during the check")
+
+
+## Waits for the panels and the map to finish moving; false if they had not
+## after two seconds' worth of frames.
+func _settle_layout(map_target: Rect2) -> bool:
+	for frame: int in 120:
+		await get_tree().process_frame
+		if not hud.layout_moving() and world_view.get_map_rect().is_equal_approx(map_target):
+			return true
+	return false
+
+
+## Part of the self-check: from the second week the paper compares the week
+## with the last, both "so far" in the middle of the week and once it is
+## over; the menu says which week it is. Runs the new game on into its third
+## week (headless, as the reports only read the log).
+func _check_weeks(problems: Array[String]) -> void:
+	var start: int = _start_day()
+	simulation.advance_minutes((start + 8 - simulation.clock.day_index) * 1440 + (720 - simulation.clock.minute_of_day))
+	_week_start = WeekSummary.week_start(simulation.clock.day_index)
+	_show_week(_week_start, "This week so far")
+	var paper: WeekPaper = hud.sheet_page() as WeekPaper
+	if paper == null or paper.comparison_lines().size() != 2 or not paper.comparison_lines()[0].begins_with("So far"):
+		problems.append("the second week's paper, mid-week, did not compare it with the first: %s" % (str(paper.comparison_lines()) if paper != null else "no paper"))
+	else:
+		print("SELF-CHECK  mid-week 2 paper: %s" % " ".join(PackedStringArray(paper.comparison_lines())))
+	hud.close_sheet()
+	if not _week_so_far().contains("WEEK 2"):
+		problems.append("the menu does not say it is week 2")
+	simulation.advance_minutes((start + 14 - simulation.clock.day_index) * 1440 + (60 - simulation.clock.minute_of_day))
+	_show_week(WeekSummary.week_start(simulation.clock.day_index - 1), "The week that was", true)
+	paper = hud.sheet_page() as WeekPaper
+	if paper == null or paper.comparison_lines().size() != 2 or paper.comparison_lines()[0].begins_with("So far"):
+		problems.append("the paper at the end of week 2 did not compare it with week 1, or carried the first week's lead")
+	else:
+		print("SELF-CHECK  end of week 2 paper: %s" % " ".join(PackedStringArray(paper.comparison_lines())))
+	hud.close_sheet()
+
+
 ## Part of the self-check: the settings sheet changes the volume live, the
 ## game can go back to the title and start again, and none of it writes the
 ## settings file.
@@ -1860,6 +2027,11 @@ func _show_for_screenshot() -> void:
 			_show_person(selected_id)
 		"story":
 			_screenshot_stories()
+		"postcard":
+			_set_postcard(true, false)
+		"folded":
+			hud.set_folded("interior", true, false)
+			hud.set_folded("goals", true, false)
 
 
 ## The neighbor the selected person knows best, for screenshots of the person
@@ -1924,7 +2096,7 @@ func _show_welcome() -> void:
 		"  [b]M[/b] music on or off      [b]N[/b] sounds on or off      [b]F11[/b] full screen",
 		"  [b]Pinch[/b], [b]scroll[/b] or [b]+ -[/b] zoom      [b]Drag[/b], [b]two fingers[/b] or [b]arrows[/b] look around",
 		"  [b]F[/b] follow the selected person      [b]Tab[/b] next family member      [b]L[/b] street labels",
-		"  [b]R[/b] reset the view      [b]H[/b] how to play      [b]F12[/b] save a picture",
+		"  [b]R[/b] reset the view      [b]V[/b] postcard view      [b]H[/b] how to play      [b]F12[/b] save a picture",
 		"",
 		"Click a line in [i]What has happened[/i] to see where it happened.",
 	]

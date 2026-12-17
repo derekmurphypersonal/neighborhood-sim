@@ -9,6 +9,7 @@ signal closed
 
 const Hud := preload("res://view/hud.gd")
 const TextSize := preload("res://view/text_size.gd")
+const Motion := preload("res://view/motion.gd")
 
 const PAPER: Color = Color("#F3E9D2")
 const PAPER_DARK: Color = Color("#E4D3AE")
@@ -19,8 +20,6 @@ const CHERRY: Color = Color("#B5442F")
 const INK: Color = Color("#3B2F2A")
 const CARD_WIDTH: float = 900.0
 const SCREEN: Vector2 = Vector2(1280, 720)
-const OPEN_SECONDS: float = 0.22
-const CLOSE_SECONDS: float = 0.14
 const KEY_FONT_SIZE: int = 12
 const TEXT_FONT_SIZE: int = 13
 const LEFT_WIDTH: float = 360.0
@@ -39,14 +38,14 @@ const KEYS: Array[Array] = [
 	[["Two fingers"], "Slide on a trackpad to look around"],
 	[["Drag", "Arrows"], "Look around the street (also W A S D)"],
 	[["R"], "Put the view back"],
+	[["V"], "Postcard view: panels away, the street fills the screen"],
 	[["F"], "Follow the selected person"],
 	[["Tab", "Shift+Tab"], "Next or previous family member"],
 	[["L"], "Labels on the street: everyone, household, on hover"],
 	[["Esc"], "Menu: save, load, settings"],
 	[["H", "F1"], "This help"],
 	[["M", "N"], "Music, and the other sounds, on or off"],
-	[["F11"], "Full screen"],
-	[["F12"], "Save a picture of the screen"],
+	[["F11", "F12"], "Full screen; save a picture of the screen"],
 ]
 
 ## The panels on screen and what they are for.
@@ -120,10 +119,13 @@ func _ready() -> void:
 	left.add_child(_text("You look after one household for a week in spring 1950, minute by minute. The neighbors live their own lives, and so does your family unless you step in: send them to talk, visit, shop, or use a room at home."))
 	left.add_child(_gap(4))
 	left.add_child(_section("Things to try this week"))
-	left.add_child(_text("The card on the left lists a few things to try. They tick themselves off as they happen; hover over one for a hint. There is no score: they are prompts, and a new set comes each Monday with the paper's summary of the week."))
+	left.add_child(_text("The card on the left lists things to try; they tick themselves off as they happen. Hover over one for a hint. No score: a new set comes each Monday."))
+	left.add_child(_gap(4))
+	left.add_child(_section("Room to look"))
+	left.add_child(_text("The arrow at a card's top right folds it away. V hides every panel for a postcard view of the street."))
 	left.add_child(_gap(4))
 	left.add_child(_section("A made-up street"))
-	left.add_child(_text("Fixture Street is a test street used while the game is built. It is not Linden and not a real place, and everyone on it is invented."))
+	left.add_child(_text("Fixture Street is a test street for building the game: not Linden, not a real place, and everyone on it is invented."))
 
 	var right: VBoxContainer = VBoxContainer.new()
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -267,19 +269,21 @@ func open() -> void:
 		_tween.kill()
 	_place_card()
 	modulate.a = 0.0
-	_card.scale = Vector2(0.94, 0.94)
-	_tween = create_tween().set_parallel(true)
-	_tween.tween_property(self, "modulate:a", 1.0, OPEN_SECONDS)
-	_tween.tween_property(_card, "scale", Vector2.ONE, OPEN_SECONDS).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_settle()
 
 
 ## Wrapped text takes its height only once laid out at its width, so the
-## card is sized and centred again a frame after it opens.
+## card is sized and centred a frame after it is shown (still invisible),
+## and only then grows in: it never jumps while opening.
 func _settle() -> void:
 	await get_tree().process_frame
-	if _open:
-		_place_card()
+	if not _open:
+		return
+	_place_card()
+	if _tween != null:
+		_tween.kill()
+	_tween = create_tween()
+	Motion.open(_tween, self, _card)
 
 
 ## Centres the card at its natural size.
@@ -303,7 +307,7 @@ func set_large_text(large: bool) -> void:
 		label.custom_minimum_size.x = roundf(float(label.get_meta("normal_width")) * widen)
 	# Rows a little closer together, so the taller text still fits the screen.
 	_keys.add_theme_constant_override("v_separation", 0 if large else 3)
-	_column.add_theme_constant_override("separation", 5 if large else 8)
+	_column.add_theme_constant_override("separation", 2 if large else 8)
 	if _open:
 		_place_card()
 
@@ -315,8 +319,7 @@ func close() -> void:
 	if _tween != null:
 		_tween.kill()
 	_tween = create_tween()
-	_tween.tween_property(self, "modulate:a", 0.0, CLOSE_SECONDS)
-	_tween.tween_callback(func() -> void: visible = false)
+	Motion.close(_tween, self)
 	closed.emit()
 
 
