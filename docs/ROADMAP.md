@@ -212,7 +212,7 @@ Progress:
 | 4. Children play together | Built |
 | 5. Bring meals to a neighbor | Built |
 | 6. Invite a neighbor over | Built |
-| 7. Visibility and goals | Not started |
+| 7. Visibility and goals | Built |
 | 8. Playtest and reference hashes | Not started |
 
 **Parallel research track:** reading the full-resolution 1951 Sanborn sheet 62 for the Oliver Street end of Maynard Street (finding F-058, still `probable`). It enters no data into the game; see "Research still needed for Maynard Street" above and `docs/research/`.

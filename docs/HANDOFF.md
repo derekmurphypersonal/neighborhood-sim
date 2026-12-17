@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated: 2026-12-17, by Claude (Opus 5.5), at M1-C step 6 ("Invite a neighbor over", D-063).
+Last updated: 2026-12-17, by Claude (Opus 5.5), at M1-C step 7 (visibility and goals).
 
 This file says what is in progress and what is next. Settled matters are in [DECISIONS.md](../DECISIONS.md) and [ROADMAP.md](ROADMAP.md) and are not repeated here. Read `DECISIONS.md` first, then this.
 
@@ -14,7 +14,8 @@ M1-C steps 3 to 8 are authorized (D-060 to D-065). Progress, one commit per step
 - **Step 4, done:** children of friendly households play together (D-061), as `play_together` actions settled through the conversation code (a `conversation` event with `play: true`). Observation for step 8: children play rarely in the unattended week (9 play sessions on the default seed, M1 pacing question 3), so D-061 seldom fires on its own; tests set up the moment directly.
 - **Step 5, done:** "Bring meals to a neighbor" (D-062). `Simulation.order_refusal()` gives the reason an order would be refused without changing anything; the view uses it to grey the person-menu row ("Bring 6 meals to the ... household") and the person page's "Bring 6 meals" button and to say why when chosen. Feed line, story card ("A HELPING HAND"), toast. Tests in `test_household_orders.gd`; save tests for the order waiting (also while a talk plays out) and at the door after delivery. On Fixture Street the walk takes under a minute, so a helper is never "on the way" between two ticks.
 - **Step 6, done:** "Invite a neighbor over" (D-063), in the new `sim/systems/visits.gd`; the invitation is saved in `WorldState.invitation`. The cutaway shows the guest as "Name (guest)"; the household panel shows "Guest: ..." while one is pending or there; person menu row and person-page button (greyed with the reason; page buttons now take a fourth item to disable them); feed lines, a story card ("A GUEST AT HOME") on arrival, toasts for regrets and the end of the visit. The self-check now checks the person menu's two new rows against `order_refusal`. Screenshot flags `--show visit` (invites the best-known neighbor and runs into the visit) and `--show person_menu`.
-- **Next, step 7:** visibility and goals: new goals for the verbs, raise thresholds so roughly half of the shown goals are done unattended in week one.
+- **Step 7, done:** goals "Help a neighbor in need" and "Have a neighbor over" join the pool (sixteen now), and thresholds are raised (see `ARCHITECTURE.md`, weekly goals). Unattended, the default seed's first week now does 4 of the 7 shown (meet the whole street, get around the street and have a neighbor over are missed); over seeds 1950 to 1955 it is 3 to 6 of 7, and 62 of 96 pool goals. Help and visits already had feed lines and story cards (steps 5 and 6); friends seeking each other show in the feed and activity bubbles ("Sitting out with ...", "Playing with ...", "played together"), with no extra story card.
+- **Next, step 8:** run everything, record the new reference hashes, M1-C section in `M1_PLAYTEST.md`, screenshots.
 - Then 5 bring meals (D-062), 6 invite a neighbor over (D-063), 7 visibility and goals (raise thresholds; target about half of the shown goals done unattended), 8 run everything, record hashes, M1-C section in `M1_PLAYTEST.md`, screenshots.
 
 Choices made while implementing that Derek may want to look at are recorded as proposals in `DECISIONS.md` as they arise.
@@ -36,8 +37,8 @@ All presentation only (D-058): the simulation, data and reference hashes were no
 
 Known from the rounds, not acted on:
 
-- **The goals are easy.** Left alone, the default seed completes all seven in the first week. Thresholds are constants in `week_goals.gd`.
-- "Make a friend" reads current regard, so it stays done in later weeks, and a past week's paper shows today's regard.
+- **The goals were easy** (all seven done unattended in week one); addressed at M1-C step 7. Thresholds are still constants in `week_goals.gd`.
+- "Make friends" (formerly "Make a friend") reads current regard, so it stays done in later weeks, and a past week's paper shows today's regard.
 - For a household with Saturday shifts, "A full week's work" could show done on Friday and then missed, because a Saturday absence is logged on Sunday. The player's household works weekdays only.
 - A slow double-click (OS interval over 250 ms) on a person can still order a talk before following.
 - Draw time at 21:00 is near the 4 ms target (3.6–4.1 ms normal, up to 5 ms in the postcard view); worth a look if the Mac stutters at night.

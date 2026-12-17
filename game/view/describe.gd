@@ -278,7 +278,7 @@ const MOOD_WORDS: Dictionary = {"hunger": "Hungry", "rest": "Tired", "company": 
 ## A word for how two people stand, from the regard each way. The lower of
 ## the two decides, since a friendship needs both sides. The thresholds are
 ## the simulation's own (data/tuning/daily_life.json, D-060), so the words
-## match what residents act on; Friend matches "Make a friend" in
+## match what residents act on; Friend matches "Make friends" in
 ## sim/reports/week_goals.gd.
 static func relationship_word(tuning: Dictionary, met: bool, mine: int, theirs: int) -> String:
 	if not met:

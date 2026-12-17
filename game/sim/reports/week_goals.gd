@@ -18,14 +18,20 @@ extends RefCounted
 ## settled later in the week), "open" (not yet done) or "missed". Once the
 ## week is over every goal is either done or missed.
 
-const NEIGHBORS_TO_MEET: int = 5
+## Thresholds raised at M1-C step 7 so that a household left alone does not
+## do everything in its first week (see docs/M1_PLAYTEST.md, M1-C).
+const SimDate := preload("res://sim/clock/sim_date.gd")
+
 const LONG_CHAT_MINUTES: int = 20
-const NEW_FACE_DAYS: int = 3
+const NEW_FACE_DAYS: int = 4
 const CHAT_DAYS: int = 5
 const HOUSEHOLDS_TO_TALK_WITH: int = 3
-const TALK_MINUTES_IN_ALL: int = 60
+## Minutes each member of the household spends talking with neighbors.
+const TALK_MINUTES_EACH: int = 240
 const EVENING_STARTS_MINUTE: int = 18 * 60
 const SAME_NEIGHBOR_TALKS: int = 3
+## Pairs (a member and a neighbor) who count each other as Friends.
+const FRIEND_PAIRS: int = 3
 ## How many suggestions a week shows, when that many can be offered.
 const PER_WEEK: int = 7
 
@@ -33,7 +39,7 @@ const PER_WEEK: int = 7
 const POOL: Array[String] = [
 	"meet_neighbors", "new_faces_run", "long_chat", "evening_chat", "hour_of_talk",
 	"chat_most_days", "three_households", "same_neighbor_thrice", "make_friend", "chat_at_store",
-	"stock_pantry", "full_pay", "no_thin_meals", "never_short",
+	"help_neighbor", "host_visit", "stock_pantry", "full_pay", "no_thin_meals", "never_short",
 ]
 ## Suggestions about keeping the house going. Each week shows at least one.
 const HOME_GOALS: Array[String] = ["stock_pantry", "full_pay", "no_thin_meals", "never_short"]
@@ -89,11 +95,13 @@ static func evaluate_pool(state: RefCounted, tuning: Dictionary, household_id: S
 	var known_before: Dictionary = {}  # outsiders any member talked with before the week
 	var met: Dictionary = {}
 	var first_meeting_days: Dictionary = {}
-	var chat_days: Dictionary = {}
-	var households_talked: Dictionary = {}
+	var households_by_member: Dictionary = {}
 	var pair_talks: Dictionary = {}
 	var longest_chat: int = 0
-	var minutes_talking: int = 0
+	var minutes_by_member: Dictionary = {}
+	var days_by_member: Dictionary = {}
+	var helped: bool = false
+	var hosted: bool = false
 	var evening_chat: bool = false
 	var chatted_at_store: bool = false
 	var shopped: bool = false
@@ -119,18 +127,28 @@ static func evaluate_pool(state: RefCounted, tuning: Dictionary, household_id: S
 				if event["first_meeting"]:
 					met[other_id] = true
 					first_meeting_days[event["day"]] = true
-				chat_days[event["day"]] = true
-				households_talked[state.people[other_id]["household_id"]] = true
+				if not households_by_member.has(member_id):
+					households_by_member[member_id] = {}
+				households_by_member[member_id][state.people[other_id]["household_id"]] = true
 				var pair: String = member_id + "|" + other_id
 				pair_talks[pair] = int(pair_talks.get(pair, 0)) + 1
 				longest_chat = maxi(longest_chat, event["minutes"])
-				minutes_talking += event["minutes"]
+				minutes_by_member[member_id] = int(minutes_by_member.get(member_id, 0)) + int(event["minutes"])
+				if not days_by_member.has(member_id):
+					days_by_member[member_id] = {}
+				days_by_member[member_id][event["day"]] = true
 				# A conversation is logged when it ends.
 				if event["minute"] >= EVENING_STARTS_MINUTE:
 					evening_chat = true
 				# place_id is set only when the two talked inside an institution.
 				if event["place_id"] != "":
 					chatted_at_store = true
+			"helped_neighbor":
+				if event["household_id"] == household_id:
+					helped = true
+			"visit_hosted":
+				if event["household_id"] == household_id and not (event["host_ids"] as Array).is_empty():
+					hosted = true
 			"shopping":
 				if event["household_id"] == household_id and event["meals"] > 0:
 					shopped = true
@@ -149,24 +167,44 @@ static func evaluate_pool(state: RefCounted, tuning: Dictionary, household_id: S
 
 	var strangers: int = 0
 	var earners: int = 0
+	var talkers: Array[String] = []  # members old enough to go and talk
+	var youngest: int = int(tuning["play_min_age"])
 	for person_id: String in state.sorted_person_ids():
 		var person: Dictionary = state.people[person_id]
+		var old_enough: bool = SimDate.age_on(person["birth_day"], mini(today, last_day)) >= youngest
 		if person["household_id"] != household_id:
-			if not known_before.has(person_id):
+			# The smallest children of other households cannot be met on the street.
+			if not known_before.has(person_id) and old_enough:
 				strangers += 1
-		elif person["daily_wage_cents"] > 0:
-			earners += 1
+		else:
+			if person["daily_wage_cents"] > 0:
+				earners += 1
+			if old_enough:
+				talkers.append(person_id)
+	var least_minutes: int = -1
+	var fewest_days: int = -1
+	var fewest_households: int = -1
+	for member_id: String in talkers:
+		var minutes: int = minutes_by_member.get(member_id, 0)
+		var days: int = (days_by_member.get(member_id, {}) as Dictionary).size()
+		least_minutes = minutes if least_minutes < 0 else mini(least_minutes, minutes)
+		fewest_days = days if fewest_days < 0 else mini(fewest_days, days)
+		var households: int = (households_by_member.get(member_id, {}) as Dictionary).size()
+		fewest_households = households if fewest_households < 0 else mini(fewest_households, households)
+	fewest_households = maxi(fewest_households, 0)
+	least_minutes = maxi(least_minutes, 0)
+	fewest_days = maxi(fewest_days, 0)
 	var other_households: int = state.households.size() - 1
 
 	var goals: Array = []
-	var to_meet: int = mini(NEIGHBORS_TO_MEET, strangers)
+	var to_meet: int = strangers
 	if to_meet > 0:
-		goals.append(_goal("meet_neighbors", "Say hello to the neighbors",
-				"Meet people from other households for the first time this week.",
+		goals.append(_goal("meet_neighbors", "Meet the whole street",
+				"Meet everyone you have not met yet from the other households (all but the smallest children).",
 				mini(met.size(), to_meet), to_meet, met.size() >= to_meet))
 	if strangers >= NEW_FACE_DAYS:
 		var run: int = _longest_run(first_meeting_days, first_day, last_day)
-		goals.append(_goal("new_faces_run", "Three days of new faces",
+		goals.append(_goal("new_faces_run", "Four days of new faces",
 				"Meet someone for the first time on %d days in a row." % NEW_FACE_DAYS,
 				mini(run, NEW_FACE_DAYS), NEW_FACE_DAYS, run >= NEW_FACE_DAYS))
 	goals.append(_goal("long_chat", "Have a good long chat",
@@ -175,31 +213,38 @@ static func evaluate_pool(state: RefCounted, tuning: Dictionary, household_id: S
 	goals.append(_goal("evening_chat", "An evening chat",
 			"Finish a talk with a neighbor after 6 pm, when the day's work is done.",
 			1 if evening_chat else 0, 1, evening_chat))
-	goals.append(_goal("hour_of_talk", "An hour of good company",
-			"Spend %d minutes in all talking with neighbors this week." % TALK_MINUTES_IN_ALL,
-			mini(minutes_talking, TALK_MINUTES_IN_ALL), TALK_MINUTES_IN_ALL, minutes_talking >= TALK_MINUTES_IN_ALL))
+	@warning_ignore("integer_division")
+	goals.append(_goal("hour_of_talk", "Good company for everyone",
+			"Everyone in the household spends %d hours or more talking with neighbors this week." % (TALK_MINUTES_EACH / 60),
+			mini(least_minutes, TALK_MINUTES_EACH), TALK_MINUTES_EACH, least_minutes >= TALK_MINUTES_EACH))
 	goals.append(_goal("chat_most_days", "Neighborly most days",
-			"Talk with a neighbor on %d different days this week." % CHAT_DAYS,
-			mini(chat_days.size(), CHAT_DAYS), CHAT_DAYS, chat_days.size() >= CHAT_DAYS))
+			"Everyone in the household talks with a neighbor on %d different days this week." % CHAT_DAYS,
+			mini(fewest_days, CHAT_DAYS), CHAT_DAYS, fewest_days >= CHAT_DAYS))
 	if other_households >= HOUSEHOLDS_TO_TALK_WITH:
 		goals.append(_goal("three_households", "Get around the street",
-				"Talk with people from %d different households this week." % HOUSEHOLDS_TO_TALK_WITH,
-				mini(households_talked.size(), HOUSEHOLDS_TO_TALK_WITH), HOUSEHOLDS_TO_TALK_WITH,
-				households_talked.size() >= HOUSEHOLDS_TO_TALK_WITH))
+				"Everyone in the household talks with people from %d different households this week." % HOUSEHOLDS_TO_TALK_WITH,
+				mini(fewest_households, HOUSEHOLDS_TO_TALK_WITH), HOUSEHOLDS_TO_TALK_WITH,
+				fewest_households >= HOUSEHOLDS_TO_TALK_WITH))
 	var most_talks: int = 0
 	for pair: String in pair_talks:
 		most_talks = maxi(most_talks, pair_talks[pair])
 	goals.append(_goal("same_neighbor_thrice", "Get to know someone",
 			"Talk with the same neighbor %d times this week." % SAME_NEIGHBOR_TALKS,
 			mini(most_talks, SAME_NEIGHBOR_TALKS), SAME_NEIGHBOR_TALKS, most_talks >= SAME_NEIGHBOR_TALKS))
-	var best: int = _best_mutual_regard(state, members)
 	var friend_regard: int = int(tuning["regard_friend"])
-	goals.append(_goal("make_friend", "Make a friend",
-			"One of your household and a neighbor who both think well of each other (+%d each way)." % friend_regard,
-			clampi(best, 0, friend_regard), friend_regard, best >= friend_regard))
+	var pairs: int = _friend_pairs(state, members, friend_regard)
+	goals.append(_goal("make_friend", "Make friends",
+			"%d pairs, one of your household and a neighbor, who count each other as Friends (+%d each way)." % [FRIEND_PAIRS, friend_regard],
+			mini(pairs, FRIEND_PAIRS), FRIEND_PAIRS, pairs >= FRIEND_PAIRS))
 	goals.append(_goal("chat_at_store", "Catch up at the store",
 			"Talk with someone while you are both inside the store.",
 			1 if chatted_at_store else 0, 1, chatted_at_store))
+	goals.append(_goal("help_neighbor", "Help a neighbor in need",
+			"Bring meals to a household that has run short of food.",
+			1 if helped else 0, 1, helped))
+	goals.append(_goal("host_visit", "Have a neighbor over",
+			"Invite a neighbor you know over for an evening, and be at home when they come.",
+			1 if hosted else 0, 1, hosted))
 	goals.append(_goal("stock_pantry", "Stock the pantry",
 			"Someone in the household buys groceries at the store.",
 			1 if shopped else 0, 1, shopped))
@@ -257,14 +302,15 @@ static func _longest_run(days: Dictionary, first_day: int, last_day: int) -> int
 	return best
 
 
-## The best regard any member and someone from another household have for
-## each other, counting the lower of the two directions. Reads the
-## relationship records directly so that nothing is created.
-static func _best_mutual_regard(state: RefCounted, members: Array) -> int:
-	var best: int = 0
+## How many pairs of a member and someone from another household count each
+## other as Friends now. Reads the relationship records directly so that
+## nothing is created.
+static func _friend_pairs(state: RefCounted, members: Array, friend_regard: int) -> int:
+	var pairs: int = 0
 	for key: String in state.relationships:
 		var record: Dictionary = state.relationships[key]
 		if record["kin"] or members.has(record["a"]) == members.has(record["b"]):
 			continue
-		best = maxi(best, mini(record["a_to_b"], record["b_to_a"]))
-	return best
+		if mini(record["a_to_b"], record["b_to_a"]) >= friend_regard:
+			pairs += 1
+	return pairs

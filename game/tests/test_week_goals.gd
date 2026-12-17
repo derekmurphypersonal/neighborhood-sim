@@ -48,9 +48,9 @@ func test_a_fresh_week_has_everything_still_to_do() -> void:
 	var goals: Array = WeekGoals.evaluate_pool(state, simulation.tuning, HOUSEHOLD, first, first + 6, today)
 	check_eq(_ids(goals), WeekGoals.POOL as Array, "the whole pool can be offered, in pool order")
 	var found: Dictionary = _by_id(goals)
-	check_eq(found["meet_neighbors"]["target"], 5, "five neighbors to meet")
+	check_eq(found["meet_neighbors"]["target"], 11, "everyone on the street to meet but the two smallest children")
 	for id: String in ["meet_neighbors", "new_faces_run", "long_chat", "evening_chat", "hour_of_talk", "chat_most_days",
-			"three_households", "same_neighbor_thrice", "make_friend", "chat_at_store", "stock_pantry"]:
+			"three_households", "same_neighbor_thrice", "make_friend", "chat_at_store", "help_neighbor", "host_visit", "stock_pantry"]:
 		check_eq(found[id]["status"], "open", "%s is open" % id)
 		check_eq(found[id]["progress"], 0, "%s has no progress" % id)
 	for id: String in ["full_pay", "no_thin_meals", "never_short"]:
@@ -100,13 +100,14 @@ func test_a_hand_built_log_ticks_each_goal() -> void:
 	var state: RefCounted = simulation.state
 	for other: String in ["fx_p_05", "fx_p_06", "fx_p_07", "fx_p_08"]:
 		_talk(state, 10, "fx_p_01", other, 5, true)
-	_talk(state, 9, "fx_p_01", "fx_p_11", 5, true)  # the week before: does not count
+	_talk(state, 9, "fx_p_01", "fx_p_11", 5, true)  # the week before: does not count, and is no longer a stranger
 	_talk(state, 11, "fx_p_01", "fx_p_02", 40, false)  # within the household: does not count
 	var found: Dictionary = _by_id(WeekGoals.evaluate_pool(state, simulation.tuning, HOUSEHOLD, 10, 16, 11))
+	check_eq(found["meet_neighbors"]["target"], 10, "ten left to meet: not the one met last week, nor the smallest children")
 	check_eq(found["meet_neighbors"]["progress"], 4, "four neighbors met this week")
-	check_eq(found["meet_neighbors"]["status"], "open", "one short of five")
+	check_eq(found["meet_neighbors"]["status"], "open", "not the whole street yet")
 	check_eq(found["long_chat"]["status"], "open", "a long talk at home is not a chat with a neighbor")
-	check_eq(found["hour_of_talk"]["progress"], 20, "twenty minutes with neighbors so far")
+	check_eq(found["hour_of_talk"]["progress"], 0, "good company counts the member who has talked least")
 	check_eq(found["new_faces_run"]["progress"], 1, "one day with a new face")
 
 	_talk(state, 11, "fx_p_13", "fx_p_03", 20, true, "fx_bd_6")
@@ -116,38 +117,53 @@ func test_a_hand_built_log_ticks_each_goal() -> void:
 	friendship["a_to_b"] = 25
 	friendship["b_to_a"] = 12
 	found = _by_id(WeekGoals.evaluate_pool(state, simulation.tuning, HOUSEHOLD, 10, 16, 12))
-	check_eq(found["meet_neighbors"]["status"], "done", "five neighbors met")
-	check_eq(found["meet_neighbors"]["progress"], 5, "five of five")
+	check_eq(found["meet_neighbors"]["progress"], 5, "five of ten")
 	check_eq(found["long_chat"]["status"], "done", "a twenty-minute talk with a neighbor")
 	check_eq(found["chat_at_store"]["status"], "done", "a talk inside the store")
 	check_eq(found["stock_pantry"]["status"], "done", "the household went shopping")
-	check_eq(found["make_friend"]["progress"], 12, "the lower side of the best pair")
-	check_eq(found["make_friend"]["status"], "open", "not yet friends")
+	check_eq(found["make_friend"]["progress"], 0, "+25 one way and +12 the other is not yet a friendship")
+	check_eq(found["make_friend"]["target"], 3, "three friendships to make")
 	check_eq(found["full_pay"]["status"], "on_track", "no payday yet")
 	check_eq(found["new_faces_run"]["progress"], 2, "new faces on two days in a row")
 	check_eq(found["evening_chat"]["status"], "open", "every talk so far was in the morning")
-	check_eq(found["chat_most_days"]["progress"], 2, "talked with neighbors on two days")
+	check_eq(found["chat_most_days"]["progress"], 0, "two of the household have not talked with a neighbor yet")
+	check_eq(found["help_neighbor"]["status"], "open", "nobody helped yet")
+	check_eq(found["host_visit"]["status"], "open", "nobody over yet")
 
-	_talk(state, 12, "fx_p_01", "fx_p_09", 40, true, "", 19 * 60)
-	_talk(state, 13, "fx_p_02", "fx_p_05", 5, false)
-	_talk(state, 13, "fx_p_02", "fx_p_05", 5, false)
-	_talk(state, 14, "fx_p_02", "fx_p_05", 5, false)
+	# Everyone talks, fifty minutes an evening for five days, with three households.
+	var partners: Array[String] = ["fx_p_05", "fx_p_07", "fx_p_11"]
+	for member: String in ["fx_p_01", "fx_p_02", "fx_p_03", "fx_p_04"]:
+		for day: int in range(10, 15):
+			_talk(state, day, member, partners[(day - 10) % 3], 50, false, "", 19 * 60)
+	for other: String in ["fx_p_12", "fx_p_14"]:
+		_talk(state, 12, "fx_p_01", other, 5, true)
+	for other: String in ["fx_p_15", "fx_p_16", "fx_p_17"]:
+		_talk(state, 13, "fx_p_01", other, 5, true)
 	friendship["b_to_a"] = 20
+	for pair: Array in [["fx_p_01", "fx_p_08"], ["fx_p_03", "fx_p_16"]]:
+		var record: Dictionary = state.relationship(pair[0], pair[1])
+		record["a_to_b"] = 20
+		record["b_to_a"] = 30
 	state.log_event(14, 0, "payday", 1, {"household_id": HOUSEHOLD, "wages_cents": 5500, "other_cents": 0})
+	state.log_event(13, 700, "helped_neighbor", 2, {"person_id": "fx_p_01", "household_id": HOUSEHOLD, "helped_household_id": "fx_hh_2", "meals": 6})
+	state.log_event(13, 1200, "visit_hosted", 2, {"person_id": "fx_p_01", "household_id": HOUSEHOLD, "guest_id": "fx_p_08", "host_ids": ["fx_p_01"], "minutes": 60})
 	found = _by_id(WeekGoals.evaluate_pool(state, simulation.tuning, HOUSEHOLD, 10, 16, 14))
-	check_eq(found["make_friend"]["status"], "done", "+20 each way is a friend")
+	check_eq(found["meet_neighbors"]["status"], "done", "the whole street met")
+	check_eq(found["make_friend"]["status"], "done", "three pairs at +20 each way are friends")
 	check_eq(found["full_pay"]["status"], "done", "paid with no day missed")
 	check_eq(found["no_thin_meals"]["status"], "on_track", "not settled until the week is over")
 	check_eq(found["never_short"]["status"], "on_track", "never short, so far")
-	check_eq(found["new_faces_run"]["status"], "done", "new faces on three days running")
-	check_eq(found["evening_chat"]["status"], "done", "a talk that ended at 7 pm")
-	check_eq(found["hour_of_talk"]["status"], "done", "over an hour with neighbors")
-	check_eq(found["hour_of_talk"]["progress"], 60, "progress stops at the target")
+	check_eq(found["new_faces_run"]["status"], "done", "new faces on four days running")
+	check_eq(found["evening_chat"]["status"], "done", "talks that ended at 7 pm")
+	check_eq(found["hour_of_talk"]["status"], "done", "four hours and more each")
+	check_eq(found["hour_of_talk"]["progress"], 240, "progress stops at the target")
 	check_eq(found["same_neighbor_thrice"]["status"], "done", "three talks between the same two")
-	check_eq(found["chat_most_days"]["progress"], 5, "talked with neighbors on five days")
-	check_eq(found["chat_most_days"]["status"], "done", "five days")
-	check(found["three_households"]["progress"] >= 3, "talked with three or more households")
-	check_eq(found["three_households"]["status"], "done", "three households")
+	check_eq(found["chat_most_days"]["progress"], 5, "everyone talked with neighbors on five days")
+	check_eq(found["chat_most_days"]["status"], "done", "five days each")
+	check_eq(found["three_households"]["progress"], 3, "everyone talked with three households")
+	check_eq(found["three_households"]["status"], "done", "three households each")
+	check_eq(found["help_neighbor"]["status"], "done", "meals were brought to a neighbor")
+	check_eq(found["host_visit"]["status"], "done", "a neighbor came over")
 	found = _by_id(WeekGoals.evaluate_pool(state, simulation.tuning, HOUSEHOLD, 10, 16, 17))
 	check_eq(found["no_thin_meals"]["status"], "done", "settled once the week is over")
 	check_eq(found["never_short"]["status"], "done", "and so is making ends meet")
@@ -159,6 +175,32 @@ func test_a_hand_built_log_ticks_each_goal() -> void:
 	check_eq(found["full_pay"]["status"], "missed", "a missed day")
 	check_eq(found["no_thin_meals"]["status"], "missed", "a thin meal")
 	check_eq(found["never_short"]["status"], "missed", "short of money")
+
+
+func test_a_visit_with_nobody_at_home_does_not_count() -> void:
+	var simulation: Simulation = _fresh()
+	simulation.state.log_event(11, 1200, "visit_hosted", 2, {"person_id": "fx_p_01", "household_id": HOUSEHOLD, "guest_id": "fx_p_08", "host_ids": [], "minutes": 60})
+	simulation.state.log_event(11, 700, "helped_neighbor", 2, {"person_id": "fx_p_13", "household_id": "fx_hh_5", "helped_household_id": "fx_hh_2", "meals": 6})
+	var found: Dictionary = _by_id(WeekGoals.evaluate_pool(simulation.state, simulation.tuning, HOUSEHOLD, 10, 16, 12))
+	check_eq(found["host_visit"]["status"], "open", "a guest with nobody at home to receive them")
+	check_eq(found["help_neighbor"]["status"], "open", "and another household's kindness, are not yours")
+
+
+## Left alone for its first week on the default seed, the household does
+## some of what is suggested but not all (M1-C step 7).
+func test_an_unattended_first_week_does_not_do_everything() -> void:
+	var simulation: Simulation = Simulation.new_game(WorldLoader.load_world(SCENARIO), 1950)
+	var first: int = WeekSummary.week_start(simulation.clock.day_index)
+	simulation.advance_minutes(DAY * 7 - simulation.clock.minute_of_day)
+	var shown: Array = WeekGoals.evaluate(simulation.state, simulation.tuning, HOUSEHOLD, first, first + 6, simulation.clock.day_index)
+	var done: int = 0
+	for goal: Dictionary in shown:
+		if goal["status"] == "done":
+			done += 1
+	check(done >= 2 and done <= 5, "about half of the week's suggestions are done unattended (%d of %d)" % [done, shown.size()])
+	var pool: Dictionary = _by_id(WeekGoals.evaluate_pool(simulation.state, simulation.tuning, HOUSEHOLD, first, first + 6, simulation.clock.day_index))
+	check_eq(pool["help_neighbor"]["status"], "missed", "nobody helps a neighbor without being asked")
+	check_eq(pool["host_visit"]["status"], "missed", "nor has one over")
 
 
 func test_people_already_met_are_not_new_faces() -> void:
