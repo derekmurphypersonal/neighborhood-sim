@@ -70,9 +70,13 @@ Part 1 changed no simulation behaviour and no fixture data, so the reference has
 
 ## 4. Remaining tasks, in order
 
-1. Derek: confirm or change P-030 to P-033 (M1-C) and P-034 to P-037 (M1-D part 1); answer Q-021.
-2. M1-D part 2, as in §2a.
-3. Still open from M1: pacing questions 2, 4, 5 and 7 in `M1_PLAYTEST.md`.
+M1-D (D-069), part 2, in progress. Done and committed: step 1 (scenarios use records valid on their start date, P-038; fictional institutions added by a scenario, P-039), step 2 (fictional floor plans for the mapped types, P-040), step 3 (name pool, P-041; the scenario `maynard_street_spring_1950` with 18 households and 53 residents, player household the Dellows at No. 60, P-042; `--scenario <id>` on run_days, run_decade and playtest_week, which still default to the fixture so the README hashes are unchanged). A Maynard unattended week runs headless: hash `cd4b598f421beb2ef90d547a6e834d5bc62e2ac34e0e99e5343fdce558f7721c` (not yet recorded in the README).
+
+Still to do (the subagent stopped on a usage limit at this point):
+1. Step 4: make Maynard the default New game (keep `-- --scenario fixture_street_spring_1950` for development); honest on-screen wording everywhere ("Maynard Street, Malden: street and houses from the 1951 Sanborn map; residents and interiors invented") replacing the "FICTIONAL TEST STREET" banner, title subtitle, welcome card, help sheet, weekly paper masthead (the game's own paper, residents invented); the building page shows the historical record with sources, statuses, 1½ stories, construction, roof and the 1951/1957 notes. No "Fixture" text in the Maynard game.
+2. Step 5: world_view draws the Maynard area well (Oliver crossing, garages as outbuildings, 1½-story houses, decorations kept off footprints and streets, camera fit, minimap, exits); screenshots checked.
+3. Step 6: self-check on Maynard (or both), record the Maynard hash and figures in README and an M1-D section of `docs/M1_PLAYTEST.md`; update ROADMAP, CLAUDE.md current phase, GAME_DESIGN, ARCHITECTURE, WORLD_DATA_MODEL.
+4. Derek: confirm or change P-030 to P-042; play the Maynard game.
 
 ## 5. Earlier sessions
 

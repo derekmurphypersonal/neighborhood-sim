@@ -3,12 +3,15 @@ extends SceneTree
 ## playing, then prints what happened and a state hash.
 ##
 ##   godot --headless --path game --script res://tools/run_days.gd -- --days 3 --seed 1950
+##   ... -- --scenario maynard_street_spring_1950 (default: the fixture)
 
 const Simulation := preload("res://sim/simulation.gd")
 const WorldLoader := preload("res://sim/io/world_loader.gd")
 const SimDate := preload("res://sim/clock/sim_date.gd")
 
-const SCENARIO: String = "fixture_street_spring_1950"
+## The fixture by default, so the reference hashes stay comparable; another
+## scenario with "--scenario <id>".
+const DEFAULT_SCENARIO: String = "fixture_street_spring_1950"
 
 
 func _init() -> void:
@@ -21,7 +24,7 @@ func _init() -> void:
 		if args[i] == "--days" and args[i + 1].is_valid_int():
 			days = args[i + 1].to_int()
 
-	var world: Dictionary = WorldLoader.load_world(SCENARIO)
+	var world: Dictionary = WorldLoader.load_world(_scenario_arg())
 	if not world["errors"].is_empty():
 		for error: String in world["errors"]:
 			print("ERROR  " + error)
@@ -54,3 +57,9 @@ func _init() -> void:
 	print("State hash: %s" % simulation.state_hash())
 	print("Elapsed: %d ms" % (Time.get_ticks_msec() - started_ms))
 	quit(0)
+
+
+static func _scenario_arg() -> String:
+	var args: PackedStringArray = OS.get_cmdline_user_args()
+	var index: int = args.find("--scenario")
+	return args[index + 1] if index >= 0 and index + 1 < args.size() else DEFAULT_SCENARIO

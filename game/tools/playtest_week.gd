@@ -5,6 +5,7 @@ extends SceneTree
 ##
 ##   godot --headless --path game --script res://tools/playtest_week.gd
 ##   godot --headless --path game --script res://tools/playtest_week.gd -- --scripted
+##   ... -- --scenario maynard_street_spring_1950 (default: the fixture)
 ##
 ## With --scripted, the week and one more day are run twice more, once
 ## unattended and once with a few orders a player might give (bring meals to
@@ -23,13 +24,15 @@ const SimDate := preload("res://sim/clock/sim_date.gd")
 const Records := preload("res://sim/state/records.gd")
 const WeekGoals := preload("res://sim/reports/week_goals.gd")
 
-const SCENARIO: String = "fixture_street_spring_1950"
+## The fixture by default, so the reference hashes stay comparable; another
+## scenario with "--scenario <id>".
+const DEFAULT_SCENARIO: String = "fixture_street_spring_1950"
 const WEEK_MINUTES: int = 7 * 1440
 const SCRIPTED_MINUTES: int = 8 * 1440
 
 
 func _init() -> void:
-	var world: Dictionary = WorldLoader.load_world(SCENARIO)
+	var world: Dictionary = WorldLoader.load_world(_scenario_arg())
 	if not world["errors"].is_empty():
 		print("Could not load: ", world["errors"])
 		quit(1)
@@ -295,3 +298,9 @@ static func _details(event: Dictionary) -> String:
 	for key: String in ["id", "day", "minute", "type", "importance"]:
 		copy.erase(key)
 	return str(copy)
+
+
+static func _scenario_arg() -> String:
+	var args: PackedStringArray = OS.get_cmdline_user_args()
+	var index: int = args.find("--scenario")
+	return args[index + 1] if index >= 0 and index + 1 < args.size() else DEFAULT_SCENARIO
