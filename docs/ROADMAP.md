@@ -1,6 +1,6 @@
 # Roadmap and First Playable Milestone
 
-Status: updated 2026-12-17. **M0 and M1 are accepted (D-048). The M1-P polish pass (D-057, D-058, D-059) is done after eight rounds. M1-C, "Neighbors who matter", is accepted (D-068); proposals P-030 to P-033, made while building it, await Derek's confirmation. M1-D, "Maynard Street", is authorized (D-069): part 1, the area as historical data, is built (proposals P-034 to P-037 await Derek); part 2, the scenario, is next.** See [DECISIONS.md](../DECISIONS.md).
+Status: updated 2026-12-18. **M0 and M1 are accepted (D-048). The M1-P polish pass (D-057, D-058, D-059) is done after eight rounds. M1-C, "Neighbors who matter", is accepted (D-068); proposals P-030 to P-033, made while building it, await Derek's confirmation. M1-D, "Maynard Street" (D-069), is built and awaits Derek's judgment: the game runs on the Maynard St. area as historical data with an invented scenario; proposals P-034 to P-047 await him.** See [DECISIONS.md](../DECISIONS.md).
 
 Milestones are defined by what a player can do at the end of each, not by which systems exist.
 
@@ -13,7 +13,7 @@ Milestones are defined by what a player can do at the end of each, not by which 
 | **M1** | **A Week on the Block** | live one week of spring 1950 with one household on one block, with pause and speed controls | Accepted (D-048) |
 | M1-P | Polish pass | play that week in a finished-looking small game: title screen, settings, a drawn street, pages, a weekly paper, things to try | Done, eight rounds (D-057, D-058, D-059) |
 | M1-C | Neighbors who matter | see friends seek each other, help a neighbor, host a visit; on Fixture Street; no M2 systems | Accepted (D-068) |
-| M1-D | Maynard Street | play the same week on the real Oliver St. end of Maynard St., with fictional residents | Authorized (D-069); part 1 (area data) built, part 2 (scenario) next |
+| M1-D | Maynard Street | play the same week on the real Oliver St. end of Maynard St., with fictional residents | Built 2026-12-18; awaiting Derek's judgment and P-034 to P-047 |
 | M2 | A Year on the Block | play through 1950 continuously, fast-forwarding at will, with birthdays, life events and summaries of skipped time | |
 | M3 | The Decade on the Block | play 1950–1959 on that block, with documented changes arriving on their dates | |
 | M4+ | Widening Linden | play on a growing map, block by researched block | |
@@ -55,7 +55,7 @@ It deliberately does **not** include: needs, schedules, movement, conversations,
 
 - **Mac verification.** Derek has Godot 4.7.2 on the Mac, has played M1-A there, and reported one failing test, `test_save_file_round_trip`. That failure was reproduced on Linux by making the per-user data folder unwritable, and fixed (see M1-A stabilization below). After the fix Derek ran the README's commands on the Mac (Godot 4.7.2) and reported: 59 tests, 270 checks, 0 failed; data validation 0 errors; the decade hash and the three-day hash identical to the Linux values; self-check passed. Identical hashes on macOS and Linux confirm the simulation reproduces across machines.
 - **Version control.** The folder is a git repository whose remote is Derek's personal repository, https://github.com/derekmurphypersonal/neighborhood-sim (D-011). Pushing is done from the Mac, because the assistant's environment has no GitHub credentials for it. Never add a remote under the `iuvonauts` organization.
-- **Historical data.** None entered. Maynard Street is chosen (D-037); its readings await confirmation.
+- **Historical data.** None entered at M0. Maynard Street was chosen (D-037); its readings were confirmed in general (D-066) and entered as data at M1-D (see below).
 
 ## M1: A Week on the Block (first playable) *(confirmed, D-021)*
 
@@ -225,7 +225,7 @@ Progress:
 | Part | What | Status |
 |---|---|---|
 | 1 | The area as historical data: `data/historical/areas/maynard_street/` (streets, 22 lots, 25 buildings, exits, coordinate reference), findings F-066 to F-070, loader and validator support, tests | Built 2026-12-17; proposals P-034 to P-037 and Q-021 await Derek; the measurements await a person's check (overlay picture produced for that) |
-| 2 | A fictional scenario on that area: households and residents (Q-017), the store's opening hours as labelled fiction, floor plans for the building types the map shows ("dwelling", "store"), which records apply at the start date (Q-021), and the switch of the game's default scenario | Not started; see `docs/HANDOFF.md` |
+| 2 | A fictional scenario on that area: records valid on the start date (P-038), the store's kind and hours as labelled fiction (P-039), floor plans for "dwelling" and "store" (P-040), the name pool (P-041) and the scenario `maynard_street_spring_1950` with 18 households and 53 residents (P-042); Maynard as the default game with honest wording on every screen and the record on the building page (P-043 to P-045); the map view for two streets, garages and 1½-story houses, and walks that turn at the corner (P-046, P-047); runs, hashes and the week's figures (README, `docs/M1_PLAYTEST.md` §7) | Built 2026-12-18 in six steps; the M1-D judgment (`docs/M1_PLAYTEST.md` §8) and P-034 to P-047 await Derek |
 
 ## M2: A Year on the Block
 

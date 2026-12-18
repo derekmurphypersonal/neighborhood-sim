@@ -2,7 +2,7 @@
 
 An original historical neighborhood life-simulation game set in the Linden neighborhood of Malden, Massachusetts, played across the whole decade from 1950 through 1959.
 
-**Status (2026-12-17): M1, "A Week on the Block", is accepted (D-048) and its M1-B choices are confirmed (D-049 to D-055). A polish pass, M1-P (D-057, D-058, D-059), was done in eight rounds: title screen, settings, a redrawn street, a richer panel, a weekly paper, things to try each week, person and building pages, and more. The next milestone, M1-C "Neighbors who matter" (D-060 to D-064), is built and awaits Derek's judgment: friends seek each other out, children of friendly households play together, and the player can bring meals to a neighbor who has run short or invite a neighbor over for the evening.** Everything still runs on the fictional Fixture Street. No real Linden geography is in the game yet. The first real area will be the Oliver Street end of Maynard Street, once its map readings are confirmed.
+**Status (2026-12-18): M1 is accepted (D-048), the M1-P polish pass is done, and M1-C "Neighbors who matter" is accepted (D-068). M1-D "Maynard Street" (D-069) is built and awaits Derek's judgment: the game now runs on the real Oliver St. end of Maynard St., Linden, as drawn on the Sanborn fire insurance map corrected to March 1951 (with the changes on the 1957 sheet), entered as sourced historical data under `data/historical/`. The street, lots and building exteriors come from that map, each reading with its research status; every resident, household, interior, job, wage and opening hour is invented and labelled so on screen.** The fictional Fixture Street stays for tests and development.
 
 ## Where to start
 
@@ -26,7 +26,7 @@ DECISIONS.md  CLAUDE.md  README.md
 docs/            design and research documents
 research/        working copies of source scans (images are not in version control)
 data/
-  historical/    sourced records about the real Linden (empty: nothing verified yet)
+  historical/    sourced records about the real Linden: the Maynard St. area (Sanborn sheet 62)
   fiction/       scenarios, timetables and interior floor plans (always fictional)
   tuning/        labeled gameplay numbers
   dev_fixture/   "Fixture Street", a FICTIONAL test street; not real geography
@@ -62,7 +62,8 @@ godot --path game
 ```
 
 - The game opens on a title screen: **New game**, **Continue** (the saved game, with a picture of it), **Settings**, **How to play** and **Quit**.
-- A new game starts on Monday 3 April 1950 at 06:00 on the fictional test street: five households, seventeen residents and one shop, the Fixture Store. A badge on screen says the street is not a real place.
+- A new game starts on Monday 3 April 1950 at 06:00 on **Maynard St., Malden**, at its Oliver St. end: sixteen houses, eight garages and the store at 178 Oliver St., as drawn on the 1951 Sanborn map, with eighteen invented households and fifty-three invented residents. You look after the Dellows at No. 60. A badge always on screen says what comes from the map and that the residents and interiors are invented; right-click a building to see what the record says, how sure each reading is, and its sources and credit line. The store's name on screen is only its description ("Store, 178 Oliver St."); its trade and hours are invented.
+- **Fixture Street, for development:** `godot --path game -- --scenario fixture_street_spring_1950` starts the fictional test street instead (five households, seventeen residents, the Fixture Store), with its red "FICTIONAL TEST STREET" badge. A saved game always continues on the street it was saved on.
 - **How to play** (H or F1, also in the top bar, the menu and the title screen) lists every control. In short:
 
 | Key or action | What it does |
@@ -97,7 +98,7 @@ All money in the game is invented for play and is not a historical price, wage o
 godot --headless --path game --script res://tests/run_tests.gd
 ```
 
-Prints one line per test and a summary (currently `143 tests, 2835 checks, 0 failed`). The process exits with code 0 if all tests pass and 1 if any fail. To run only some test files, add a name filter: `-- save_load`.
+Prints one line per test and a summary (currently `161 tests, 3105 checks, 0 failed`). The process exits with code 0 if all tests pass and 1 if any fail. To run only some test files, add a name filter: `-- save_load`.
 
 ### Check the main scene without playing
 
@@ -105,9 +106,9 @@ Prints one line per test and a summary (currently `143 tests, 2835 checks, 0 fai
 godot --path game -- --self-check
 ```
 
-Run it with a display (on Linux without one: `xvfb-run godot --path game -- --self-check`). Since the M1-P polish rounds it checks things that need drawing, such as the saved game's picture and panel layout, so with `--headless` it reports problems that are not real (seen 2026-12-17).
+Run it with a display (on Linux without one: `xvfb-run godot --path game -- --self-check`). It checks the Maynard Street game; add `--scenario fixture_street_spring_1950` to check Fixture Street. Since the M1-P polish rounds it checks things that need drawing, such as the saved game's picture and panel layout, so with `--headless` it reports problems that are not real (seen 2026-12-17).
 
-Loads the main scene, confirms the music, chimes, interface sounds and ambience loaded, gives one order, runs a day and a half through the same path as play (bubbles, notices and all), opens every building page, person pages and the week's paper, tries the postcard view and the folding cards, runs on into week 3 to check the paper's week-on-week comparison, saves and loads through the menu's own code into a scratch folder and confirms the state is identical, and prints `SELF-CHECK  passed` or the problems found. It never writes the player's settings, tips, save picture or screenshots. Exits with code 0 only if all is well. It cannot tell you whether the picture looks right or the music sounds right.
+Loads the main scene, confirms the music, chimes, interface sounds and ambience loaded, gives one order, runs a day and a half through the same path as play (bubbles, notices and all), opens every building page, person pages and the week's paper, checks that the place badge says what the area data says (and on Maynard Street that every building shows its record and the credit line), tries the postcard view and the folding cards, runs on into week 3 to check the paper's week-on-week comparison, saves and loads through the menu's own code into a scratch folder (loading by the scenario recorded in the save) and confirms the state is identical, and prints `SELF-CHECK  passed` or the problems found. It never writes the player's settings, tips, save picture or screenshots. Exits with code 0 only if all is well. It cannot tell you whether the picture looks right or the music sounds right.
 
 ### Take a screenshot without playing
 
@@ -115,7 +116,7 @@ Loads the main scene, confirms the music, chimes, interface sounds and ambience 
 godot --path game -- --screenshot /tmp/street.png --minutes 600
 ```
 
-Needs a display (on Linux, prefix `xvfb-run`). Starts a new game, runs the given number of game minutes, saves a picture of the window and quits. Options: `--zoom <factor>`; `--large-text`; `--feed <all|household|money|neighbors>`; and `--show <name>` to open something first, where the name is one of `title`, `welcome`, `menu`, `settings`, `help`, `week`, `building`, `store`, `neighbor`, `person`, `member`, `story`, `tip`, `paused`, `banner`, `leave`, `postcard`, `folded`, `visit` (the selected member invites the neighbor they know best and the screenshot is taken as the guest arrives) and `person_menu` (the person menu over a neighbor out on the street). Screenshot runs neither read nor write the player's settings.
+Needs a display (on Linux, prefix `xvfb-run`). Starts a new game, runs the given number of game minutes, saves a picture of the window and quits. It shows the Maynard Street game unless `--scenario fixture_street_spring_1950` is given. Options: `--zoom <factor>`; `--look <building id>` (put that building in the middle of the map); `--large-text`; `--feed <all|household|money|neighbors>`; and `--show <name>` to open something first, where the name is one of `title`, `welcome`, `menu`, `settings`, `help`, `week`, `building` (the player's home), `store`, `neighbor`, `person`, `member`, `story`, `tip`, `paused`, `banner`, `leave`, `postcard`, `folded`, `visit` (the selected member invites the neighbor they know best and the screenshot is taken as the guest arrives) and `person_menu` (the person menu over a neighbor out on the street). Screenshot runs neither read nor write the player's settings.
 
 ### Run three days with nobody playing
 
@@ -123,7 +124,7 @@ Needs a display (on Linux, prefix `xvfb-run`). Starts a new game, runs the given
 godot --headless --path game --script res://tools/run_days.gd -- --days 3 --seed 1950
 ```
 
-Prints the conversations that happened, how neighbors now regard each other, and a state hash. With seed 1950 and 3 days the hash should be `61f098b6710f27db1f87c93d8fe4f9ccd3335a1e0bcb46d1205c1e3a1e632c35` (since M1-C, 2026-12-17).
+Prints the conversations that happened, how neighbors now regard each other, and a state hash. The command-line tools run Fixture Street unless told otherwise, so their reference hashes stay comparable. With seed 1950 and 3 days the hash should be `61f098b6710f27db1f87c93d8fe4f9ccd3335a1e0bcb46d1205c1e3a1e632c35` (since M1-C, 2026-12-17). On Maynard Street (`-- --days 3 --seed 1950 --scenario maynard_street_spring_1950`) it should be `c0ebd4c8754c1d23a22a5f40e656e5df9bfa4a2bde9e0690144c8deeb904fa7d` (since M1-D, 2026-12-18).
 
 ### Run the whole decade headless
 
@@ -131,7 +132,7 @@ Prints the conversations that happened, how neighbors now regard each other, and
 godot --headless --path game --script res://tools/run_decade.gd -- --seed 1950
 ```
 
-Advances from 1 January 1950 to the end of 1959 day by day and prints `Events logged: 5388` and a state hash. With seed 1950 the hash should be `02223baacb817ae233c185ef423ea7f57cee2bf11ceaf7ff4f8ea8eaef4f28ae` (since M1-C, 2026-12-17; the saved state gained the pending-invitation field). The same seed always gives the same hash.
+Advances from 1 January 1950 to the end of 1959 day by day and prints `Events logged: 5388` and a state hash. With seed 1950 the hash should be `02223baacb817ae233c185ef423ea7f57cee2bf11ceaf7ff4f8ea8eaef4f28ae` (since M1-C, 2026-12-17; the saved state gained the pending-invitation field). On Maynard Street (`-- --seed 1950 --scenario maynard_street_spring_1950`) it prints `Events logged: 19313` and the hash `2e8d4e66d6c8e2f286fc1e4981ce582027b21a705db5bda0fbe2b03403fd0b3e` (since M1-D, 2026-12-18; the area's records are those valid on the scenario's start date for the whole run, so No. 63 never appears, P-038). The same seed always gives the same hash.
 
 ### Measure the first week
 
@@ -139,7 +140,7 @@ Advances from 1 January 1950 to the end of 1959 day by day and prints `Events lo
 godot --headless --path game --script res://tools/playtest_week.gd
 ```
 
-Runs the scenario's first week with nobody giving orders and prints where the time went, how low each need fell, how many conversations there were, and each household's money. With the scenario's own seed (1950) the hash at the end should be `bda19f04070b93124cf311c5a7fb4b3c51662bc7fbac83393e288c5701306ab4` (since M1-C, 2026-12-17). It also prints the M1-C figures: calls at friendly and other households, sitting out beside a Friend, children playing together, and the week's things to try. Add `-- --scripted` to run the week and a day again with a player bringing meals to a neighbor and inviting one over, and print what changed (its own hash is printed separately; the last line is still the unattended week's). It measures the simulation; it is not a substitute for a person playing.
+Runs the scenario's first week with nobody giving orders and prints where the time went, how low each need fell, how many conversations there were, and each household's money. With the scenario's own seed (1950) the hash at the end should be `bda19f04070b93124cf311c5a7fb4b3c51662bc7fbac83393e288c5701306ab4` (since M1-C, 2026-12-17). On Maynard Street (`-- --scenario maynard_street_spring_1950`) it should be `e05d32359880fb8e60506492d822a516c41a79dbc11320d8bc708516ca29851c` (since M1-D, 2026-12-18). It also prints the M1-C figures: calls at friendly and other households, sitting out beside a Friend, children playing together, and the week's things to try. Add `-- --scripted` to run the week and a day again with a player bringing meals to a neighbor and inviting one over, and print what changed (its own hash is printed separately; the last line is still the unattended week's). It measures the simulation; it is not a substitute for a person playing.
 
 ### Validate the data files
 

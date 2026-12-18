@@ -1,12 +1,12 @@
 # Handoff
 
-Last updated: 2026-12-18, by Claude (Opus 5.5), during **M1-D part 2** (steps 1 to 5 committed; step 6, runs and documents, next). M1-C is accepted (D-068); M1-D is authorized (D-069).
+Last updated: 2026-12-18, by Claude (Opus 5.5), at the end of **M1-D part 2**. **M1-D "Maynard Street" is built and awaits Derek's judgment** (`docs/M1_PLAYTEST.md` §7 and §8). M1-C is accepted (D-068); M1-D was authorized as D-069.
 
 This file says what is in progress and what is next. Settled matters are in [DECISIONS.md](../DECISIONS.md) and [ROADMAP.md](ROADMAP.md) and are not repeated here. Read `DECISIONS.md` first, then this.
 
 ## 1. Session goal
 
-M1-D, "Maynard Street" (D-069): move the game from the fictional Fixture Street to the real Oliver St. end of Maynard St., in two parts. **Part 1 (this session) is done: the area as data only.** Part 2, the scenario, is for a later session.
+M1-D, "Maynard Street" (D-069): move the game from the fictional Fixture Street to the real Oliver St. end of Maynard St., in two parts. **Both parts are done.** Part 1 entered the area as historical data; part 2 (§1b) put an invented scenario on it and made it the default game.
 
 What part 1 did (commits "Research: scale, orientation…", "Data: Maynard St. area…", "Load and check researched areas…", and the documentation commit):
 
@@ -16,7 +16,7 @@ What part 1 did (commits "Research: scale, orientation…", "Data: Maynard St. a
 - **Proposals** P-034 (coordinate reference), P-035 (building representation), P-036 (area extent and exits), P-037 (record shapes, findings rule); open question Q-021 (which records a scenario uses on its start date). None confirmed.
 - **Picture for checking**: an overlay of every lot and footprint on the 1951 image was drawn and looked at until the outlines sat on the drawn buildings (No. 63 also on the 1957 image). It is a scratch file in the cloud workspace (`/tmp/maynard_check/overlay_1951.png`), not committed; to redraw it, map the data back to pixels with the inverse of the conversion in `research/sanborn/maynard_measure.py`.
 
-## 1b. Part 2 progress (in progress)
+## 1b. Part 2 (done)
 
 Part 2 is being built in six steps, one commit each (task list in §1a and the session brief): (1) Q-021 and the store as fiction, (2) floor plans, (3) the scenario, (4) Maynard as the default game and its wording, (5) the map view, (6) runs, hashes and documents.
 
@@ -25,16 +25,11 @@ Part 2 is being built in six steps, one commit each (task list in §1a and the s
 - **Step 3 done:** the name pool (P-041) and the scenario `maynard_street_spring_1950` (P-042).
 - **Step 4 done:** New game starts Maynard Street; Fixture Street with `-- --scenario fixture_street_spring_1950` (also for `--self-check` and `--screenshot`, which default to Maynard); Continue and Load use the save's own scenario (P-044). Every on-screen statement of what the place is comes from the area data through `describe.gd`'s `place()` (P-043; four descriptive fields added to the Maynard area record): teal badge in every view, title subtitle and note, welcome, help, the weekly paper's line, the building page's stamp; the fixture keeps its red "FICTIONAL TEST STREET". The building page for a documented building shows the record: readings with status dots, how each uncertain part is known, dates, sources, credit line (P-045). The self-check passes on both scenarios and now checks the badge words and that every Maynard building shows a record.
 - **Step 5 done:** world_view draws the Maynard area (P-047): Oliver St. meeting Maynard St. at a T with sidewalks and cut curbs, streets running on only past exits, garages as flat-roofed outbuildings with invented driveways, 1½-story houses lower with steeper roofs and dormers, porches where mapped, the frame store in clapboard with its awning and the scenario's label, fences and street furniture kept off streets and drives, fewer overlapping bubbles and pills when zoomed out. Walks between the two streets turn at the corner (P-046, `Area.route`; fixture hashes unchanged, Maynard's change). Draw time with 53 residents at zoom 1, still camera (temporary harness, view only, under xvfb in the cloud VM): about 1.8–2.8 ms by day and 2.9–3.6 ms at 21:00; the fixture 1.5 / 1.9 ms on the same harness. Screenshots in `/tmp/shots/` of the cloud workspace (not committed).
-- Next: step 6, record runs and hashes (README, M1_PLAYTEST M1-D section) and update ROADMAP, CLAUDE.md, GAME_DESIGN, ARCHITECTURE, WORLD_DATA_MODEL.
+- **Step 6 done:** runs recorded (§3); Maynard hashes in the README beside the fixture's; the README's play section describes Maynard as the default and how to start the fixture; `docs/M1_PLAYTEST.md` §7 compares the Maynard unattended week with the fixture's and §8 is left for Derek's judgment; ROADMAP, CLAUDE.md "Current phase", GAME_DESIGN, ARCHITECTURE and WORLD_DATA_MODEL updated.
 
-## 1a. What part 2 needs
+## 1a. What part 2 needed (all handled)
 
-1. **Q-021 first:** the loader loads every record. A spring 1950 scenario should show the two vacant lots (`pc_maynard_s03`, `pc_maynard_s04`) and the "A1" garage, and not No. 63 or its 1957 lot. Decide the rule (recommendation in Q-021) and where it lives (scenario-time filter in the loader is the simple choice; the core must still name no place).
-2. **The store's hours as fiction.** The historical layer has the building `bd_oliver_178_store` but no institution, because nothing about its business is documented. Part 2 must add an institution record with `"status": "fictional"` hours and a non-name label ("Store, 178 Oliver St." or similar; never an invented business name). The loader reads institutions only from area files today, so it needs a place for fictional institutions, e.g. scenario records of type `institution` (fiction layer); that is a shape change for `WORLD_DATA_MODEL.md` and a proposal.
-3. **Interiors per building type.** Buildings here are `dwelling`, `garage` and `store` (P-035); the only floor plan is for the fixture's `single-family`/`two-family`. New fictional floor plans are needed for `dwelling` (1, 1½ and 2 stories; footprints about 21–34 ft by 22–39 ft) and probably `store`; garages need none. `stories` is whole with `half_story` for 1½.
-4. **The scenario** (`data/fiction/scenarios/`): households in dwellings only (not garages), residents named per Q-017, nothing taken from real records (CLAUDE.md rule 7). The map does not say how many households lived in 46·48, 55 57 or 59-61 (F-063); any choice is fiction.
-5. **Presentation checks.** The view treats footprints as rectangles (they are) and frames the map from lots and streets; Maynard St. is about 495 ft long, larger than Fixture Street (330 ft), and there are two streets and garages. Look at it running. The fixture banner must not appear. `Area.add_record` keeps only some building fields (no `half_story`, `construction`, `roof`, `porches`, `field_provenance`), and `sim/reports/building_info.gd` reports the record-level status and `stories` only, so a 1½-story house would show as 1 story and a measured (probable) footprint under a verified record: part 2 should decide what the building page shows from the historical record.
-6. A person should look at the overlay picture and the measured lots before the geometry is relied on; the "A1"/"J." meaning and porch readings stay as they are (D-066).
+Q-021 is answered by P-038; the store's kind and hours are fiction by P-039; floor plans by P-040; the scenario by P-041 and P-042; the presentation by P-043 to P-047. Still true: a person should look at the overlay picture and the measured lots before the geometry is relied on, and the "A1"/"J." meaning and porch readings stay as they are (D-066).
 
 ## 2. M1-P rounds
 
@@ -62,24 +57,32 @@ Known from the rounds, not acted on:
 
 ## 3. Test status
 
-Run in the cloud on Linux, Godot 4.7.2 stable, on 2026-12-17 at M1-D part 1:
+Run in the cloud on Linux, Godot 4.7.2 stable, on 2026-12-18 at M1-D part 2 step 6 (after commit `05398fd`):
 
 | Command | Result |
 |---|---|
-| `godot --headless --path game --script res://tests/run_tests.gd` | `151 tests, 2995 checks, 0 failed` (exit 0) |
-| `godot --headless --path game --script res://tools/validate_data.gd` | `Data validation: 0 error(s).` (now also loads `historical/areas/maynard_street`) |
+| `godot --headless --path game --script res://tests/run_tests.gd` | `161 tests, 3105 checks, 0 failed` (exit 0) |
+| `godot --headless --path game --script res://tools/validate_data.gd` | `Data validation: 0 error(s).` |
+| `xvfb-run -a godot --path game -- --self-check` (Maynard Street, the default) | `SELF-CHECK  passed` (exit 0) |
+| `xvfb-run -a godot --path game -- --self-check --scenario fixture_street_spring_1950` | `SELF-CHECK  passed` (exit 0) |
+| `run_days.gd -- --days 3 --seed 1950` | `61f098b6710f27db1f87c93d8fe4f9ccd3335a1e0bcb46d1205c1e3a1e632c35` (unchanged) |
+| `run_decade.gd -- --seed 1950` | `Events logged: 5388`, `02223baacb817ae233c185ef423ea7f57cee2bf11ceaf7ff4f8ea8eaef4f28ae` (unchanged) |
+| `playtest_week.gd` | `bda19f04070b93124cf311c5a7fb4b3c51662bc7fbac83393e288c5701306ab4` (unchanged) |
+| `run_days.gd -- --days 3 --seed 1950 --scenario maynard_street_spring_1950` | `c0ebd4c8754c1d23a22a5f40e656e5df9bfa4a2bde9e0690144c8deeb904fa7d` |
+| `run_decade.gd -- --seed 1950 --scenario maynard_street_spring_1950` | `Events logged: 19313`, `2e8d4e66d6c8e2f286fc1e4981ce582027b21a705db5bda0fbe2b03403fd0b3e` |
+| `playtest_week.gd -- --scenario maynard_street_spring_1950` | `e05d32359880fb8e60506492d822a516c41a79dbc11320d8bc708516ca29851c` (the step 3 value `cd4b598f…` changed with P-046, the corner routing) |
 
-Part 1 changed no simulation behaviour and no fixture data, so the reference hashes from M1-C step 8 still stand; they were not rerun in this session: `run_days` `61f098b6…`, `run_decade` `02223baa…` (5388 events), `playtest_week` `bda19f04…` (full values in the README). The self-check was not run (no presentation change).
+The fixture hashes are unchanged because the only simulation change in part 2 after step 3 (P-046) never applies to an area with one street. Nobody has played the Maynard game by hand; on the Mac the self-check and hashes have not been run.
 
 ## 4. Remaining tasks, in order
 
-M1-D (D-069), part 2, in progress. Done and committed: step 1 (scenarios use records valid on their start date, P-038; fictional institutions added by a scenario, P-039), step 2 (fictional floor plans for the mapped types, P-040), step 3 (name pool, P-041; the scenario `maynard_street_spring_1950` with 18 households and 53 residents, player household the Dellows at No. 60, P-042; `--scenario <id>` on run_days, run_decade and playtest_week, which still default to the fixture so the README hashes are unchanged). A Maynard unattended week runs headless: hash `cd4b598f421beb2ef90d547a6e834d5bc62e2ac34e0e99e5343fdce558f7721c` (not yet recorded in the README).
+M1-D is built. What is left is Derek's:
 
-Still to do:
-1. ~~Step 4~~ done (P-043 to P-045).
-2. ~~Step 5~~ done (P-046, P-047). Was: world_view draws the Maynard area well (Oliver crossing, garages as outbuildings, 1½-story houses, decorations kept off footprints and streets, camera fit, minimap, exits); screenshots checked.
-3. Step 6: self-check on Maynard (or both), record the Maynard hash and figures in README and an M1-D section of `docs/M1_PLAYTEST.md`; update ROADMAP, CLAUDE.md current phase, GAME_DESIGN, ARCHITECTURE, WORLD_DATA_MODEL.
-4. Derek: confirm or change P-030 to P-042; play the Maynard game.
+1. Play the Maynard Street game (`godot --path game`, New game) and give the M1-D judgment (`docs/M1_PLAYTEST.md` §8; the questions are at the end of §7).
+2. Confirm or change the open proposals: P-030 to P-033 (M1-C readings and goals), P-034 to P-037 (the area as data), P-038 to P-042 (scenario mechanics and the scenario itself), P-043 to P-047 (wording from the area data, Maynard as default, the building page, corner routing, how the view draws a researched area).
+3. Optionally check the measured geometry against the overlay picture (§1) and run the checks on the Mac (§3).
+
+Known from this part, not acted on: a resident can be held in back-to-back conversations at the crowded store until her hunger reaches 0 (§7 of the playtest; a consequence of D-043/D-051 on a busier street); friendship forms more slowly on a street of 53; at zoom 1 the whole area is small in the map frame.
 
 ## 5. Earlier sessions
 
