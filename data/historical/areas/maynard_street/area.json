@@ -6,6 +6,10 @@
    "id": "ar_maynard_oliver_end",
    "type": "area",
    "name": "Maynard St., Oliver St. end (Linden, Malden, Mass.)",
+   "short_name": "Maynard St., Malden",
+   "mapped_from": "the 1951 Sanborn map",
+   "mapped_from_full": "the Sanborn fire insurance map of Malden, Mass., sheet 62, in the volume corrected to March 1951, with the changes shown on the 1957 sheet",
+   "credit_line": "Library of Congress, Geography and Map Division, Sanborn Maps Collection",
    "boundary": [
     [
      19.0,
@@ -67,7 +71,7 @@
       "finding_id": "F-061"
      }
     ],
-    "note": "The coordinate reference is Claude's measurement (F-066, F-067), not checked by a person. The boundary is a design choice (P-036): the rows Derek set (D-066) plus Oliver St. up to the Bellvale St. street line and the store lot; it makes no historical claim.",
+    "note": "The coordinate reference is Claude's measurement (F-066, F-067), not checked by a person. The boundary is a design choice (P-036): the rows Derek set (D-066) plus Oliver St. up to the Bellvale St. street line and the store lot; it makes no historical claim. short_name, mapped_from and mapped_from_full say, for the game's interface, where the area's records were read from (P-043); credit_line is the Library of Congress's credit line, quoted from the item record (S-SANBORN-LOC-IIIF, rights field), shown wherever the map's readings are shown (D-067).",
     "entered_by": "Claude",
     "entered_on": "2026-12-17"
    }
