@@ -30,6 +30,11 @@ var institutions: Dictionary = {}
 ## building_id -> {module_id, name, rooms: {room_id: {id, name, kind, rect}}}.
 ## Interiors are always fictional floor plans (D-032); rect is [x, y, w, h] in inches.
 var interiors: Dictionary = {}
+## The area record of a researched area ({} for a stand-in): its name, the
+## words the interface uses for where the records were read from, the
+## source's credit line, and its provenance. Kept as read for the interface
+## (D-023); the simulation does not use it.
+var area_record: Dictionary = {}
 
 
 func sorted_building_ids() -> Array:
@@ -207,6 +212,8 @@ func add_record(record: Dictionary) -> void:
 				"hours": record.get("hours", {}),
 				"provenance": record.get("provenance", {}),
 			}
+		"area":
+			area_record = record.duplicate(true)
 		"exit":
 			exits[record["id"]] = {"id": record["id"], "point": _to_inches(record["point"])}
 

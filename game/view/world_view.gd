@@ -41,6 +41,10 @@ const MAP_RECT: Rect2 = Rect2(262, 70, 638, 430)
 const INTERIOR_RECT: Rect2 = Rect2(20, 70, 232, 300)
 const FOOT: float = 12.0
 const STORY_HEIGHT_INCHES: float = 120.0
+## The knee wall of a half story and the wall of a garage, in inches.
+const HALF_STORY_KNEE_INCHES: float = 36.0
+const GARAGE_WALL_INCHES: float = 96.0
+const STORE_BRICK: Color = Color(0.68, 0.38, 0.31)
 const CLICK_RADIUS: float = 16.0
 const FAN_SPACING: float = 14.0
 const CHILD_AGE: int = 13
@@ -2316,7 +2320,55 @@ func _draw_lamp_pools() -> void:
 # --- Buildings ---------------------------------------------------------------
 
 func _wall_height(building: Dictionary) -> float:
-	return float(building["stories"]) * STORY_HEIGHT_INCHES
+	return wall_height_inches(building)
+
+
+## How the exterior facts of a building record are drawn, shared with the
+## building page's sketch. Heights in inches: a story is 10 ft; a half story
+## (1½, as printed) adds a low knee wall under a steeper roof; a garage is one
+## low story.
+static func wall_height_inches(building: Dictionary) -> float:
+	if is_garage(building):
+		return GARAGE_WALL_INCHES
+	var wall: float = float(maxi(1, int(building["stories"]))) * STORY_HEIGHT_INCHES
+	if building.get("half_story", false) == true:
+		wall += HALF_STORY_KNEE_INCHES
+	return wall
+
+
+static func is_garage(building: Dictionary) -> bool:
+	return str(building.get("building_type", "")) == "garage"
+
+
+## A porch is drawn where the record maps one (a dashed outline, read as a
+## porch: a hypothesis, D-066) and, on a stand-in street, on its two-family
+## houses as before.
+static func has_porch(building: Dictionary) -> bool:
+	return not (building.get("porches", []) as Array).is_empty() or str(building.get("building_type", "")) == "two-family"
+
+
+## Whether the record says frame construction (clapboard is drawn).
+static func is_frame(building: Dictionary) -> bool:
+	return str(building.get("construction", "")) == "frame"
+
+
+## A store's wall: brick unless the record says frame, when it is painted
+## clapboard in a colour chosen from its ID, like the houses.
+static func store_wall(building: Dictionary) -> Color:
+	if is_frame(building):
+		return SIDING[absi(str(building["id"]).hash()) % SIDING.size()]
+	return STORE_BRICK
+
+
+## A garage's wall, from the construction the record gives: concrete block,
+## metal-clad frame or iron, or frame.
+static func garage_wall(building: Dictionary) -> Color:
+	match str(building.get("construction", "")):
+		"concrete block":
+			return Color(0.72, 0.71, 0.67)
+		"metal-clad frame or iron":
+			return Color(0.56, 0.58, 0.60)
+	return SIDING[absi((str(building["id"]) + "garage").hash()) % SIDING.size()]
 
 
 func _is_store(building: Dictionary) -> bool:

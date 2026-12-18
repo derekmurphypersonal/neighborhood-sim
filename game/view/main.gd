@@ -31,7 +31,10 @@ const PersonPage := preload("res://view/person_page.gd")
 const StoryCards := preload("res://view/story_cards.gd")
 const WeekPaper := preload("res://view/week_paper.gd")
 
-const SCENARIO: String = "fixture_street_spring_1950"
+## The game New game starts. Fixture Street stays for development:
+## `-- --scenario fixture_street_spring_1950` (also with --screenshot and
+## --self-check).
+const DEFAULT_SCENARIO: String = "maynard_street_spring_1950"
 ## Game minutes per real second for each speed setting.
 const SPEEDS: Array[int] = [0, 1, 10, 60]
 const MAX_TICKS_PER_FRAME: int = 240
@@ -115,6 +118,9 @@ const QUIET_INDOORS: Array[String] = ["At home", "Deciding what to do", "Heading
 ## The one saved game. Where saves belong in an exported build is still an
 ## open question (Q-016); for now it is the per-user data folder.
 var save_path: String = "user://saved_game.json"
+## The scenario a new game starts (DEFAULT_SCENARIO unless --scenario names
+## another). A saved game is always loaded with the scenario it records.
+var scenario_id: String = DEFAULT_SCENARIO
 var simulation: Simulation
 var _layer: CanvasLayer
 var world_view: WorldView
@@ -208,6 +214,8 @@ func _ready() -> void:
 			_screenshot_feed = args[i + 1]
 		if args[i] == "--minutes" and args[i + 1].is_valid_int():
 			_screenshot_minutes = args[i + 1].to_int()
+		if args[i] == "--scenario":
+			scenario_id = args[i + 1]
 	_checking = args.has("--self-check")
 	var trial: bool = _checking or _screenshot_path != ""
 	# Screenshots in Large text; never saved (trial runs write no settings).
@@ -288,7 +296,7 @@ func _build_front_layers() -> void:
 ## Makes a new game from the scenario and puts it on screen. Returns false
 ## (and says why on screen) if the scenario cannot be loaded.
 func _start_new_game() -> bool:
-	var world: Dictionary = WorldLoader.load_world(SCENARIO)
+	var world: Dictionary = WorldLoader.load_world(scenario_id)
 	if not world["errors"].is_empty():
 		var message: Label = Label.new()
 		message.text = "Could not load the scenario:\n" + "\n".join(world["errors"])
@@ -500,6 +508,7 @@ func _week_so_far() -> String:
 ## Saves the game. Returns "" or the reason it could not be saved.
 func _save_game() -> String:
 	var problem: String = SaveGame.write_file(save_path, SaveGame.to_text(simulation))
+	_scenario_start = -1
 	if problem == "":
 		_write_thumbnail()
 	_show_menu("Game saved." if problem == "" else "The game could not be saved: %s" % problem)
@@ -513,8 +522,7 @@ func _load_game() -> String:
 	if not saved["ok"]:
 		_show_menu("There is no saved game to load.")
 		return saved["error"]
-	var world: Dictionary = WorldLoader.load_world(SCENARIO)
-	var restored: Dictionary = SaveGame.restore(saved["text"], world)
+	var restored: Dictionary = SaveGame.restore(saved["text"], _world_for_save(saved["text"]))
 	if not restored["ok"]:
 		_show_menu("The saved game could not be loaded: %s" % restored["error"])
 		return restored["error"]
@@ -564,6 +572,8 @@ func _open_help() -> void:
 		speed_index = 0
 		_pending_minutes = 0.0
 	_sound("sheet_open")
+	var place: Dictionary = _place_words()
+	_help_sheet.set_place(place.get("help_badge", ""), place.get("help_heading", ""), place.get("help_text", ""))
 	_help_sheet.open()
 
 
@@ -642,12 +652,46 @@ func _say(text: String) -> void:
 func _show_title(fade_in: bool) -> void:
 	_title.visible = true
 	_title.show_note("")
+	_set_title_place()
 	var preview: Dictionary = _save_preview()
 	_title.set_can_continue(preview["exists"], preview["text"] if preview["exists"] else "", preview["texture"])
 	_title.play_intro()
 	if fade_in:
 		_fader.color.a = 1.0
 		_fade_to(0.0, FADE_IN_SECONDS * 1.4)
+
+
+## The title's subtitle and its note on what is real and what invented, for
+## the game New game starts, from that scenario's data.
+func _set_title_place() -> void:
+	var world: Dictionary = WorldLoader.load_world(scenario_id)
+	var place: Dictionary = _place_words(world)
+	if place.is_empty():
+		_title.set_place("", "", "", true)
+		return
+	_title.set_place("A week on %s" % _scenario_title(world["scenario"]), place["note"], place["tooltip"], place["fictional"])
+
+
+## describe.gd's words on the place for the game on screen, or with none for
+## the given world (by default the one New game would start); {} if that
+## scenario cannot be loaded.
+func _place_words(world: Dictionary = {}) -> Dictionary:
+	if simulation != null and world.is_empty():
+		return Describe.place(simulation.area, simulation.state.households[simulation.state.player_household_id()]["home_id"])
+	if world.is_empty():
+		world = WorldLoader.load_world(scenario_id)
+	if not world["errors"].is_empty():
+		return {}
+	var home_id: String = ""
+	for household: Dictionary in world["households"]:
+		if household.get("player_controlled", false) == true:
+			home_id = str(household["home_id"])
+	return Describe.place(world["area"], home_id)
+
+
+## A scenario's title without its bracketed remark: "Maynard Street, spring 1950".
+static func _scenario_title(scenario: Dictionary) -> String:
+	return str(scenario.get("title", "")).get_slice(" (", 0)
 
 
 ## The saved game, for the menu and the title: whether there is one, the day
@@ -748,7 +792,7 @@ func _on_continue() -> void:
 	if not saved["ok"]:
 		_title.show_note("There is no saved game to continue.")
 		return
-	var restored: Dictionary = SaveGame.restore(saved["text"], WorldLoader.load_world(SCENARIO))
+	var restored: Dictionary = SaveGame.restore(saved["text"], _world_for_save(saved["text"]))
 	if not restored["ok"]:
 		_title.show_note("The saved game could not be loaded: %s" % restored["error"])
 		return
@@ -1183,12 +1227,29 @@ func _week_number(day_index: int) -> int:
 
 
 ## The scenario's first day. With no game on screen (the title's preview of
-## the saved game) the scenario is read once and remembered.
+## the saved game) the saved game's scenario is read and remembered.
 func _start_day() -> int:
+	if simulation != null:
+		return int(SimDate.parse_iso(str(simulation.world["scenario"].get("start_date", ""))))
 	if _scenario_start < 0:
-		var scenario: Dictionary = simulation.world["scenario"] if simulation != null else WorldLoader.load_world(SCENARIO)["scenario"]
-		_scenario_start = int(SimDate.parse_iso(str(scenario.get("start_date", ""))))
+		var saved: Dictionary = SaveGame.read_file(save_path)
+		var world: Dictionary = _world_for_save(saved["text"]) if saved["ok"] else WorldLoader.load_world(scenario_id)
+		_scenario_start = int(SimDate.parse_iso(str(world["scenario"].get("start_date", ""))))
 	return _scenario_start
+
+
+## The world a saved game was made in: the scenario its file records, or the
+## one a new game would start if the file does not say (SaveGame.restore then
+## gives the reason it cannot be loaded).
+func _world_for_save(text: String) -> Dictionary:
+	var parsed: Dictionary = SaveGame.parse(text)
+	var saved_scenario: String = scenario_id
+	if parsed["ok"]:
+		saved_scenario = str(parsed["document"].get("scenario_id", scenario_id))
+	var world: Dictionary = WorldLoader.load_world(saved_scenario)
+	if not world["errors"].is_empty() and saved_scenario != scenario_id:
+		return WorldLoader.load_world(scenario_id)
+	return world
 
 
 # --- Selecting and ordering --------------------------------------------------
@@ -1664,13 +1725,18 @@ func _self_check() -> void:
 	else:
 		print("SELF-CHECK  saved game preview reads \"%s\" with no picture written" % preview["text"])
 	simulation.advance_minutes(120)
+	# A saved game loads with the scenario it records, whatever New game
+	# would start: here New game is pointed at no scenario at all.
+	var new_game_scenario: String = scenario_id
+	scenario_id = "(none)"
 	var load_problem: String = _load_game()
+	scenario_id = new_game_scenario
 	if load_problem != "":
 		problems.append("loading from the menu failed: " + load_problem)
 	elif simulation.state_hash() != saved_hash:
 		problems.append("the loaded game is not the game that was saved")
 	else:
-		print("SELF-CHECK  saved and loaded through the menu; the state is identical")
+		print("SELF-CHECK  saved and loaded through the menu, with the save's own scenario (%s); the state is identical" % simulation.world["scenario"]["id"])
 	if hud.story_cards.count() != 0:
 		problems.append("a loaded game showed story cards for what was already true")
 	var thumb_time: int = FileAccess.get_modified_time(user_thumb) if FileAccess.file_exists(user_thumb) else -1
@@ -1683,6 +1749,7 @@ func _self_check() -> void:
 	DirAccess.remove_absolute(save_path.get_base_dir())
 	if _last_activity.size() != simulation.state.people.size():  # one per resident
 		problems.append("not everyone has an activity bubble")
+	_check_place_words(problems)
 	_check_help_and_focus(problems)
 	await _check_postcard_and_folds(problems)
 	await _check_front_screens(problems)
@@ -1814,6 +1881,33 @@ func _audio_players() -> Array[AudioStreamPlayer]:
 		if child is AudioStreamPlayer:
 			players.append(child as AudioStreamPlayer)
 	return players
+
+
+## Part of the self-check: the badge on the street says what the area data
+## says the place is (made up, or a real street with invented people), and a
+## researched place's buildings show their record with a credit line.
+func _check_place_words(problems: Array[String]) -> void:
+	var place: Dictionary = _place_words()
+	var shown: Array[String] = hud.badge_lines()
+	if shown != Array(place["badge"], TYPE_STRING, "", null):
+		problems.append("the place badge reads %s, the area data %s" % [str(shown), str(place["badge"])])
+	else:
+		print("SELF-CHECK  place badge (%s): %s" % ["made-up street" if place["fictional"] else "researched street", " / ".join(PackedStringArray(shown))])
+	if place["fictional"] != simulation.area.placeholder:
+		problems.append("the place words disagree with the area about whether it is made up")
+	var documented: int = 0
+	for building_id: String in simulation.area.sorted_building_ids():
+		var info: Dictionary = BuildingInfo.describe(simulation, building_id)
+		if info["exterior"]["documented"]:
+			documented += 1
+			if (info["exterior"]["readings"] as Array).is_empty() or str(info["exterior"]["credit_line"]) == "":
+				problems.append("%s is documented but its page has no readings or no credit line" % building_id)
+	if simulation.area.placeholder and documented > 0:
+		problems.append("a made-up street has documented buildings")
+	elif not simulation.area.placeholder and documented != simulation.area.buildings.size():
+		problems.append("only %d of %d buildings on a researched street show a record" % [documented, simulation.area.buildings.size()])
+	else:
+		print("SELF-CHECK  %d of %d buildings show a historical record" % [documented, simulation.area.buildings.size()])
 
 
 ## Part of the self-check: the check must play nothing at all.
@@ -1952,9 +2046,9 @@ func _check_postcard_and_folds(problems: Array[String]) -> void:
 	elif rects["slim"].size.y > POSTCARD_MAP_RECT.position.y or not screen.encloses(rects["slim"]):
 		problems.append("the postcard view's strip is not a slim bar along the top: %s" % str(rects["slim"]))
 	elif not hud.badge_on_screen():
-		problems.append("the fictional-street badge left the screen in the postcard view")
+		problems.append("the place badge left the screen in the postcard view")
 	else:
-		print("SELF-CHECK  V: postcard view, map %s, panels away, the fictional-street badge still on screen" % str(world_view.get_map_rect()))
+		print("SELF-CHECK  V: postcard view, map %s, panels away, the place badge still on screen" % str(world_view.get_map_rect()))
 	_press_key(KEY_ESCAPE, false)
 	arrived = await _settle_layout(WorldView.MAP_RECT)
 	rects = hud.panel_rects()
@@ -2091,7 +2185,8 @@ func _check_front_screens(problems: Array[String]) -> void:
 func _show_for_screenshot() -> void:
 	match _screenshot_sheet:
 		"building":
-			_show_building(simulation.area.sorted_building_ids()[0])
+			# The player's home: on a researched street, its record.
+			_show_building(simulation.state.households[simulation.state.player_household_id()]["home_id"])
 		"store":
 			_show_building(simulation.area.institution_of_kind("store"))
 		"neighbor":
@@ -2217,10 +2312,11 @@ func _screenshot_stories() -> void:
 ## A short welcome at the start of a new game: what this is, and the controls.
 func _show_welcome() -> void:
 	var household: String = simulation.state.households[simulation.state.player_household_id()]["name"]
+	var place: Dictionary = Describe.place(simulation.area, simulation.state.households[simulation.state.player_household_id()]["home_id"])
 	var lines: Array[String] = [
 		"You look after the [b]%s[/b] for one week in spring 1950, minute by minute. The neighbors live their own lives, and so does your family unless you step in." % household,
 		"",
-		"[color=#ffeb8c]Fixture Street is a made-up test street used while the game is being built. It is not a real place, and everyone on it is invented.[/color]",
+		"[color=#ffeb8c]%s[/color]" % place["welcome"],
 		"",
 		"[b]Playing[/b]",
 		"[ul]Click someone in your household (in blue), then click a neighbor to talk, a house to visit, or a room in [i]Inside your home[/i].",
@@ -2235,7 +2331,7 @@ func _show_welcome() -> void:
 		"",
 		"Click a line in [i]What has happened[/i] to see where it happened.",
 	]
-	_open_sheet("Welcome to Fixture Street", "\n".join(lines), [], "Start the week")
+	_open_sheet("Welcome to %s" % place["street"], "\n".join(lines), [], "Start the week")
 
 
 ## Development aid: run some minutes, save a picture of the screen, and quit.

@@ -65,10 +65,10 @@ func comparison_lines() -> Array[String]:
 	return _comparison
 
 
-func _street_name() -> String:
-	var ids: Array = _sim.area.streets.keys()
-	ids.sort()
-	return str(_sim.area.streets[ids[0]]["name"]) if not ids.is_empty() else "Street"
+## What the area data says about the place: the home street's name and the
+## line saying the paper is the game's own (describe.gd's place).
+func _place() -> Dictionary:
+	return Describe.place(_sim.area, _sim.state.households[_sim.state.player_household_id()]["home_id"])
 
 
 func _date(day_index: int) -> String:
@@ -85,15 +85,16 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2(5, 5), size - Vector2(12, 12)), Color(RULE, 0.25), false, 1.0)
 
 	# Masthead.
-	var title: String = "The %s Weekly" % _street_name()
+	var place: Dictionary = _place()
+	var title: String = "The %s Weekly" % place["street"]
 	draw_string(_bold, Vector2(0, 42), title, HORIZONTAL_ALIGNMENT_CENTER, width, 30, INK)
 	draw_line(Vector2(MARGIN, 52), Vector2(width - MARGIN, 52), RULE, 2.0)
 	draw_line(Vector2(MARGIN, 55), Vector2(width - MARGIN, 55), RULE, 0.8)
 	var dateline: String = "%s %s to %s" % ["Week %d:" % _week if _week > 0 else "Week of", _date(_summary["first_day"]), _date(_summary["last_day"])]
 	draw_string(font, Vector2(MARGIN, 70), dateline, HORIZONTAL_ALIGNMENT_LEFT, width * 0.6, 11, INK_SOFT)
-	if _sim.area.placeholder:
-		draw_string(_italic, Vector2(width * 0.5, 70), "A made-up street for testing; not a real place",
-				HORIZONTAL_ALIGNMENT_RIGHT, width * 0.5 - MARGIN, 11, HudArt.CHERRY)
+	# Always said (CLAUDE.md rule 6): the paper is the game's own, its people invented.
+	draw_string(_italic, Vector2(width * 0.5, 70), place["paper_line"],
+			HORIZONTAL_ALIGNMENT_RIGHT, width * 0.5 - MARGIN, 11, HudArt.CHERRY if place["fictional"] else HudArt.TEAL)
 	draw_line(Vector2(MARGIN, 77), Vector2(width - MARGIN, 77), RULE, 0.8)
 
 	# Headline and a factual line under it.

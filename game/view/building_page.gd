@@ -38,6 +38,12 @@ const WORD_COLORS: Dictionary = {
 	"Cool": Color("#4F6E8C"), "Unfriendly": Color("#B5442F"), "Stranger": Color("#9A8676"),
 }
 const PAGE_SIZE: Vector2 = Vector2(576, 456)
+## A documented building's page is larger: the record has more to say.
+const RECORD_PAGE_SIZE: Vector2 = Vector2(840, 528)
+const RECORD_LEFT_W: float = 268.0
+const RECORD_ROW_ONE: Rect2 = Rect2(0, 66, 0, 282)
+const RECORD_ROW_TWO: Rect2 = Rect2(0, 358, 0, 156)
+const RECORD_INSIDE_TOP: float = 262.0
 const MARGIN: float = 16.0
 const LEFT_W: float = 248.0
 const GUTTER: float = 12.0
@@ -62,6 +68,8 @@ var _k: float = 1.0
 ## Where each resident was drawn, for clicks: [Rect2, person ID].
 var _people_rects: Array[Array] = []
 var _hover_person: String = ""
+## Where the record panel was drawn, for its tooltip.
+var _record_rect: Rect2 = Rect2()
 
 
 ## info is BuildingInfo.describe()'s result; viewer_id is the person whose
@@ -71,7 +79,7 @@ func setup(sim: RefCounted, info: Dictionary, viewer_id: String) -> void:
 	_info = info
 	var players: Array = sim.state.households[sim.state.player_household_id()]["member_ids"]
 	_viewer_id = viewer_id if players.has(viewer_id) else str(players[0])
-	custom_minimum_size = PAGE_SIZE
+	custom_minimum_size = RECORD_PAGE_SIZE if _documented() else PAGE_SIZE
 	mouse_filter = Control.MOUSE_FILTER_STOP
 
 
@@ -87,12 +95,19 @@ func _ready() -> void:
 
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
-		var over: String = _person_at((event as InputEventMouseMotion).position)
+		var at: Vector2 = (event as InputEventMouseMotion).position
+		var over: String = _person_at(at)
 		if over != _hover_person:
 			_hover_person = over
 			mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if over != "" else Control.CURSOR_ARROW
-			tooltip_text = "" if over == "" else "Read about %s" % Describe.given_name(_sim, over)
 			queue_redraw()
+		# Over the record, the whole of it: the page shortens long notes.
+		if over != "":
+			tooltip_text = "Read about %s" % Describe.given_name(_sim, over)
+		elif _record_rect.has_point(at) and _documented():
+			tooltip_text = _record_tooltip()
+		else:
+			tooltip_text = ""
 	elif event is InputEventMouseButton:
 		var click: InputEventMouseButton = event
 		if click.button_index == MOUSE_BUTTON_LEFT and not click.pressed:
@@ -115,6 +130,15 @@ func _street_name() -> String:
 	return str(_sim.area.streets[ids[0]]["name"]) if not ids.is_empty() else "This street"
 
 
+func _documented() -> bool:
+	return bool(_info["exterior"]["documented"])
+
+
+## The words on the place from the area data (describe.gd's place).
+func _place() -> Dictionary:
+	return Describe.place(_sim.area, _sim.state.households[_sim.state.player_household_id()]["home_id"])
+
+
 func _is_store() -> bool:
 	return not (_info["institution"] as Dictionary).is_empty()
 
@@ -126,22 +150,36 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size - Vector2(2, 2)), PAPER)
 	draw_rect(Rect2(Vector2(5, 5), size - Vector2(12, 12)), Color(RULE, 0.25), false, 1.0)
 
-	# Heading: the building's label, and for a stand-in area a plain notice.
-	draw_string(_bold, Vector2(MARGIN, 38), _info["label"], HORIZONTAL_ALIGNMENT_LEFT, width * 0.55, 26, INK)
-	if _info["area_placeholder"]:
-		var stamp: Rect2 = Rect2(width - MARGIN - 214, 14, 212, 32)
-		draw_style_box(_pill(Color(HudArt.CHERRY, 0.08), HudArt.CHERRY, 4), stamp)
-		draw_string(_bold, Vector2(stamp.position.x, stamp.position.y + 14), "FICTIONAL TEST BUILDING",
-				HORIZONTAL_ALIGNMENT_CENTER, stamp.size.x, 11, HudArt.CHERRY)
-		draw_string(_italic, Vector2(stamp.position.x, stamp.position.y + 27), "a made-up street; not a real place",
-				HORIZONTAL_ALIGNMENT_CENTER, stamp.size.x, 10, HudArt.CHERRY)
+	# Heading: the building's label, and a stamp saying what kind of place
+	# this is: made up, or a real street whose people are invented.
+	var place: Dictionary = _place()
+	var stamp_color: Color = HudArt.CHERRY if place["fictional"] else HudArt.TEAL
+	var stamp_lines: Array = place["building_stamp"]
+	var stamp_w: float = 18.0 + maxf(_bold.get_string_size(stamp_lines[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x,
+			_italic.get_string_size(stamp_lines[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x)
+	var stamp: Rect2 = Rect2(width - MARGIN - stamp_w - 2.0, 14, stamp_w, 32)
+	draw_string(_bold, Vector2(MARGIN, 38), _info["label"], HORIZONTAL_ALIGNMENT_LEFT, stamp.position.x - MARGIN - 10.0, 26, INK)
+	draw_style_box(_pill(Color(stamp_color, 0.08), stamp_color, 4), stamp)
+	draw_string(_bold, Vector2(stamp.position.x, stamp.position.y + 14), stamp_lines[0], HORIZONTAL_ALIGNMENT_CENTER, stamp.size.x, 11, stamp_color)
+	draw_string(_italic, Vector2(stamp.position.x, stamp.position.y + 27), stamp_lines[1], HORIZONTAL_ALIGNMENT_CENTER, stamp.size.x, 10, stamp_color)
 	draw_line(Vector2(MARGIN, 52), Vector2(width - MARGIN, 52), RULE, 2.0)
 	draw_line(Vector2(MARGIN, 55), Vector2(width - MARGIN, 55), RULE, 0.8)
 
+	if _documented():
+		var left_w: float = RECORD_LEFT_W
+		var rx: float = MARGIN + left_w + GUTTER
+		var rw: float = width - MARGIN - rx - 2.0
+		_draw_elevation(font, Rect2(MARGIN, RECORD_ROW_ONE.position.y, left_w, 186.0))
+		_draw_inside(font, Rect2(MARGIN, RECORD_INSIDE_TOP, left_w, RECORD_ROW_TWO.end.y - RECORD_INSIDE_TOP))
+		_record_rect = Rect2(rx, RECORD_ROW_ONE.position.y, rw, RECORD_ROW_ONE.size.y)
+		_draw_full_record(font, _record_rect)
+		_draw_scenario(font, Rect2(rx, RECORD_ROW_TWO.position.y, rw, RECORD_ROW_TWO.size.y))
+		return
 	var right_x: float = MARGIN + LEFT_W + GUTTER
 	var right_w: float = width - MARGIN - right_x - 2.0
 	_draw_elevation(font, Rect2(MARGIN, ROW_ONE.position.y, LEFT_W, ROW_ONE.size.y))
-	_draw_record(font, Rect2(right_x, ROW_ONE.position.y, right_w, ROW_ONE.size.y))
+	_record_rect = Rect2(right_x, ROW_ONE.position.y, right_w, ROW_ONE.size.y)
+	_draw_record(font, _record_rect)
 	_draw_inside(font, Rect2(MARGIN, ROW_TWO.position.y, LEFT_W, ROW_TWO.size.y))
 	_draw_scenario(font, Rect2(right_x, ROW_TWO.position.y, right_w, ROW_TWO.size.y))
 
@@ -227,6 +265,130 @@ func _draw_record(font: Font, rect: Rect2) -> void:
 	draw_string(_bold, Vector2(x, y + 4.0), "Stand-in exterior", HORIZONTAL_ALIGNMENT_LEFT, w - 70.0, 11, INK)
 	_badge(x + w, y, "INVENTED", FICTION)
 	_facts(font, x, y + 20.0, w, exterior["facts"])
+
+
+## The historical record of a documented building, in two columns: on the
+## left what the map shows (each reading with its own status) and when the
+## record holds; on the right how each less certain part is known. Under
+## both, the sources and the map's credit line (D-067). Long notes are cut
+## short here; the panel's tooltip has them whole.
+func _draw_full_record(font: Font, rect: Rect2) -> void:
+	var exterior: Dictionary = _info["exterior"]
+	var tag: Array = _status_tag(exterior["status"], true)
+	var inner: Rect2 = _panel(rect, "What the record says", tag[0], tag[1])
+	var x: float = inner.position.x
+	var col_w: float = inner.size.x * 0.47
+	var right_x: float = x + col_w + 14.0
+	var right_w: float = inner.end.x - right_x
+	var bottom_band: float = 64.0
+	var y: float = inner.position.y + 9.0
+	# A key to the dots that give each reading's status.
+	var key_x: float = x
+	draw_string(_italic, Vector2(key_x, y), "As mapped:", HORIZONTAL_ALIGNMENT_LEFT, col_w, 10, INK_SOFT)
+	key_x += _italic.get_string_size("As mapped:  ", HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
+	for status: String in ["verified", "probable", "hypothesis"]:
+		draw_circle(Vector2(key_x + 3.5, y - 3.5), 3.5, STATUS_COLORS[status])
+		draw_string(font, Vector2(key_x + 10.0, y), status, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, INK_SOFT)
+		key_x += 16.0 + font.get_string_size(status, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x
+	y += 16.0
+	for reading: Dictionary in exterior["readings"]:
+		var label: String = Describe.FACT_LABELS.get(reading["field"], reading["field"])
+		var status: String = reading["status"]
+		draw_circle(Vector2(x + col_w - 4.0, y - 4.0), 3.5, STATUS_COLORS.get(status, FICTION))
+		var mark_w: float = 9.0
+		var label_w: float = font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
+		draw_string(font, Vector2(x, y), label, HORIZONTAL_ALIGNMENT_LEFT, col_w * 0.5, 10, INK_SOFT)
+		var value_x: float = x + minf(label_w, col_w * 0.5) + 6.0
+		draw_string(_bold, Vector2(value_x, y), str(reading["value"]), HORIZONTAL_ALIGNMENT_RIGHT, x + col_w - mark_w - 5.0 - value_x, 11, INK)
+		draw_line(Vector2(x, y + 4.0), Vector2(x + col_w, y + 4.0), Color(RULE, 0.12), 1.0)
+		y += 16.0
+	var dated: String = Describe.dated_record(exterior["valid"])
+	var limit: float = inner.end.y - bottom_band
+	if dated != "":
+		y += 3.0
+		y = _para(font, x, y + 8.0, col_w, "On the map: " + dated + ".", 10, INK, 3)
+	for detail: String in exterior["details"]:
+		if y > limit - 10.0:
+			break
+		y = _para(_italic, x, y + 1.0, col_w, "Also drawn: " + detail + ".", 9, INK_SOFT, 2)
+
+	# How sure: one entry for each part less certain than the record.
+	var ry: float = inner.position.y + 9.0
+	draw_string(_bold, Vector2(right_x, ry), "HOW IT IS KNOWN", HORIZONTAL_ALIGNMENT_LEFT, right_w, 10, HudArt.TEAL)
+	ry += 6.0
+	draw_line(Vector2(right_x - 7.0, inner.position.y + 2.0), Vector2(right_x - 7.0, limit - 4.0), Color(RULE, 0.15), 1.0)
+	for block: Dictionary in exterior["field_notes"]:
+		if ry > limit - 24.0:
+			break
+		var heading: String = Describe.FACT_LABELS.get(block["field"], block["field"])
+		ry += 12.0
+		_status_mark(right_x + right_w, ry - 4.0, block["status"])
+		draw_string(_bold, Vector2(right_x, ry), heading, HORIZONTAL_ALIGNMENT_LEFT, right_w - 74.0, 10, INK)
+		var lines: int = clampi(int((limit - ry - 4.0) / font.get_height(9)), 1, 3)
+		ry = _para(font, right_x, ry + 12.0, right_w, str(block["text"]), 9, INK, lines) - 2.0
+	if str(exterior["note"]) != "" and ry < limit - 20.0:
+		ry += 12.0
+		draw_string(_bold, Vector2(right_x, ry), "Note", HORIZONTAL_ALIGNMENT_LEFT, right_w, 10, INK)
+		var note_lines: int = clampi(int((limit - ry - 4.0) / font.get_height(9)), 1, 4)
+		_para(font, right_x, ry + 12.0, right_w, str(exterior["note"]), 9, INK, note_lines)
+
+	# Sources, each once, and the credit line.
+	var by: float = limit + 4.0
+	draw_line(Vector2(x, by - 6.0), Vector2(inner.end.x, by - 6.0), Color(RULE, 0.25), 1.0)
+	var seen: Dictionary = {}
+	var cites: Array[String] = []
+	for source: Dictionary in exterior["sources"]:
+		var cite: String = "%s, %s" % [source.get("source_id", "?"), str(source.get("locator", "?"))]
+		if not seen.has(cite):
+			seen[cite] = true
+			cites.append(cite + " (finding %s)" % source.get("finding_id", "?"))
+	for cite: String in cites.slice(0, 3):
+		draw_string(_italic, Vector2(x, by + 6.0), "Source " + cite, HORIZONTAL_ALIGNMENT_LEFT, inner.size.x, 9, INK_SOFT)
+		by += 12.0
+	var credit: String = str(exterior["credit_line"])
+	if credit != "":
+		draw_string(_bold, Vector2(x, inner.end.y), "Map: " + credit + ".", HORIZONTAL_ALIGNMENT_LEFT, inner.size.x, 9, INK)
+
+
+## A small coloured tag naming a status, ending at right_x and centred on y.
+## Returns its width.
+func _status_mark(right_x: float, y: float, status: String) -> float:
+	var text: String = status.to_upper() if STATUS_COLORS.has(status) else "INVENTED"
+	var color: Color = STATUS_COLORS.get(status, FICTION)
+	var text_w: float = _bold.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 7).x
+	var rect: Rect2 = Rect2(right_x - text_w - 8.0, y - 5.5, text_w + 8.0, 11.0)
+	draw_style_box(_pill(Color(color, 0.14), color, 5), rect)
+	draw_string(_bold, Vector2(rect.position.x, y + 2.5), text, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, 7, color.darkened(0.2))
+	return rect.size.x
+
+
+## The record whole, for the panel's tooltip.
+func _record_tooltip() -> String:
+	var exterior: Dictionary = _info["exterior"]
+	var lines: PackedStringArray = []
+	for reading: Dictionary in exterior["readings"]:
+		lines.append("%s: %s (%s)" % [Describe.FACT_LABELS.get(reading["field"], reading["field"]), reading["value"], reading["status"]])
+	var dated: String = Describe.dated_record(exterior["valid"])
+	if dated != "":
+		lines.append("On the map: %s." % dated)
+	for detail: String in exterior["details"]:
+		lines.append("Also drawn: %s." % detail)
+	for block: Dictionary in exterior["field_notes"]:
+		lines.append("")
+		lines.append("%s (%s): %s" % [Describe.FACT_LABELS.get(block["field"], block["field"]), block["status"], block["text"]])
+	if str(exterior["note"]) != "":
+		lines.append("")
+		lines.append("Note: %s" % exterior["note"])
+	if str(exterior["read"]) != "":
+		lines.append(str(exterior["read"]))
+	lines.append("")
+	for source: Dictionary in exterior["sources"]:
+		lines.append("Source %s, %s (finding %s)" % [source.get("source_id", "?"), source.get("locator", "?"), source.get("finding_id", "?")])
+	if str(exterior["mapped_from"]) != "":
+		lines.append("Read from %s." % exterior["mapped_from"])
+	if str(exterior["credit_line"]) != "":
+		lines.append("Map: %s." % exterior["credit_line"])
+	return "\n".join(lines)
 
 
 func _facts(font: Font, x: float, y: float, w: float, facts: Array) -> float:
@@ -450,12 +612,16 @@ func _front() -> Dictionary:
 
 func _draw_elevation(font: Font, rect: Rect2) -> void:
 	var id: String = _info["building_id"]
+	var building: Dictionary = _sim.area.buildings[id]
 	var store: bool = _is_store()
-	var stories: int = maxi(1, int(_sim.area.buildings[id]["stories"]))
+	var garage: bool = WorldView.is_garage(building)
+	var stories: int = maxi(1, int(building["stories"]))
 	var front: Dictionary = _front()
 	var width: float = front["width"]
-	var wall_h: float = float(stories) * 10.0
-	var rise: float = 2.0 if store else width * 0.38
+	# Heights in feet, as the street draws them (world_view.gd): a half story
+	# is a low wall under a steeper roof, a garage a single low story.
+	var wall_h: float = WorldView.wall_height_inches(building) / 12.0
+	var rise: float = 2.0 if store else (1.2 if garage else width * (0.55 if building.get("half_story", false) else 0.38))
 	var caption_h: float = 16.0
 	var picture: Rect2 = Rect2(rect.position, Vector2(rect.size.x, rect.size.y - caption_h))
 	var ground_h: float = 24.0
@@ -485,6 +651,8 @@ func _draw_elevation(font: Font, rect: Rect2) -> void:
 
 	if store:
 		_draw_store_front(font, width, wall_h, stories, front["door"])
+	elif garage:
+		_draw_garage_front(building, width, wall_h)
 	else:
 		_draw_house_front(id, width, wall_h, rise, stories, front["door"])
 	draw_rect(picture, Color(RULE, 0.55), false, 1.0)
@@ -539,7 +707,8 @@ func _draw_house_front(id: String, width: float, wall_h: float, rise: float, sto
 	rng.seed = (id + ":style").hash()
 	var shutter: Color = WorldView.SHUTTERS[rng.randi_range(0, WorldView.SHUTTERS.size() - 1)]
 	var curtain: Color = WorldView.CURTAINS[rng.randi_range(0, WorldView.CURTAINS.size() - 1)]
-	var porch: bool = str(_sim.area.buildings[id].get("building_type", "")) == "two-family"
+	var porch: bool = WorldView.has_porch(_sim.area.buildings[id])
+	var half: bool = _sim.area.buildings[id].get("half_story", false) == true
 	var edge: Color = WorldView.COLOR_OUTLINE.lerp(siding, 0.35)
 	var board: Color = siding.darkened(0.10)
 
@@ -570,10 +739,15 @@ func _draw_house_front(id: String, width: float, wall_h: float, rise: float, sto
 		]), roof)
 		draw_line(ridge + Vector2(0, 0.3 * _k), eave + Vector2(0, 0.5 * _k), WorldView.COLOR_TRIM, maxf(1.5, 0.35 * _k))
 		draw_line(ridge + Vector2(0, -thick * _k), eave + Vector2(side * 0.6 * _k, -thick * _k * 0.5), roof.darkened(0.3), 1.0, true)
-	# An attic window in the gable.
-	_quad(width / 2.0 - 1.4, wall_h + rise * 0.18, width / 2.0 + 1.4, wall_h + rise * 0.18 + 3.2, WorldView.COLOR_GLASS)
-	_quad_line(width / 2.0 - 1.4, wall_h + rise * 0.18, width / 2.0 + 1.4, wall_h + rise * 0.18 + 3.2, WorldView.COLOR_TRIM, 1.5)
-	draw_line(_e(width / 2.0, wall_h + rise * 0.18), _e(width / 2.0, wall_h + rise * 0.18 + 3.2), WorldView.COLOR_TRIM, 1.0)
+	# A window in the gable: an attic's, or for a half story a pair lighting
+	# the rooms under the roof.
+	if half:
+		for side: float in [-1.0, 1.0]:
+			_window(width / 2.0 + side * 2.4, 1.4, wall_h - 1.0, wall_h + 3.2, shutter, Color(curtain, 0.9), false)
+	else:
+		_quad(width / 2.0 - 1.4, wall_h + rise * 0.18, width / 2.0 + 1.4, wall_h + rise * 0.18 + 3.2, WorldView.COLOR_GLASS)
+		_quad_line(width / 2.0 - 1.4, wall_h + rise * 0.18, width / 2.0 + 1.4, wall_h + rise * 0.18 + 3.2, WorldView.COLOR_TRIM, 1.5)
+		draw_line(_e(width / 2.0, wall_h + rise * 0.18), _e(width / 2.0, wall_h + rise * 0.18 + 3.2), WorldView.COLOR_TRIM, 1.0)
 
 	var count: int = maxi(1, int(width / 11.0))
 	for story: int in stories:
@@ -608,19 +782,20 @@ func _draw_house_front(id: String, width: float, wall_h: float, rise: float, sto
 
 func _draw_store_front(font: Font, width: float, wall_h: float, stories: int, door_at: float) -> void:
 	var id: String = _info["building_id"]
-	var brick: Color = STORE_BRICK
+	# Clapboard for a frame building on the record, brick otherwise.
+	var frame: bool = WorldView.is_frame(_sim.area.buildings[id])
+	var brick: Color = WorldView.store_wall(_sim.area.buildings[id])
 	var top: float = wall_h + 2.0
 	_quad(0.0, 0.0, width, top, brick)
-	# Brick courses, staggered.
 	var z: float = 1.0
 	var row: int = 0
 	while z < top:
 		draw_line(_e(0, z), _e(width, z), brick.darkened(0.14), 1.0)
 		var u: float = 1.5 if row % 2 == 0 else 3.0
-		while u < width:
+		while u < width and not frame:
 			draw_line(_e(u, z), _e(u, minf(z + 1.0, top)), brick.darkened(0.10), 1.0)
 			u += 3.0
-		z += 1.0
+		z += 1.0 if not frame else 1.5
 		row += 1
 	_quad(0.0, 0.0, width, 1.0, Color(0.44, 0.38, 0.35))
 	_quad_line(0.0, 0.0, width, top, WorldView.COLOR_OUTLINE.lerp(brick, 0.35))
@@ -662,6 +837,27 @@ func _draw_store_front(font: Font, width: float, wall_h: float, stories: int, do
 		]), color.darkened(0.14))
 	draw_line(_e(1.2, 9.8), _e(width - 1.2, 9.8), HudArt.CHERRY.darkened(0.4), 1.0)
 	_quad(door_at - 2.6, 0.0, door_at + 2.6, 0.5, Color(0.74, 0.72, 0.67))
+
+
+## A garage as the street draws it: one low story, a flat roof with a lip
+## and a wide door, in the material the record gives (world_view.gd).
+func _draw_garage_front(building: Dictionary, width: float, wall_h: float) -> void:
+	var wall: Color = WorldView.garage_wall(building)
+	_quad(0.0, 0.0, width, wall_h, wall)
+	var z: float = 1.0
+	while z < wall_h:
+		draw_line(_e(0, z), _e(width, z), wall.darkened(0.12), 1.0)
+		z += 1.0 if not WorldView.is_frame(building) else 1.5
+	_quad(-0.4, wall_h, width + 0.4, wall_h + 1.2, wall.darkened(0.3))
+	var door_w: float = minf(width - 2.0, 9.0)
+	var door_l: float = (width - door_w) / 2.0
+	_quad(door_l, 0.0, door_l + door_w, 7.0, WorldView.COLOR_TRIM.darkened(0.12))
+	var panel: float = 1.4
+	while panel < 7.0:
+		draw_line(_e(door_l, panel), _e(door_l + door_w, panel), WorldView.COLOR_OUTLINE.lerp(WorldView.COLOR_TRIM, 0.6), 1.0)
+		panel += 1.4
+	_quad_line(door_l, 0.0, door_l + door_w, 7.0, WorldView.COLOR_OUTLINE, 1.0)
+	_quad_line(0.0, 0.0, width, wall_h, WorldView.COLOR_OUTLINE.lerp(wall, 0.35))
 
 
 ## Goods on two shelves behind a shop window, as on the street.

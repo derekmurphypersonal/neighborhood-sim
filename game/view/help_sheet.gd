@@ -64,6 +64,12 @@ var _wrapped: Array[Label] = []
 var _left: VBoxContainer
 var _keys: GridContainer
 var _column: VBoxContainer
+## What the place is and what in it is invented (CLAUDE.md rule 6, D-035):
+## the badge in the heading and the section at the foot of the left column,
+## set by set_place from the game's area data.
+var _place_badge_text: Label
+var _place_heading: Label
+var _place_text: Label
 
 
 func _ready() -> void:
@@ -100,8 +106,7 @@ func _ready() -> void:
 	made_up.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head.add_child(made_up)
 	var made_up_text: Label = Label.new()
-	# Required by the project rules (D-035): the street is made up.
-	made_up_text.text = "Fixture Street is made up: not a real place"
+	_place_badge_text = made_up_text
 	made_up_text.add_theme_font_size_override("font_size", 12)
 	made_up_text.add_theme_color_override("font_color", PAPER)
 	made_up.add_child(made_up_text)
@@ -124,8 +129,10 @@ func _ready() -> void:
 	left.add_child(_section("Room to look"))
 	left.add_child(_text("The arrow at a card's top right folds it away. V hides every panel for a postcard view of the street."))
 	left.add_child(_gap(4))
-	left.add_child(_section("A made-up street"))
-	left.add_child(_text("Fixture Street is a test street for building the game: not Linden, not a real place, and everyone on it is invented."))
+	_place_heading = _section("")
+	left.add_child(_place_heading)
+	_place_text = _text("")
+	left.add_child(_place_text)
 
 	var right: VBoxContainer = VBoxContainer.new()
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -258,6 +265,14 @@ func _panel_note(title: String, text: String) -> PanelContainer:
 	body.add_theme_font_size_override("font_size", 12)
 	inner.add_child(body)
 	return note
+
+
+## The words on what the place is: describe.gd's place() for the game shown
+## (or the one New game would start).
+func set_place(badge: String, heading: String, text: String) -> void:
+	_place_badge_text.text = badge
+	_place_heading.text = heading
+	_place_text.text = text
 
 
 func open() -> void:

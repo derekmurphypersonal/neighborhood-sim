@@ -84,3 +84,44 @@ func test_looking_changes_nothing() -> void:
 	for building_id: String in simulation.area.sorted_building_ids():
 		Describe.building_info(simulation, BuildingInfo.describe(simulation, building_id))
 	check_eq(simulation.state_hash(), before, "the state is untouched")
+
+
+## The Maynard St. scenario's buildings come from the historical record
+## (M1-D): the page's readings, statuses and credit come from that data.
+func test_a_researched_building_reports_its_readings() -> void:
+	var simulation: Simulation = Simulation.new_game(WorldLoader.load_world("maynard_street_spring_1950"), 1950)
+	var info: Dictionary = BuildingInfo.describe(simulation, "bd_maynard_n03_dwelling")
+	var exterior: Dictionary = info["exterior"]
+	check(exterior["documented"], "a mapped house is documented")
+	check(not info["area_placeholder"], "on a researched area")
+	var readings: Dictionary = {}
+	for reading: Dictionary in exterior["readings"]:
+		readings[reading["field"]] = reading
+	check_eq(readings["stories"]["value"], "1½", "stories as printed, with the half")
+	check_eq(readings["label"]["value"], "66 Maynard St.", "the address as printed")
+	check_eq(readings["construction"]["value"], "frame", "construction as mapped")
+	check_eq(readings["footprint"]["status"], "probable", "a measured outline keeps its own status")
+	check_eq(readings["stories"]["status"], "verified", "a reading without its own block takes the record's")
+	var valid_note: Array = (exterior["field_notes"] as Array).filter(func(n: Dictionary) -> bool: return n["field"] == "valid")
+	check_eq(valid_note.size(), 1, "presence on the start date has its own note")
+	check_eq(valid_note[0]["status"], "hypothesis", "as a hypothesis")
+	check(str(valid_note[0]["text"]) != "", "with its reasoning")
+	check_eq(exterior["credit_line"], "Library of Congress, Geography and Map Division, Sanborn Maps Collection", "the map's credit line (D-067)")
+	check(not (exterior["sources"] as Array).is_empty(), "and its sources")
+	check(info["households"][0]["fictional"], "the people in it are fictional")
+	var garage: Dictionary = BuildingInfo.describe(simulation, "bd_maynard_n06_garage")
+	check(Describe.dated_record(garage["exterior"]["valid"]).contains("gone after March 1951, by 1957"), "a dated change is said as the sources bound it")
+
+
+func test_place_words_follow_the_area_data() -> void:
+	var fixture: Simulation = _simulation()
+	var made_up: Dictionary = Describe.place(fixture.area, "fx_bd_1")
+	check(made_up["fictional"], "a stand-in area is called made up")
+	check((made_up["badge"][0] as String).contains("FICTIONAL"), "on its badge")
+	var maynard: Simulation = Simulation.new_game(WorldLoader.load_world("maynard_street_spring_1950"), 1950)
+	var real: Dictionary = Describe.place(maynard.area, "bd_maynard_n05_dwelling")
+	check(not real["fictional"], "a researched area is not called made up")
+	check_eq(real["street"], "Maynard Street", "named for the home's street")
+	var badge: String = " ".join(PackedStringArray(real["badge"]))
+	check(badge.contains("Sanborn") and badge.contains("invented"), "its badge says where it comes from and what is invented")
+	check(not badge.contains("not a real place"), "and does not call it made up")

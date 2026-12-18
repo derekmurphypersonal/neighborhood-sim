@@ -31,7 +31,7 @@ const ROOFS: Array[Color] = [Color("#3B3550"), Color("#4A3A44"), Color("#323E4C"
 const LIT: Color = Color(1.0, 0.82, 0.48)
 const STAR_COUNT: int = 70
 const FIREFLY_COUNT: int = 14
-const BUILD_LINE: String = "M1-P preview build"
+const BUILD_LINE: String = "M1-D preview build"
 const INTRO_TITLE_SECONDS: float = 1.5
 const INTRO_PART_SECONDS: float = 0.7
 ## How far each layer moves with the slow sway, as a share of the houses'
@@ -56,6 +56,11 @@ var _continue_when: Label
 var _continue_frame: PanelContainer
 var _continue_picture: TextureRect
 var _message: Label
+## The line under the title, and the note at the foot saying what in the
+## game is real and what invented; set by set_place from the scenario's data.
+var _subtitle: Label
+var _place_note: Label
+var _place_badge: PanelContainer
 var _column: VBoxContainer
 var _buttons: Array[Button] = []
 var _intro: Tween
@@ -111,6 +116,30 @@ func continue_detail() -> String:
 
 
 ## A line under the buttons, for example when a saved game cannot be read.
+## The subtitle ("A week on Maynard Street, spring 1950") and the note on
+## what is real and what invented, with the note's longer tooltip; the
+## owner builds them from the scenario and its area (describe.gd's place).
+## fictional keeps the made-up street's red badge; a researched place gets
+## the quieter teal one.
+func set_place(subtitle: String, note: String, tooltip: String, fictional: bool) -> void:
+	_subtitle.text = subtitle
+	_place_note.text = note
+	_place_badge.tooltip_text = tooltip
+	if fictional:
+		_place_badge.remove_theme_stylebox_override("panel")
+	else:
+		var box: StyleBoxFlat = StyleBoxFlat.new()
+		box.bg_color = Color("#22474B")
+		box.border_color = Color("#E0A526")
+		box.set_border_width_all(2)
+		box.set_corner_radius_all(11)
+		box.content_margin_left = 12
+		box.content_margin_right = 12
+		box.content_margin_top = 2
+		box.content_margin_bottom = 2
+		_place_badge.add_theme_stylebox_override("panel", box)
+
+
 func show_note(text: String) -> void:
 	_message.text = text
 	_message.visible = text != ""
@@ -208,7 +237,7 @@ func _build_ui() -> void:
 	_column.add_child(_spaced(rule, 6, 12))
 
 	var subtitle: Label = Label.new()
-	subtitle.text = "A week on Fixture Street, spring 1950"
+	_subtitle = subtitle
 	subtitle.add_theme_font_size_override("font_size", 22)
 	subtitle.add_theme_color_override("font_color", Color("#F6D9A8"))
 	subtitle.add_theme_color_override("font_shadow_color", Color(0.05, 0.04, 0.10, 0.5))
@@ -243,14 +272,16 @@ func _build_ui() -> void:
 	_message.visible = false
 	_column.add_child(_spaced(_message, 10, 0))
 
-	# Required on screen by the project rules (D-035): this street is made up.
+	# Required on screen by the project rules (CLAUDE.md rule 6, D-035): what
+	# the place is and what in it is invented (set_place).
 	var note: PanelContainer = PanelContainer.new()
 	note.theme_type_variation = "Badge"
 	note.position = Vector2(92, 664)
-	note.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	note.mouse_filter = Control.MOUSE_FILTER_PASS
+	_place_badge = note
 	add_child(note)
 	var note_text: Label = Label.new()
-	note_text.text = "Fixture Street is a made-up test street, not a real place."
+	_place_note = note_text
 	note_text.add_theme_font_size_override("font_size", 13)
 	note_text.add_theme_color_override("font_color", PAPER)
 	note.add_child(note_text)

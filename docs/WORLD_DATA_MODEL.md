@@ -188,7 +188,7 @@ No file in this repository contains the name of a real private individual taken 
 
 ### The Maynard St. area *(built at M1-D part 1; shapes proposed as P-034 to P-037)*
 
-`data/historical/areas/maynard_street/` holds the Oliver St. end of Maynard St., Linden, as drawn on Sanborn sheet 62 of the volume corrected to March 1951, with the changes shown on the 1957 sheet. It is loaded by the same loader as the fixture (`WorldLoader.load_area`, or through a scenario that names it); no scenario uses it yet.
+`data/historical/areas/maynard_street/` holds the Oliver St. end of Maynard St., Linden, as drawn on Sanborn sheet 62 of the volume corrected to March 1951, with the changes shown on the 1957 sheet. It is loaded by the same loader as the fixture (`WorldLoader.load_area`, or through a scenario that names it); the scenario `maynard_street_spring_1950` uses it and is the game New game starts (P-044).
 
 | File | Records |
 |---|---|
@@ -206,7 +206,7 @@ No file in this repository contains the name of a real private individual taken 
 | `street` | `names_as_printed` |
 | `lot` | `sanborn_block`, `street_id`, `street_address_numbers` (as printed, possibly empty), `old_numbers`, `label_as_printed` and `label_meaning` ("A1", "J.": meaning unknown), `replaces` |
 | `building` | `mapped_use` (the map's letter, e.g. "D (dwelling)"), `stories` (whole stories), `half_story`, `stories_as_printed`, `construction` (`frame`, `concrete block`, `metal-clad frame or iron`, or `null` when not read), `roof` (`composition`, `non-combustible`, `shingle`), `porches` (sides with a dashed outline; field-level `hypothesis`), `mapped_details` (text: parts of the outline not in the footprint) |
-| `area` | `name`, `boundary` (a design choice, P-036), `coordinate_reference`, `contents` |
+| `area` | `name`, `boundary` (a design choice, P-036), `coordinate_reference`, `contents`; *(P-043)* for the interface, `short_name` ("Maynard St., Malden"), `mapped_from` ("the 1951 Sanborn map"), `mapped_from_full` (the sheet and volume in full) and `credit_line` (the source's credit line, D-067). `Area.area_record` keeps the record as read; `view/describe.gd`'s `place()` builds every on-screen statement of what the place is from these fields and the `fictional` flag. |
 
 `building_type` is as mapped: `dwelling`, `garage` or `store`. The footprint is the largest axis-aligned rectangle inside the solid outline of the main block (P-035). There is no `institution` record: the store's name, trade and hours are not documented. A scenario that needs the store enterable adds a fictional `institution` record of its own (P-039, below). Building labels are addresses as printed ("66 Maynard St.") or descriptions ("Store, 178 Oliver St."; "Garage (lot marked "A1")"), never invented names.
 

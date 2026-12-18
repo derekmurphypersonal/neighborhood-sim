@@ -494,7 +494,11 @@ const GOAL_GROUPS: Array = [
 ]
 
 
-const FACT_LABELS: Dictionary = {"building_type": "Kind of building", "stories": "Stories"}
+const FACT_LABELS: Dictionary = {
+	"building_type": "Kind of building", "stories": "Stories", "label": "Address as printed", "mapped_use": "Use on the map",
+	"construction": "Construction", "roof": "Roof", "porches": "Porches (dashed)", "footprint": "Main block (measured)",
+	"valid": "Standing in April 1950",
+}
 const DAY_KIND_LABELS: Array = [["weekday", "Weekdays"], ["saturday", "Saturday"], ["sunday", "Sunday"]]
 
 
@@ -556,12 +560,27 @@ static func building_info(sim: RefCounted, info: Dictionary) -> String:
 	lines.append("[b]Documented exterior[/b]")
 	if exterior["documented"]:
 		lines.append("  Research status: %s" % exterior["status"])
-		for fact: Dictionary in exterior["facts"]:
-			lines.append("  %s: %s" % [FACT_LABELS.get(fact["field"], fact["field"]), fact["value"]])
+		var readings: Array = exterior.get("readings", [])
+		for fact: Dictionary in (readings if not readings.is_empty() else exterior["facts"]):
+			var status: String = " (%s)" % fact["status"] if fact.has("status") else ""
+			lines.append("  %s: %s%s" % [FACT_LABELS.get(fact["field"], fact["field"]), fact["value"], status])
+		var dated: String = dated_record(exterior.get("valid", {}))
+		if dated != "":
+			lines.append("  On the map: %s" % dated)
+		for detail: String in exterior.get("details", []):
+			lines.append("  Also mapped: %s" % detail)
+		if str(exterior.get("note", "")) != "":
+			lines.append("  Note: %s" % exterior["note"])
+		for block: Dictionary in exterior.get("field_notes", []):
+			lines.append("  %s, %s: %s" % [FACT_LABELS.get(block["field"], block["field"]), block["status"], block["text"]])
 		for source: Dictionary in exterior["sources"]:
 			lines.append("  Source %s, %s (finding %s)" % [source.get("source_id", "?"), source.get("locator", "?"), source.get("finding_id", "?")])
 		if exterior["reasoning"] != "":
 			lines.append("  Reasoning: %s" % exterior["reasoning"])
+		if str(exterior.get("read", "")) != "":
+			lines.append("  %s" % exterior["read"])
+		if str(exterior.get("credit_line", "")) != "":
+			lines.append("  Map: %s." % exterior["credit_line"])
 	else:
 		lines.append("  Nothing is documented about this building.")
 		lines.append("")
@@ -594,3 +613,106 @@ static func building_info(sim: RefCounted, info: Dictionary) -> String:
 	if institution.is_empty() and (info["households"] as Array).is_empty():
 		lines.append("  Nobody lives or works here in this scenario.")
 	return "\n".join(lines)
+
+
+## When a record holds, in words, from its "valid" block (P-038): "" when it
+## has none. Dates known only between two sources are given as those
+## sources say, never as an invented year.
+static func dated_record(valid: Dictionary) -> String:
+	if valid.is_empty():
+		return ""
+	var parts: Array[String] = []
+	match str(valid.get("from_precision", "")):
+		"before_start":
+			parts.append("standing when the game begins (likely, not shown by the map)")
+		"between_sources":
+			var bounds: Dictionary = valid.get("from_bounds", {})
+			parts.append("built after %s, by %s" % [_bound(bounds, "after"), _bound(bounds, "by")])
+		_:
+			if valid.get("from") != null:
+				parts.append("from %s" % str(valid["from"]))
+	if valid.get("to") == null:
+		parts.append("no end recorded")
+	elif str(valid.get("to_precision", "")) == "between_sources":
+		var bounds: Dictionary = valid.get("to_bounds", {})
+		parts.append("gone after %s, by %s" % [_bound(bounds, "after"), _bound(bounds, "by")])
+	else:
+		parts.append("until %s" % str(valid["to"]))
+	return "; ".join(PackedStringArray(parts))
+
+
+## A bound's source, without its parenthesis ("1957 (1957 volume)" -> "1957").
+static func _bound(bounds: Dictionary, key: String) -> String:
+	return str(bounds.get(key, "an unknown date")).get_slice(" (", 0)
+
+
+## A street name written out for headings: "Maynard St." -> "Maynard Street".
+static func street_long(street_name: String) -> String:
+	for entry: Array in [[" St.", " Street"], [" Av.", " Avenue"], [" Ave.", " Avenue"], [" Rd.", " Road"]]:
+		if street_name.ends_with(entry[0]):
+			return street_name.trim_suffix(entry[0]) + entry[1]
+	return street_name
+
+
+## The name of the street a building fronts (the street its front point is
+## on), as in the area data; "" if the area has no street.
+static func street_of(area: RefCounted, building_id: String) -> String:
+	if not area.buildings.has(building_id):
+		return ""
+	var front: Array = area.front_of(building_id)
+	var at: Vector2 = Vector2(front[0], front[1])
+	var best: float = INF
+	var found: String = ""
+	var ids: Array = area.streets.keys()
+	ids.sort()
+	for street_id: String in ids:
+		var line: Array = area.streets[street_id]["centerline"]
+		for index: int in line.size() - 1:
+			var a: Vector2 = Vector2(line[index][0], line[index][1])
+			var b: Vector2 = Vector2(line[index + 1][0], line[index + 1][1])
+			var distance: float = Geometry2D.get_closest_point_to_segment(at, a, b).distance_to(at)
+			if distance < best:
+				best = distance
+				found = str(area.streets[street_id]["name"])
+	return found
+
+
+## How the interface names the place and says what in it is documented and
+## what is invented (CLAUDE.md rules 6 and 9, D-035), read from the area data
+## alone. home_id is the player's home, whose street names the place.
+##
+## A stand-in area (its files declare it fictional) is called made up
+## everywhere. A researched area says what its street and buildings were read
+## from (its area record's mapped_from and mapped_from_full) and that the
+## people, households and interiors are invented.
+static func place(area: RefCounted, home_id: String) -> Dictionary:
+	var street: String = street_long(street_of(area, home_id))
+	if street == "":
+		street = str(area.display_name)
+	var words: Dictionary = {"fictional": area.placeholder, "street": street, "credit": ""}
+	if area.placeholder:
+		words["badge"] = ["FICTIONAL TEST STREET: not a real place"]
+		words["tooltip"] = "%s is a development stand-in. It is not Linden and not a real place." % street
+		words["note"] = "%s is a made-up test street, not a real place." % street
+		words["help_badge"] = "%s is made up: not a real place" % street
+		words["help_heading"] = "A made-up street"
+		words["help_text"] = "%s is a test street for building the game: not Linden, not a real place, and everyone on it is invented." % street
+		words["welcome"] = "%s is a made-up test street used while the game is being built. It is not a real place, and everyone on it is invented." % street
+		words["paper_line"] = "A made-up street for testing; not a real place"
+		words["building_stamp"] = ["FICTIONAL TEST BUILDING", "a made-up street; not a real place"]
+		return words
+	var record: Dictionary = area.area_record
+	var short_name: String = str(record.get("short_name", area.display_name))
+	var from: String = str(record.get("mapped_from", "the historical record"))
+	var from_full: String = str(record.get("mapped_from_full", from))
+	words["credit"] = str(record.get("credit_line", ""))
+	words["badge"] = ["%s · as on %s" % [short_name, from], "Street and buildings from the map; residents and interiors invented"]
+	words["tooltip"] = "The street, the lots and the outsides of the buildings of %s are from %s. Everyone who lives here, the households, the interiors, the opening hours and everything that happens are invented for the game. Right-click a building to see what the record says and how sure it is." % [short_name, from_full]
+	words["note"] = "A real street, drawn from %s. The people are invented." % from
+	words["help_badge"] = "Real street (%s); invented people" % from
+	words["help_heading"] = "A real street, invented people"
+	words["help_text"] = "%s, its lots and the outsides of its buildings come from %s. Everyone on it, the households, the insides of the houses and the opening hours are invented. Right-click a building to see what the record says and how sure it is." % [street, from_full]
+	words["welcome"] = "%s, its lots and the outsides of its buildings are drawn from %s. Everyone who lives here, the households and the insides of the houses are invented for the game." % [street, from]
+	words["paper_line"] = "The game's own paper; everyone in it is invented"
+	words["building_stamp"] = ["OUTSIDE FROM %s" % from.trim_prefix("the ").to_upper(), "people and interiors invented"]
+	return words

@@ -270,7 +270,7 @@ var _large_text: bool = false
 var _refit_wait: int = 0
 var _money_height: float = -1.0
 var _top_bar: PanelContainer
-## The fictional-street badge (D-035); it stays on screen in every view.
+## The place badge (D-035, CLAUDE.md rule 6); it stays on screen in every view.
 var _badge: PanelContainer
 ## The postcard view's slim strip: clock, date, speed and the way back.
 var _slim_bar: PanelContainer
@@ -603,21 +603,37 @@ func _build_top_bar() -> void:
 	note.add_child(_message_label)
 	show_message("Click one of your household (blue), then a house or a neighbor. Right-click a building for details. H for help.")
 
-	if simulation.area.placeholder:
-		# Required on screen by the project rules (D-035): this street is made up.
-		var badge: PanelContainer = PanelContainer.new()
-		_badge = badge
+	# Required on screen by the project rules (CLAUDE.md rules 6 and 9, D-035):
+	# what this place is and what in it is invented, in words from the area data.
+	var place: Dictionary = Describe.place(simulation.area, simulation.state.households[simulation.state.player_household_id()]["home_id"])
+	var badge: PanelContainer = PanelContainer.new()
+	_badge = badge
+	badge.tooltip_text = place["tooltip"]
+	add_child(badge)
+	var lines: Array = place["badge"]
+	if place["fictional"]:
 		badge.theme_type_variation = "Badge"
 		badge.position = Vector2(915, 47)
 		badge.custom_minimum_size = Vector2(350, 0)
-		badge.tooltip_text = "Fixture Street is a development stand-in. It is not Linden and not a real place."
-		add_child(badge)
+	else:
+		# A researched place: a quieter tag in the panel colours, two lines.
+		badge.add_theme_stylebox_override("panel", _with_shadow(_with_border(_box(TEAL_DARK, 8, 10, 1), MUSTARD, 2), 3))
+		badge.position = Vector2(905, 44)
+		badge.custom_minimum_size = Vector2(360, 0)
+	var column: VBoxContainer = VBoxContainer.new()
+	column.add_theme_constant_override("separation", -3)
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	badge.add_child(column)
+	for index: int in lines.size():
 		var banner: Label = Label.new()
-		banner.text = "FICTIONAL TEST STREET: not a real place"
+		banner.text = lines[index]
 		banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		banner.add_theme_font_size_override("font_size", 12)
-		banner.add_theme_color_override("font_color", PAPER)
-		badge.add_child(banner)
+		banner.add_theme_font_size_override("font_size", 12 if place["fictional"] else (11 if index == 0 else 10))
+		banner.add_theme_color_override("font_color", PAPER if index == 0 else Color("#F6D9A8"))
+		banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		# Never wider than the badge: the tooltip has the whole sentence.
+		banner.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		column.add_child(banner)
 
 
 ## Four corner marks round a small hill and sun: "show the whole picture".
@@ -1757,11 +1773,19 @@ func layout_moving() -> bool:
 	return _layout_tween != null
 
 
-## For the self-check: the fictional-street badge is showing and wholly on
-## screen (true when the area is not a placeholder and has none).
+## For the self-check: the lines the place badge shows.
+func badge_lines() -> Array[String]:
+	var lines: Array[String] = []
+	if _badge != null:
+		for child: Node in _badge.get_child(0).get_children():
+			lines.append((child as Label).text)
+	return lines
+
+
+## For the self-check: the place badge (fictional street, or what of a
+## researched place is documented and what invented) is showing and wholly
+## on screen.
 func badge_on_screen() -> bool:
-	if not simulation.area.placeholder:
-		return true
 	return _badge != null and _badge.is_visible_in_tree() and _badge.modulate.a > 0.99 \
 			and Rect2(Vector2.ZERO, Vector2(1280, SCREEN_HEIGHT)).encloses(_badge.get_global_rect())
 
