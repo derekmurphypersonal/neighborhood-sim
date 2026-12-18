@@ -137,6 +137,8 @@ var _screenshot_sheet: String = ""
 var _screenshot_zoom: float = 1.0
 ## The feed filter to show in a screenshot ("--feed money"); "" for All.
 var _screenshot_feed: String = ""
+## A building to put in the middle of the map in a screenshot ("--look <id>").
+var _screenshot_look: String = ""
 var _music: AudioStreamPlayer
 var _music_evening: AudioStreamPlayer
 ## How much of the evening piece is heard now, 0 to 1. Starts at 1: the title
@@ -216,6 +218,8 @@ func _ready() -> void:
 			_screenshot_minutes = args[i + 1].to_int()
 		if args[i] == "--scenario":
 			scenario_id = args[i + 1]
+		if args[i] == "--look":
+			_screenshot_look = args[i + 1]
 	_checking = args.has("--self-check")
 	var trial: bool = _checking or _screenshot_path != ""
 	# Screenshots in Large text; never saved (trial runs write no settings).
@@ -2354,6 +2358,8 @@ func _take_screenshot() -> void:
 	world_view.minute_fraction = 1.0
 	world_view.selected_id = selected_id
 	world_view.set_zoom(_screenshot_zoom)
+	if _screenshot_look != "":
+		world_view.center_on_building(_screenshot_look)
 	world_view.queue_redraw()
 	hud.refresh(selected_id, speed_index, music_on, sound_on)
 	if _screenshot_feed != "":

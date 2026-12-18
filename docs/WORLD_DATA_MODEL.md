@@ -183,7 +183,7 @@ No file in this repository contains the name of a real private individual taken 
 - The placeholder area is `data/dev_fixture/areas/fixture_street/`; its file declares `"fictional": true`, a notice and an `area_name`, and every record is `placeholder`. It has five houses, one store building, and an institution record for the store, "Fixture Store", all invented.
 - An institution is area data because a real one would be documented with the place: a researched area would give it sourced provenance like any other record. The fixture's store is a placeholder and documents nothing.
 - A researched area is `data/historical/areas/<name>/`, same record types, each record with sourced provenance. One exists: the Maynard St. area, below.
-- **Doors and fronts are derived, not authored.** On loading, each building gets a "door" (middle of the footprint edge nearest the street) and a "front" (the point on the street edge opposite it). These are walking aids computed from the footprint and street line. They are not historical claims and are not stored in the data, so a researched area needs nothing beyond what a map shows.
+- **Doors and fronts are derived, not authored.** On loading, each building gets a "door" (middle of the footprint edge nearest the street) and a "front" (the point on the street edge opposite it). These are walking aids computed from the footprint and street line. They are not historical claims and are not stored in the data, so a researched area needs nothing beyond what a map shows. Where two streets cross, a walk from one to the other turns at the corner (P-046), also derived, not authored.
 - On loading, feet become whole inches.
 
 ### The Maynard St. area *(built at M1-D part 1; shapes proposed as P-034 to P-037)*

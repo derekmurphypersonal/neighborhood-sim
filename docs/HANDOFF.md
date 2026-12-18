@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated: 2026-12-18, by Claude (Opus 5.5), during **M1-D part 2** (steps 1 to 4 committed; step 5, the map view, next). M1-C is accepted (D-068); M1-D is authorized (D-069).
+Last updated: 2026-12-18, by Claude (Opus 5.5), during **M1-D part 2** (steps 1 to 5 committed; step 6, runs and documents, next). M1-C is accepted (D-068); M1-D is authorized (D-069).
 
 This file says what is in progress and what is next. Settled matters are in [DECISIONS.md](../DECISIONS.md) and [ROADMAP.md](ROADMAP.md) and are not repeated here. Read `DECISIONS.md` first, then this.
 
@@ -24,7 +24,8 @@ Part 2 is being built in six steps, one commit each (task list in §1a and the s
 - **Step 2 done:** four fictional floor plans (`data/fiction/interiors/floor_plans.json`) for `dwelling` and `store`, with `front_side`; the loader refuses a plan that does not fit its footprint (P-040).
 - **Step 3 done:** the name pool (P-041) and the scenario `maynard_street_spring_1950` (P-042).
 - **Step 4 done:** New game starts Maynard Street; Fixture Street with `-- --scenario fixture_street_spring_1950` (also for `--self-check` and `--screenshot`, which default to Maynard); Continue and Load use the save's own scenario (P-044). Every on-screen statement of what the place is comes from the area data through `describe.gd`'s `place()` (P-043; four descriptive fields added to the Maynard area record): teal badge in every view, title subtitle and note, welcome, help, the weekly paper's line, the building page's stamp; the fixture keeps its red "FICTIONAL TEST STREET". The building page for a documented building shows the record: readings with status dots, how each uncertain part is known, dates, sources, credit line (P-045). The self-check passes on both scenarios and now checks the badge words and that every Maynard building shows a record.
-- Next: step 5, the map view (world_view.gd) for the Maynard geometry.
+- **Step 5 done:** world_view draws the Maynard area (P-047): Oliver St. meeting Maynard St. at a T with sidewalks and cut curbs, streets running on only past exits, garages as flat-roofed outbuildings with invented driveways, 1½-story houses lower with steeper roofs and dormers, porches where mapped, the frame store in clapboard with its awning and the scenario's label, fences and street furniture kept off streets and drives, fewer overlapping bubbles and pills when zoomed out. Walks between the two streets turn at the corner (P-046, `Area.route`; fixture hashes unchanged, Maynard's change). Draw time with 53 residents at zoom 1, still camera (temporary harness, view only, under xvfb in the cloud VM): about 1.8–2.8 ms by day and 2.9–3.6 ms at 21:00; the fixture 1.5 / 1.9 ms on the same harness. Screenshots in `/tmp/shots/` of the cloud workspace (not committed).
+- Next: step 6, record runs and hashes (README, M1_PLAYTEST M1-D section) and update ROADMAP, CLAUDE.md, GAME_DESIGN, ARCHITECTURE, WORLD_DATA_MODEL.
 
 ## 1a. What part 2 needs
 
@@ -76,7 +77,7 @@ M1-D (D-069), part 2, in progress. Done and committed: step 1 (scenarios use rec
 
 Still to do:
 1. ~~Step 4~~ done (P-043 to P-045).
-2. Step 5: world_view draws the Maynard area well (Oliver crossing, garages as outbuildings, 1½-story houses, decorations kept off footprints and streets, camera fit, minimap, exits); screenshots checked.
+2. ~~Step 5~~ done (P-046, P-047). Was: world_view draws the Maynard area well (Oliver crossing, garages as outbuildings, 1½-story houses, decorations kept off footprints and streets, camera fit, minimap, exits); screenshots checked.
 3. Step 6: self-check on Maynard (or both), record the Maynard hash and figures in README and an M1-D section of `docs/M1_PLAYTEST.md`; update ROADMAP, CLAUDE.md current phase, GAME_DESIGN, ARCHITECTURE, WORLD_DATA_MODEL.
 4. Derek: confirm or change P-030 to P-042; play the Maynard game.
 

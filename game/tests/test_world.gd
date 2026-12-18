@@ -56,6 +56,34 @@ func test_routes() -> void:
 	check_eq(area.route("fx_bd_1", "", [0, 0]), [[720, 240], [0, 0]], "leaving for a point outdoors")
 
 
+## Two streets meeting (P-046): a walk from one street to the other turns at
+## the corner instead of crossing lots, and never passes through a building.
+## Built here with invented test geometry: an L of two 40 ft streets.
+func test_routes_turn_at_the_corner_between_streets() -> void:
+	var area: Area = Area.new()
+	area.add_record({"id": "st_a", "type": "street", "name": "A", "centerline": [[0, 0], [300, 0]], "width_ft": 40})
+	area.add_record({"id": "st_b", "type": "street", "name": "B", "centerline": [[0, -200], [0, 100]], "width_ft": 40})
+	area.add_record({"id": "bd_on_a", "type": "building", "lot_id": "", "footprint": [[150, -60], [180, -60], [180, -30], [150, -30]], "stories": 1, "building_type": "t", "label": "a"})
+	area.add_record({"id": "bd_on_b", "type": "building", "lot_id": "", "footprint": [[-60, -160], [-30, -160], [-30, -130], [-60, -130]], "stories": 1, "building_type": "t", "label": "b"})
+	area.add_record({"id": "bd_corner", "type": "building", "lot_id": "", "footprint": [[30, -100], [120, -100], [120, -30], [30, -30]], "stories": 1, "building_type": "t", "label": "c"})
+	area.add_record({"id": "ex_b", "type": "exit", "point": [0, -200]})
+	area.finish()
+	check_eq(area.front_of("bd_on_a"), [1980, -240], "a front on street A")
+	check_eq(area.front_of("bd_on_b"), [-240, -1740], "a front on street B")
+	var path: Array = area.route("bd_on_a", "bd_on_b", [])
+	check_eq(path, [[1980, -240], [-240, -240], [-240, -1740], [-360, -1740]], "front, the corner at the curbs, front, door")
+	check_eq(area.route("bd_on_a", "", [0, -2400]), [[1980, -240], [0, -240], [0, -2400]], "to a point on a centre line: the corner on that line")
+	check_eq(area.route("", "bd_on_a", [], [-240, -1740]), [[-240, -240], [1980, -240], [1980, -360]], "an outdoor walker turns at the corner too")
+	check_eq(area.route("", "bd_on_a", [], [600, 240]), [[1980, -240], [1980, -360]], "and goes straight along one street")
+	var corner: Rect2 = Rect2(360, -1200, 1080, 840)
+	for index: int in path.size() - 2:
+		var a: Vector2 = Vector2(path[index][0], path[index][1])
+		var b: Vector2 = Vector2(path[index + 1][0], path[index + 1][1])
+		check(Geometry2D.segment_intersects_segment(a, b, corner.position, corner.end) == null
+				and Geometry2D.segment_intersects_segment(a, b, Vector2(corner.position.x, corner.end.y), Vector2(corner.end.x, corner.position.y)) == null,
+				"leg %d keeps clear of the building on the corner" % index)
+
+
 func test_any_area_can_be_supplied() -> void:
 	# A different, tiny area built directly: nothing in the core is tied to one place.
 	var area: Area = Area.new()

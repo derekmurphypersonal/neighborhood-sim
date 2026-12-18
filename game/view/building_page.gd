@@ -277,20 +277,12 @@ func _draw_full_record(font: Font, rect: Rect2) -> void:
 	var tag: Array = _status_tag(exterior["status"], true)
 	var inner: Rect2 = _panel(rect, "What the record says", tag[0], tag[1])
 	var x: float = inner.position.x
-	var col_w: float = inner.size.x * 0.47
+	var col_w: float = inner.size.x * 0.52
 	var right_x: float = x + col_w + 14.0
 	var right_w: float = inner.end.x - right_x
 	var bottom_band: float = 64.0
 	var y: float = inner.position.y + 9.0
-	# A key to the dots that give each reading's status.
-	var key_x: float = x
-	draw_string(_italic, Vector2(key_x, y), "As mapped:", HORIZONTAL_ALIGNMENT_LEFT, col_w, 10, INK_SOFT)
-	key_x += _italic.get_string_size("As mapped:  ", HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
-	for status: String in ["verified", "probable", "hypothesis"]:
-		draw_circle(Vector2(key_x + 3.5, y - 3.5), 3.5, STATUS_COLORS[status])
-		draw_string(font, Vector2(key_x + 10.0, y), status, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, INK_SOFT)
-		key_x += 16.0 + font.get_string_size(status, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x
-	y += 16.0
+	y += 4.0
 	for reading: Dictionary in exterior["readings"]:
 		var label: String = Describe.FACT_LABELS.get(reading["field"], reading["field"])
 		var status: String = reading["status"]
@@ -301,12 +293,13 @@ func _draw_full_record(font: Font, rect: Rect2) -> void:
 		var value_x: float = x + minf(label_w, col_w * 0.5) + 6.0
 		draw_string(_bold, Vector2(value_x, y), str(reading["value"]), HORIZONTAL_ALIGNMENT_RIGHT, x + col_w - mark_w - 5.0 - value_x, 11, INK)
 		draw_line(Vector2(x, y + 4.0), Vector2(x + col_w, y + 4.0), Color(RULE, 0.12), 1.0)
-		y += 16.0
+		y += 14.5
 	var dated: String = Describe.dated_record(exterior["valid"])
-	var limit: float = inner.end.y - bottom_band
+	var limit: float = inner.end.y - bottom_band + 6.0
 	if dated != "":
-		y += 3.0
 		y = _para(font, x, y + 8.0, col_w, "On the map: " + dated + ".", 10, INK, 3)
+	if str(exterior["note"]) != "" and y < limit - 12.0:
+		y = _para(_italic, x, y + 1.0, col_w, str(exterior["note"]), 9, INK, clampi(int((limit - y) / font.get_height(9)), 1, 3))
 	for detail: String in exterior["details"]:
 		if y > limit - 10.0:
 			break
@@ -324,13 +317,8 @@ func _draw_full_record(font: Font, rect: Rect2) -> void:
 		ry += 12.0
 		_status_mark(right_x + right_w, ry - 4.0, block["status"])
 		draw_string(_bold, Vector2(right_x, ry), heading, HORIZONTAL_ALIGNMENT_LEFT, right_w - 74.0, 10, INK)
-		var lines: int = clampi(int((limit - ry - 4.0) / font.get_height(9)), 1, 3)
+		var lines: int = clampi(int((limit - ry - 4.0) / font.get_height(9)), 1, 2)
 		ry = _para(font, right_x, ry + 12.0, right_w, str(block["text"]), 9, INK, lines) - 2.0
-	if str(exterior["note"]) != "" and ry < limit - 20.0:
-		ry += 12.0
-		draw_string(_bold, Vector2(right_x, ry), "Note", HORIZONTAL_ALIGNMENT_LEFT, right_w, 10, INK)
-		var note_lines: int = clampi(int((limit - ry - 4.0) / font.get_height(9)), 1, 4)
-		_para(font, right_x, ry + 12.0, right_w, str(exterior["note"]), 9, INK, note_lines)
 
 	# Sources, each once, and the credit line.
 	var by: float = limit + 4.0
@@ -348,6 +336,13 @@ func _draw_full_record(font: Font, rect: Rect2) -> void:
 	var credit: String = str(exterior["credit_line"])
 	if credit != "":
 		draw_string(_bold, Vector2(x, inner.end.y), "Map: " + credit + ".", HORIZONTAL_ALIGNMENT_LEFT, inner.size.x, 9, INK)
+	# A key to the dots that give each reading's status, above the credit.
+	var key_x: float = inner.end.x
+	for status: String in ["hypothesis", "probable", "verified"]:
+		key_x -= font.get_string_size(status, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x
+		draw_string(font, Vector2(key_x, inner.end.y - 13.0), status, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, INK_SOFT)
+		draw_circle(Vector2(key_x - 6.0, inner.end.y - 16.5), 3.5, STATUS_COLORS[status])
+		key_x -= 16.0
 
 
 ## A small coloured tag naming a status, ending at right_x and centred on y.

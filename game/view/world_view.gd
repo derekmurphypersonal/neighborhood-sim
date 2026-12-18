@@ -58,6 +58,11 @@ const PAN_GESTURE_SPEED: float = 14.0
 
 ## How long things stay on screen, in real milliseconds.
 const BUBBLE_FRESH_MS: int = 3500
+## How many bubble heights a neighbor's older bubble may be pushed up a stack
+## before it is left out.
+const CROWD_STACK: float = 0.6
+## How often a lit window's flicker is redrawn, in real milliseconds.
+const FLICKER_STEP_MS: int = 1000
 const BUBBLE_POP_MS: int = 180
 const FLOAT_MS: int = 2600
 const HOUSE_NOTE_MS: int = 3200
@@ -248,6 +253,19 @@ var _cars: Array = []       # {"x", "y", "along_x", "paint"}
 var _tufts: Array = []      # {"x", "y", "light"}
 var _fences: Array = []     # [[a, b], ...] world segments
 var _walks: Array = []      # [door_point, street_point]
+## Garage driveways: [garage_point, curb_point, width] (invented, D-058).
+var _drives: Array = []
+## Where "Your home" was last drawn on screen; neighbors' bubbles keep off it.
+var _home_pill_rect: Rect2 = Rect2()
+## Each street segment as drawn: {street_id, a, b, along, across, half}, with
+## the ends that lead off the map (an exit there) run on into the haze. A
+## street that ends at another (no exit at that end) stops at its centre line.
+var _runs: Array = []
+## The parts of the curb lines, gutters and wheel tracks that are not inside
+## another street's roadway, as [a, b] or [a, b, width] in world inches.
+var _curbs: Array = []
+var _gutters: Array = []
+var _tracks: Array = []
 var _flowers: Array = []    # {"x", "y", "dots": [[dx, dy, Color], ...]}
 var _mailboxes: Array = []  # {"x", "y", "along" (Vector2, world), "paint"}
 var _clotheslines: Array = []  # {"a", "b" (world Vector2), "items": [[t, width, drop, Color], ...]}
@@ -307,6 +325,9 @@ class Layer extends Node2D:
 	## What the layer showed when last drawn; drawn again when it differs.
 	var key: Array = []
 	var shown: bool = true
+	## For a still thing drawn only by the light: the light it was drawn in
+	## (world_view's _light_version), so the frame need not compare keys.
+	var version: int = -1
 
 	func _draw() -> void:
 		painter.call(self)
@@ -318,6 +339,14 @@ enum {PAINT_GROUND, PAINT_SHADOWS, PAINT_UNDER, PAINT_OVER, PAINT_BADGES, PAINT_
 const FIXED_LAYERS: int = 8
 ## Where the drawing calls go: this node, or the layer being drawn.
 var _cv: CanvasItem
+## Set when the simulation has advanced since the people were last looked at.
+var _people_changed: bool = true
+## Goes up by one each time the light key changes.
+var _light_version: int = 0
+## The view the still things' visibility and depths were worked out for.
+var _statics_view: Vector3 = Vector3(-1, -1, -1)
+var _visible_statics: PackedInt32Array = PackedInt32Array()
+var _static_depths: PackedFloat32Array = PackedFloat32Array()
 var _fixed_layers: Array[Layer] = []
 var _static_layers: Array[Layer] = []
 var _moving_layers: Array[Layer] = []
@@ -557,6 +586,7 @@ func _show_layer(layer: Layer, show: bool) -> void:
 		layer.visible = show
 		if not show:
 			layer.key = []
+			layer.version = -1
 
 
 ## Three discs laid one on another, each letting 5% through: the same
@@ -601,6 +631,7 @@ func _box(fill: Color, border: Color, width: int, radius: int) -> StyleBoxFlat:
 
 func after_ticks() -> void:
 	_trails = simulation.trails.duplicate(true)
+	_people_changed = true
 
 
 func _process(delta: float) -> void:
@@ -884,6 +915,14 @@ func reset_view() -> void:
 	_apply_view()
 
 
+## Puts a building's door in the middle of the map at once (for screenshots).
+func center_on_building(building_id: String) -> void:
+	if area == null or not area.buildings.has(building_id):
+		return
+	_pan += map_rect.get_center() - to_screen(area.buildings[building_id]["door"])
+	_apply_view()
+
+
 ## Sets the zoom at once, about the middle of the map.
 func set_zoom(zoom: float) -> void:
 	_zoom = clampf(zoom, ZOOM_MIN, ZOOM_MAX)
@@ -938,7 +977,91 @@ func _nearest_street_point(point: Vector2) -> Dictionary:
 	return best
 
 
+## How far a street runs on past an end that leads off the map, and the
+## sidewalk's width (both presentation).
+const STREET_RUN_ON: float = 160.0 * FOOT
+const SIDEWALK_WIDTH: float = 5.0 * FOOT
+
+
+## Lays out the streets as drawn: each segment, run on past ends where the
+## area has an exit, and the curbs, gutters and wheel tracks cut where
+## another street's roadway crosses them, so two streets meet cleanly.
+func _plan_streets() -> void:
+	_runs.clear()
+	var roadways: Dictionary = {}
+	for street_id: String in area.streets:
+		var street: Dictionary = area.streets[street_id]
+		var line: Array = street["centerline"]
+		var half: float = float(street["width"]) / 2.0
+		var roadway: Array = []
+		for index: int in line.size() - 1:
+			var a: Vector2 = Vector2(line[index][0], line[index][1])
+			var b: Vector2 = Vector2(line[index + 1][0], line[index + 1][1])
+			var along: Vector2 = (b - a).normalized()
+			if index == 0 and _exit_near(a):
+				a -= along * STREET_RUN_ON
+			if index == line.size() - 2 and _exit_near(b):
+				b += along * STREET_RUN_ON
+			var across: Vector2 = along.orthogonal()
+			_runs.append({"street_id": street_id, "a": a, "b": b, "along": along, "across": across, "half": half})
+			roadway.append(PackedVector2Array([a + across * half, b + across * half, b - across * half, a - across * half]))
+		roadways[street_id] = roadway
+	for run: Dictionary in _runs:
+		var others: Array = []
+		for street_id: String in roadways:
+			if street_id != run["street_id"]:
+				others.append_array(roadways[street_id])
+		var a: Vector2 = run["a"]
+		var b: Vector2 = run["b"]
+		var across: Vector2 = run["across"]
+		var half: float = run["half"]
+		for side: float in [1.0, -1.0]:
+			for piece: PackedVector2Array in _clip_line(a + across * side * half, b + across * side * half, others):
+				_curbs.append([piece[0], piece[1]])
+			var gutter: float = half - 0.7 * FOOT
+			for piece: PackedVector2Array in _clip_line(a + across * side * gutter, b + across * side * gutter, others):
+				_gutters.append([piece[0], piece[1], 1.4 * FOOT])
+			var track: float = half * 0.45
+			for piece: PackedVector2Array in _clip_line(a + across * side * track, b + across * side * track, others):
+				_tracks.append([piece[0], piece[1], 3.0 * FOOT])
+
+
+## The parts of the line from a to b outside every one of the polygons.
+static func _clip_line(a: Vector2, b: Vector2, polygons: Array) -> Array[PackedVector2Array]:
+	var pieces: Array[PackedVector2Array] = [PackedVector2Array([a, b])]
+	for polygon: PackedVector2Array in polygons:
+		var kept: Array[PackedVector2Array] = []
+		for piece: PackedVector2Array in pieces:
+			for part: PackedVector2Array in Geometry2D.clip_polyline_with_polygon(piece, polygon):
+				if part.size() >= 2 and part[0].distance_to(part[part.size() - 1]) > 0.5 * FOOT:
+					kept.append(PackedVector2Array([part[0], part[part.size() - 1]]))
+		pieces = kept
+	return pieces
+
+
+## True if one of the area's exits lies at this end of a centre line.
+func _exit_near(point: Vector2) -> bool:
+	for exit_id: String in area.exits:
+		var at: Array = area.exits[exit_id]["point"]
+		if Vector2(at[0], at[1]).distance_to(point) < 3.0 * FOOT:
+			return true
+	return false
+
+
+## True if a point lies on a street (roadway and sidewalks) or within margin
+## of one, leaving out the street named by except_id.
+func _on_a_street(point: Vector2, margin: float, except_id: String = "") -> bool:
+	for run: Dictionary in _runs:
+		if run["street_id"] == except_id:
+			continue
+		var on: Vector2 = Geometry2D.get_closest_point_to_segment(point, run["a"], run["b"])
+		if on.distance_to(point) < float(run["half"]) + SIDEWALK_WIDTH + margin:
+			return true
+	return false
+
+
 func _plan_decoration() -> void:
+	_plan_streets()
 	var everything: Rect2 = Rect2()
 	var first: bool = true
 	for lot_id: String in area.lots:
@@ -996,6 +1119,10 @@ func _plan_decoration() -> void:
 	var fronts: Array = []  # [building_id, curb, toward, beside, door, reach] for front gardens
 	for building_id: String in area.sorted_building_ids():
 		var building: Dictionary = area.buildings[building_id]
+		if is_garage(building):
+			# An outbuilding: a driveway if one fits; no walk, garden or chimney.
+			_plan_drive(building, footprints)
+			continue
 		var door: Vector2 = Vector2(building["door"][0], building["door"][1])
 		var street: Dictionary = _nearest_street_point(door)
 		var store: bool = _is_store(building)
@@ -1083,7 +1210,15 @@ func _plan_decoration() -> void:
 			colors.append(TULIPS[(first_color + (index % 2 if tulip_rng.randf() < 0.5 else 0)) % TULIPS.size()])
 		_tulips.append({"a": base + away * 4.5 * FOOT, "b": base + away * 15.0 * FOOT, "colors": colors})
 
-	for lot_id: String in area.lots:
+	var corridors: Array = []
+	for run: Dictionary in _runs:
+		var reach: Vector2 = (run["across"] as Vector2) * (float(run["half"]) + SIDEWALK_WIDTH + 0.5 * FOOT)
+		var a: Vector2 = run["a"]
+		var b: Vector2 = run["b"]
+		corridors.append(PackedVector2Array([a + reach, b + reach, b - reach, a - reach]))
+	var lot_ids: Array = area.lots.keys()
+	lot_ids.sort()
+	for lot_id: String in lot_ids:
 		var boundary: Array = area.lots[lot_id]["boundary"]
 		var lot_rect: Rect2 = _rect_of(boundary)
 		# A picket fence on every side but the one nearest the street.
@@ -1101,7 +1236,9 @@ func _plan_decoration() -> void:
 				continue
 			var a: Vector2 = Vector2(boundary[index][0], boundary[index][1])
 			var b: Vector2 = Vector2(boundary[(index + 1) % boundary.size()][0], boundary[(index + 1) % boundary.size()][1])
-			_fences.append([a, b])
+			# Never on a street or its sidewalk (a corner lot's side street).
+			for piece: PackedVector2Array in _clip_line(a, b, corridors):
+				_fences.append([piece[0], piece[1]])
 		# Two or three trees, clear of houses and front walks.
 		var tree_rng: RandomNumberGenerator = _rng_for(lot_id + ":trees")
 		var wanted: int = tree_rng.randi_range(2, 3)
@@ -1120,6 +1257,9 @@ func _plan_decoration() -> void:
 					clear = false
 			for line: Dictionary in _clotheslines:
 				if Geometry2D.get_closest_point_to_segment(spot, line["a"], line["b"]).distance_to(spot) < 10.0 * FOOT:
+					clear = false
+			for drive: Array in _drives:
+				if Geometry2D.get_closest_point_to_segment(spot, drive[0], drive[1]).distance_to(spot) < 9.0 * FOOT:
 					clear = false
 			for row: Dictionary in _tulips:
 				if Geometry2D.get_closest_point_to_segment(spot, row["a"], row["b"]).distance_to(spot) < 7.0 * FOOT:
@@ -1165,9 +1305,12 @@ func _plan_decoration() -> void:
 			var at: float = 30.0 * FOOT
 			while at < length:
 				var spot: Vector2 = a + along * at + across * side * (half + 1.5 * FOOT)
-				var clear: bool = true
+				var clear: bool = not _on_a_street(spot, 2.0 * FOOT, street_id)
 				for walk: Array in _walks:
 					if (walk[1] as Vector2).distance_to(spot) < 6.0 * FOOT:
+						clear = false
+				for drive: Array in _drives:
+					if Geometry2D.get_closest_point_to_segment(spot, drive[0], drive[1]).distance_to(spot) < float(drive[2]) / 2.0 + 2.0 * FOOT:
 						clear = false
 				if clear:
 					_lamps.append({"x": spot.x, "y": spot.y})
@@ -1182,6 +1325,9 @@ func _plan_decoration() -> void:
 				var place: float = length * (0.33 + 0.4 * float(car)) + car_rng.randf_range(-6.0, 6.0) * FOOT
 				var car_side: float = 1.0 if car == 0 else -1.0
 				var spot: Vector2 = a + along * place + across * car_side * (half - 4.5 * FOOT)
+				# Not parked at a corner, in another street, or across a driveway.
+				if _on_a_street(spot, 18.0 * FOOT, street_id) or _near_drive(spot, 12.0 * FOOT):
+					continue
 				_cars.append({"x": spot.x, "y": spot.y, "along_x": absf(along.x) >= absf(along.y),
 						"paint": CAR_PAINT[car_rng.randi_range(0, CAR_PAINT.size() - 1)]})
 
@@ -1200,6 +1346,38 @@ func _plan_decoration() -> void:
 			"y": cloud_rng.randf_range(_world_bounds.position.y, _world_bounds.end.y),
 			"blobs": blobs,
 		})
+
+
+func _near_drive(spot: Vector2, gap: float) -> bool:
+	for drive: Array in _drives:
+		if Geometry2D.get_closest_point_to_segment(spot, drive[0], drive[1]).distance_to(spot) < float(drive[2]) / 2.0 + gap:
+			return true
+	return false
+
+
+## A garage's driveway: straight from its door to the curb, as wide as the
+## door wall allows, if that strip stays clear of every other building.
+## Invented (D-058): the map does not show driveways here.
+func _plan_drive(building: Dictionary, footprints: Array[Rect2]) -> void:
+	var door: Vector2 = Vector2(building["door"][0], building["door"][1])
+	var street: Dictionary = _nearest_street_point(door)
+	if street.is_empty():
+		return
+	var rect: Rect2 = _rect_of(building["footprint"])
+	var toward: Vector2 = (street["point"] as Vector2 - door).normalized()
+	var reach: float = maxf(float(street["distance"]) - float(street["half"]), 0.0)
+	var wall: float = rect.size.x if absf(toward.y) > absf(toward.x) else rect.size.y
+	var width: float = clampf(wall - 2.0 * FOOT, 7.0 * FOOT, 10.0 * FOOT)
+	var curb: Vector2 = door + toward * reach
+	var steps: int = maxi(2, int(reach / (2.0 * FOOT)))
+	for footprint: Rect2 in footprints:
+		if footprint.is_equal_approx(rect):
+			continue
+		var grown: Rect2 = footprint.grow(width / 2.0 + 1.0 * FOOT)
+		for step: int in steps + 1:
+			if grown.has_point(door.lerp(curb, float(step) / float(steps))):
+				return
+	_drives.append([door, curb, width])
 
 
 ## A small cluster of flowers around a point, spread along a direction.
@@ -1231,6 +1409,10 @@ func _plan_clothesline(building_id: String, middle: Vector2, along: Vector2, for
 			inside = true
 	if not inside:
 		return false
+	for other_id: String in area.buildings:
+		var rect: Rect2 = _rect_of(area.buildings[other_id]["footprint"]).grow(2.0 * FOOT)
+		if rect.has_point(a) or rect.has_point(b) or rect.has_point(middle):
+			return false
 	var rng: RandomNumberGenerator = _rng_for(building_id + ":washing")
 	var items: Array = []
 	var t: float = 0.12
@@ -1249,7 +1431,7 @@ func _plan_style(building: Dictionary, outward: Vector2, along_x: bool) -> Dicti
 	var rng: RandomNumberGenerator = _rng_for(id + ":style")
 	var store: bool = _is_store(building)
 	var rect: Rect2 = _rect_of(building["footprint"])
-	var porch: bool = not store and String(building.get("building_type", "")) == "two-family"
+	var porch: bool = not store and has_porch(building)
 	var style: Dictionary = {
 		"out": outward, "along_x": along_x,
 		"shutter": SHUTTERS[rng.randi_range(0, SHUTTERS.size() - 1)],
@@ -1272,12 +1454,17 @@ func _plan_style(building: Dictionary, outward: Vector2, along_x: bool) -> Dicti
 		var count: int = maxi(1, int(length / (11.0 * FOOT)))
 		style["bay_wall"] = wall
 		style["bay_u"] = (float(count / 2) + 0.5) / float(count) * length
+	# Rooms in a half story are lit by a dormer.
+	if not store and building.get("half_story", false) == true:
+		style["dormer"] = true
 	_styles[id] = style
 	return style
 
 
 ## True if nothing planned so far stands within the gap of a yard spot.
 func _yard_spot_clear(spot: Vector2, gap: float) -> bool:
+	if _on_a_street(spot, 0.5 * FOOT) or _near_drive(spot, gap):
+		return false
 	for building_id: String in area.buildings:
 		if _rect_of(area.buildings[building_id]["footprint"]).grow(gap).has_point(spot):
 			return false
@@ -1523,6 +1710,11 @@ func _plan_street_furniture() -> void:
 					spot -= along * 7.0 * FOOT
 					tries += 1
 				var pole: Dictionary = {"x": spot.x, "y": spot.y, "across": across, "transformer": rng.randf() < 0.35}
+				if _on_a_street(spot, 3.0 * FOOT, street_id) or _near_drive(spot, 4.0 * FOOT):
+					# No pole in another street; the wires start again after it.
+					previous = {}
+					at += 100.0 * FOOT
+					continue
 				if not previous.is_empty():
 					var from: Vector2 = Vector2(previous["x"], previous["y"])
 					for piece: int in 6:
@@ -1533,14 +1725,16 @@ func _plan_street_furniture() -> void:
 			for side: float in [1.0, -1.0]:
 				var hydrant_at: Vector2 = a + along * length * (0.24 if side > 0.0 else 0.66) + across * side * (half + 1.3 * FOOT)
 				var tries: int = 0
-				while _near_furniture(hydrant_at, 7.0 * FOOT) and tries < 6:
+				while (_near_furniture(hydrant_at, 7.0 * FOOT) or _on_a_street(hydrant_at, 3.0 * FOOT, street_id) or _near_drive(hydrant_at, 3.0 * FOOT)) and tries < 6:
 					hydrant_at += along * 6.0 * FOOT
 					tries += 1
-				_hydrants.append({"x": hydrant_at.x, "y": hydrant_at.y})
+				if tries < 6:
+					_hydrants.append({"x": hydrant_at.x, "y": hydrant_at.y})
 				for drain: int in 2:
 					var u: float = length * (0.12 + 0.5 * float(drain)) + rng.randf_range(0.0, 0.25) * length
 					var spot: Vector2 = a + along * u + across * side * (half - 0.8 * FOOT)
-					_drains.append({"x": spot.x, "y": spot.y, "along": along, "inward": -across * side})
+					if not _on_a_street(spot, 2.0 * FOOT, street_id):
+						_drains.append({"x": spot.x, "y": spot.y, "along": along, "inward": -across * side})
 
 
 # --- Light -----------------------------------------------------------------
@@ -1588,8 +1782,12 @@ func _shadow_lean() -> Vector2:
 func _notice_changes() -> void:
 	var now: int = Time.get_ticks_msec()
 	var first_look: bool = _seen_at.is_empty()
-	_inside.clear()
-	for person_id: String in simulation.state.people:
+	# People change only when the simulation has moved on.
+	var people: Dictionary = simulation.state.people if _people_changed or first_look else {}
+	_people_changed = false
+	if not people.is_empty():
+		_inside.clear()
+	for person_id: String in people:
 		var person: Dictionary = simulation.state.people[person_id]
 		var at: String = person["at"]
 		var place: String = person["place_id"]
@@ -1886,6 +2084,7 @@ func _draw() -> void:
 	var light: Array = [_view_key, Color(snappedf(_ambient.r, 0.002), snappedf(_ambient.g, 0.002), snappedf(_ambient.b, 0.002)), _night, _spring]
 	if light != _light_key:
 		_light_key = light
+		_light_version += 1
 	_refresh(_fixed_layers[PAINT_GROUND], _light_key)
 	_refresh(_fixed_layers[PAINT_SHADOWS], [_light_key, simulation.clock.minute_of_day])
 	_refresh(_fixed_layers[PAINT_BADGES], [_light_key, _frame_home, _inside.duplicate(true)])
@@ -1911,19 +2110,50 @@ func _draw() -> void:
 		_set_static_indices()
 	_moving_entries = moving
 
-	var next: int = 0
-	var placed_here: int = 0
+	# Which still things are on screen, and the depth each stands at, change
+	# only with the view: worked out then, not every frame.
+	if _statics_view != _view_key:
+		_statics_view = _view_key
+		_plan_visible_statics()
+	for index: int in _visible_statics:
+		var entry: Array = _statics[index]
+		var layer: Layer = _static_layers[index]
+		var kind: int = int(entry[2])
+		if kind == KIND_BUILDING or kind == KIND_CLOTHESLINE:
+			_refresh(layer, _static_key(entry))
+		elif layer.version != _light_version:
+			layer.version = _light_version
+			_refresh(layer, _light_key)
+		if _drift_layers.has(index):
+			var drifting: bool = (_night > 0.25) if kind == KIND_LAMP else (_spring and _night < 0.5)
+			_show_layer(_drift_layers[index], drifting)
+			if drifting:
+				_drift_layers[index].queue_redraw()
+	# Each figure goes just in front of the last still thing that stands
+	# behind it (the statics are in depth order).
+	var slot_used: Dictionary = {}
+	for index: int in moving.size():
+		var slot: int = _static_depths.bsearch(float(moving[index][0]), false)
+		var used: int = int(slot_used.get(slot, 0))
+		slot_used[slot] = used + 1
+		_place_moving(index, _static_slot(slot) + mini(used, 31))
+	for index: int in range(moving.size(), _moving_layers.size()):
+		_show_layer(_moving_layers[index], false)
+
+
+## For the view now: each still thing's depth on screen (with its bias),
+## which of them are on screen (the others' layers are hidden), and the
+## shapes of hidden buildings forgotten for clicking.
+func _plan_visible_statics() -> void:
 	var half: float = 0.5 * _scale
+	_visible_statics.clear()
+	_static_depths.resize(_statics.size())
 	for index: int in _statics.size():
 		var entry: Array = _statics[index]
 		var x: float = entry[4]
 		var y: float = entry[5]
 		var depth: float = (x - y) * half + _offset.y
-		placed_here = 0
-		while next < moving.size() and float(moving[next][0]) < depth + float(entry[1]):
-			_place_moving(next, _static_slot(index) + mini(placed_here, 31))
-			placed_here += 1
-			next += 1
+		_static_depths[index] = depth + float(entry[1])
 		var layer: Layer = _static_layers[index]
 		# Skip what is wholly off the screen.
 		var reach: float = float(entry[6]) * _scale
@@ -1937,19 +2167,7 @@ func _draw() -> void:
 				_show_layer(_drift_layers[index], false)
 			continue
 		_show_layer(layer, true)
-		_refresh(layer, _static_key(entry))
-		if _drift_layers.has(index):
-			var drifting: bool = (_night > 0.25) if int(entry[2]) == KIND_LAMP else (_spring and _night < 0.5)
-			_show_layer(_drift_layers[index], drifting)
-			if drifting:
-				_drift_layers[index].queue_redraw()
-	placed_here = 0
-	while next < moving.size():
-		_place_moving(next, _static_slot(_statics.size()) + mini(placed_here, 31))
-		placed_here += 1
-		next += 1
-	for index: int in range(moving.size(), _moving_layers.size()):
-		_show_layer(_moving_layers[index], false)
+		_visible_statics.append(index)
 
 
 func _place_moving(index: int, draw_index: int) -> void:
@@ -1966,9 +2184,10 @@ func _static_key(entry: Array) -> Array:
 		KIND_BUILDING:
 			var id: String = entry[3]
 			var lit: bool = _night > 0.2 and _anyone_awake(id)
-			# Lit windows flicker slowly; fifteen steps a second are smooth
-			# enough for a change that small.
-			var flicker: int = Time.get_ticks_msec() / 66 if lit else -1
+			# Lit windows flicker slowly. A change that small needs only a few
+			# steps a second, and each house takes its step at its own moment,
+			# so a long street at night does not redraw every house at once.
+			var flicker: int = (Time.get_ticks_msec() + absi(id.hash()) % FLICKER_STEP_MS) / FLICKER_STEP_MS if lit else -1
 			var open: bool = _is_store(area.buildings[id]) and area.is_open(id, simulation.clock.weekday(), simulation.clock.minute_of_day)
 			return [_light_key, flicker, _door_open(id), id == _frame_home, id == _frame_hovered_building, open]
 		KIND_CLOTHESLINE:
@@ -2056,10 +2275,12 @@ func _paint_ground() -> void:
 		var lot: PackedVector2Array = _polygon(area.lots[lot_id]["boundary"])
 		_fill(lot, _tint(COLOR_LAWN))
 	_draw_lawn_texture()
-	for street_id: String in area.streets:
-		_draw_street(area.streets[street_id])
+	_draw_streets()
 	for drain: Dictionary in _drains:
 		_draw_drain(drain)
+	for drive: Array in _drives:
+		_draw_strip(drive[0], drive[1], drive[2], _tint(COLOR_CONCRETE))
+		_draw_strip(drive[0], drive[1], float(drive[2]) * 0.35, _tint(Color(COLOR_CONCRETE.darkened(0.08), 0.5)))
 	var worn: Color = _tint(Color(0.52, 0.45, 0.32, 0.22))
 	for walk: Array in _walks:
 		# Grass worn thin beside the walk, where feet stray off it.
@@ -2229,39 +2450,42 @@ func _draw_tufts() -> void:
 		_cv.draw_multiline(_tuft_lines[1], _tint(COLOR_GRASS_DARK), 1.0)
 
 
-func _draw_street(street: Dictionary) -> void:
-	var line: Array = street["centerline"]
-	var half: float = float(street["width"]) / 2.0
-	var walk: float = 5.0 * FOOT
-	for index: int in line.size() - 1:
-		var a: Vector2 = Vector2(line[index][0], line[index][1])
-		var b: Vector2 = Vector2(line[index + 1][0], line[index + 1][1])
-		var along: Vector2 = (b - a).normalized()
-		var across: Vector2 = along.orthogonal()
-		# The street runs on past the ends of the area and fades into the haze.
-		if index == 0:
-			a -= along * 160.0 * FOOT
-		if index == line.size() - 2:
-			b += along * 160.0 * FOOT
+## All the streets, in three passes so that where two meet the roadway of
+## each covers the other's sidewalk: sidewalks, then roadways, then the
+## curbs, gutters and wheel tracks that were cut at the crossing.
+func _draw_streets() -> void:
+	var joint: Color = _tint(COLOR_SIDEWALK.darkened(0.12))
+	for run: Dictionary in _runs:
+		var a: Vector2 = run["a"]
+		var b: Vector2 = run["b"]
+		var along: Vector2 = run["along"]
+		var across: Vector2 = run["across"]
+		var half: float = run["half"]
 		for side: float in [1.0, -1.0]:
-			var middle: Vector2 = across * side * (half + walk / 2.0)
-			_draw_strip(a + middle, b + middle, walk, _tint(COLOR_SIDEWALK))
+			var middle: Vector2 = across * side * (half + SIDEWALK_WIDTH / 2.0)
+			_draw_strip(a + middle, b + middle, SIDEWALK_WIDTH, _tint(COLOR_SIDEWALK))
 			# Joints in the sidewalk every five feet.
 			var at: float = 0.0
-			var joint: Color = _tint(COLOR_SIDEWALK.darkened(0.12))
 			while at <= a.distance_to(b):
 				var p: Vector2 = a + along * at + across * side * half
-				var q: Vector2 = p + across * side * walk
+				var q: Vector2 = p + across * side * SIDEWALK_WIDTH
 				_cv.draw_line(_iso(p.x, p.y), _iso(q.x, q.y), joint, 1.0)
 				at += 5.0 * FOOT
-		_draw_strip(a, b, half * 2.0, _tint(COLOR_ASPHALT))
-		# Worn, lighter wheel tracks and a darker gutter along each curb.
-		for side: float in [1.0, -1.0]:
-			_draw_strip(a + across * side * half * 0.45, b + across * side * half * 0.45, 3.0 * FOOT, _tint(Color(COLOR_ASPHALT.lightened(0.10), 0.35)))
-			_draw_strip(a + across * side * (half - 0.7 * FOOT), b + across * side * (half - 0.7 * FOOT), 1.4 * FOOT, _tint(Color(0.30, 0.30, 0.31, 0.45)))
-		for side: float in [1.0, -1.0]:
-			var edge: Vector2 = across * side * half
-			_cv.draw_line(_iso(a.x + edge.x, a.y + edge.y), _iso(b.x + edge.x, b.y + edge.y), _tint(COLOR_CURB), clampf(1.5 * _zoom, 1.0, 3.0))
+	for run: Dictionary in _runs:
+		_draw_strip(run["a"], run["b"], float(run["half"]) * 2.0, _tint(COLOR_ASPHALT))
+	# Worn, lighter wheel tracks and a darker gutter along each curb.
+	var track: Color = _tint(Color(COLOR_ASPHALT.lightened(0.10), 0.35))
+	for piece: Array in _tracks:
+		_draw_strip(piece[0], piece[1], piece[2], track)
+	var gutter: Color = _tint(Color(0.30, 0.30, 0.31, 0.45))
+	for piece: Array in _gutters:
+		_draw_strip(piece[0], piece[1], piece[2], gutter)
+	var curb: Color = _tint(COLOR_CURB)
+	var curb_width: float = clampf(1.5 * _zoom, 1.0, 3.0)
+	for piece: Array in _curbs:
+		var a: Vector2 = piece[0]
+		var b: Vector2 = piece[1]
+		_cv.draw_line(_iso(a.x, a.y), _iso(b.x, b.y), curb, curb_width)
 
 
 func _draw_street_names() -> void:
@@ -2378,8 +2602,11 @@ func _is_store(building: Dictionary) -> bool:
 func _roof_rise(building: Dictionary) -> float:
 	if _is_store(building):
 		return 2.0 * FOOT
+	if is_garage(building):
+		return 1.0 * FOOT
 	var rect: Rect2 = _building_rect(building)
-	return minf(rect.size.x, rect.size.y) * 0.38
+	# A half story sits under a steeper roof.
+	return minf(rect.size.x, rect.size.y) * (0.6 if building.get("half_story", false) == true else 0.38)
 
 
 func _player_home() -> String:
@@ -2430,8 +2657,11 @@ func _draw_building(building: Dictionary, is_home: bool, hovered: bool) -> void:
 	var y0: float = rect.position.y
 	var y1: float = rect.end.y
 	var h: float = _wall_height(building)
+	if is_garage(building):
+		_draw_garage(building, rect, h, is_home, hovered)
+		return
 	var store: bool = _is_store(building)
-	var siding: Color = Color(0.68, 0.38, 0.31) if store else _pick(SIDING, id)
+	var siding: Color = store_wall(building) if store else _pick(SIDING, id)
 	var roof: Color = Color(0.40, 0.38, 0.36) if store else _pick(ROOFS, id + "roof")
 	var edge: Color = _tint(COLOR_OUTLINE.lerp(siding, 0.35))
 	var lit: bool = _night > 0.2 and _anyone_awake(id)
@@ -2450,7 +2680,7 @@ func _draw_building(building: Dictionary, is_home: bool, hovered: bool) -> void:
 	_face(east, _tint(siding.darkened(0.16)), edge)
 	shapes.append(south)
 	shapes.append(east)
-	if not store:
+	if not store or is_frame(building):
 		_draw_clapboard(Vector2(x0, y0), Vector2(x1, y0), h, _tint(siding.darkened(0.10)))
 		_draw_clapboard(Vector2(x1, y0), Vector2(x1, y1), h, _tint(siding.darkened(0.24)))
 		# Corner boards.
@@ -2487,6 +2717,54 @@ func _draw_building(building: Dictionary, is_home: bool, hovered: bool) -> void:
 		for shape: PackedVector2Array in shapes:
 			_cv.draw_polyline(_closed(shape), Color(outline, 0.9), 2.0 if hovered else 1.5, true)
 	_building_shapes[id] = shapes
+
+
+## An outbuilding: one low story under a flat roof with a slight lip, in
+## the colour of its mapped construction, and a wide door on the wall toward
+## the street when that wall faces the viewer. No windows, no chimney.
+func _draw_garage(building: Dictionary, rect: Rect2, h: float, is_home: bool, hovered: bool) -> void:
+	var x0: float = rect.position.x
+	var x1: float = rect.end.x
+	var y0: float = rect.position.y
+	var y1: float = rect.end.y
+	var wall: Color = garage_wall(building)
+	var edge: Color = _tint(COLOR_OUTLINE.lerp(wall, 0.35))
+	var south: PackedVector2Array = PackedVector2Array([_p3(x0, y0, 0), _p3(x1, y0, 0), _p3(x1, y0, h), _p3(x0, y0, h)])
+	var east: PackedVector2Array = PackedVector2Array([_p3(x1, y0, 0), _p3(x1, y1, 0), _p3(x1, y1, h), _p3(x1, y0, h)])
+	_face(south, _tint(wall), edge)
+	_face(east, _tint(wall.darkened(0.16)), edge)
+	if is_frame(building):
+		_draw_clapboard(Vector2(x0, y0), Vector2(x1, y0), h, _tint(wall.darkened(0.10)))
+		_draw_clapboard(Vector2(x1, y0), Vector2(x1, y1), h, _tint(wall.darkened(0.24)))
+	var door: Vector2 = Vector2(building["door"][0], building["door"][1])
+	for side: Array in [[Vector2(x0, y0), Vector2(x1, y0)], [Vector2(x1, y0), Vector2(x1, y1)]]:
+		var a: Vector2 = side[0]
+		var b: Vector2 = side[1]
+		if Geometry2D.get_closest_point_to_segment(door, a, b).distance_to(door) > 1.0:
+			continue
+		var along: Vector2 = (b - a).normalized()
+		var half: float = minf(a.distance_to(b) / 2.0 - 1.0 * FOOT, 4.5 * FOOT)
+		var p: Vector2 = door - along * half
+		var q: Vector2 = door + along * half
+		var leaf: PackedVector2Array = PackedVector2Array([_p3(p.x, p.y, 0), _p3(q.x, q.y, 0), _p3(q.x, q.y, 7.0 * FOOT), _p3(p.x, p.y, 7.0 * FOOT)])
+		_fill(leaf, _tint(COLOR_TRIM.darkened(0.12)))
+		if _scale * FOOT >= 1.2:
+			var panel: float = 1.4 * FOOT
+			while panel < 7.0 * FOOT:
+				_cv.draw_line(_p3(p.x, p.y, panel), _p3(q.x, q.y, panel), _tint(Color(0.55, 0.52, 0.48)), 1.0)
+				panel += 1.4 * FOOT
+		_outline(leaf, edge)
+	var lip: float = _roof_rise(building)
+	var top: PackedVector2Array = PackedVector2Array([_p3(x0, y0, h + lip), _p3(x1, y0, h + lip), _p3(x1, y1, h + lip), _p3(x0, y1, h + lip)])
+	_face(PackedVector2Array([_p3(x0, y0, h), _p3(x1, y0, h), _p3(x1, y0, h + lip), _p3(x0, y0, h + lip)]), _tint(wall.darkened(0.3)), edge)
+	_face(PackedVector2Array([_p3(x1, y0, h), _p3(x1, y1, h), _p3(x1, y1, h + lip), _p3(x1, y0, h + lip)]), _tint(wall.darkened(0.38)), edge)
+	_face(top, _tint(Color(0.36, 0.35, 0.34)), edge)
+	var shapes: Array = [south, east, top]
+	if is_home or hovered:
+		var outline: Color = MUSTARD if is_home else Color(1, 1, 1, 0.9)
+		for shape: PackedVector2Array in shapes:
+			_cv.draw_polyline(_closed(shape), Color(outline, 0.9), 2.0 if hovered else 1.5, true)
+	_building_shapes[building["id"]] = shapes
 
 
 func _draw_clapboard(a: Vector2, b: Vector2, h: float, color: Color) -> void:
@@ -2720,7 +2998,15 @@ func _draw_store_sign(building: Dictionary, top: float) -> void:
 
 ## Small pills over houses: how many are inside, and which house is yours.
 func _draw_building_badges(home_id: String) -> void:
-	for building_id: String in _building_ids:
+	# The home's pills first; where houses stand close (zoomed out on a long
+	# street) a count that would cover another building's pill is left out.
+	var taken: Array[Rect2] = []
+	_home_pill_rect = Rect2()
+	var order: Array = _building_ids.duplicate()
+	if order.has(home_id):
+		order.erase(home_id)
+		order.push_front(home_id)
+	for building_id: String in order:
 		var building: Dictionary = area.buildings[building_id]
 		var rect: Rect2 = _building_rect(building)
 		var top: Vector2 = _p3(rect.get_center().x, rect.get_center().y, _wall_height(building) + _roof_rise(building))
@@ -2748,6 +3034,8 @@ func _draw_building_badges(home_id: String) -> void:
 			var pill: Rect2 = Rect2(top - Vector2(width / 2.0, lift + 22.0), Vector2(width, 18))
 			pill.position = _nudge_in(pill.position, pill.size)
 			previous = pill
+			taken.append(pill)
+			_home_pill_rect = pill
 			_cv.draw_style_box(_home_pill, pill)
 			_cv.draw_string(_font, pill.position + Vector2(7, 13), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, PAPER)
 			lift += 22.0
@@ -2757,7 +3045,14 @@ func _draw_building_badges(home_id: String) -> void:
 			pill.position = _nudge_in(pill.position, pill.size)
 			if previous.has_area() and pill.intersects(previous):
 				pill.position.y = previous.end.y + 2.0
+			var covers: bool = false
+			for other: Rect2 in taken:
+				if other != previous and other.intersects(pill.grow(1.0)):
+					covers = true
+			if covers:
+				continue
 			previous = pill
+			taken.append(pill)
 			_cv.draw_style_box(_pill_box, pill)
 			_cv.draw_string(_font, pill.position + Vector2(6, 12), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(1, 1, 1, 0.95))
 
@@ -4001,7 +4296,26 @@ func _lit_by(light: Color, color: Color) -> Color:
 func _draw_bubbles() -> void:
 	var now: int = Time.get_ticks_msec()
 	var placed: Array[Rect2] = []
+	# The household's bubbles and fresh news first; on a crowded street a
+	# neighbor's older bubble that would have to stack far from its figure is
+	# left out (hover still shows it), so the map stays readable.
+	var first: Array[String] = []
+	var fresh: Array[String] = []
+	var rest: Array[String] = []
 	for person_id: String in _screen_positions:
+		var bubble: Dictionary = _bubbles.get(person_id, {})
+		var person: Dictionary = simulation.state.people[person_id]
+		if person_id == selected_id or person_id == _frame_hovered_person or _is_players_person(person):
+			first.append(person_id)
+		elif not bubble.is_empty() and now - int(bubble["since"]) < BUBBLE_FRESH_MS:
+			fresh.append(person_id)
+		else:
+			rest.append(person_id)
+	var minor_from: int = first.size()
+	first.append_array(fresh)
+	first.append_array(rest)
+	for order: int in first.size():
+		var person_id: String = first[order]
 		var person: Dictionary = simulation.state.people[person_id]
 		var bubble: Dictionary = _bubbles.get(person_id, {})
 		var text: String = person["given_name"]
@@ -4054,7 +4368,19 @@ func _draw_bubbles() -> void:
 					if other.intersects(box):
 						anchor.y = other.end.y + 1.0 + size.y
 						moved = true
+		if order >= minor_from and (absf(anchor.y - natural.y) > size.y * CROWD_STACK
+				or _home_pill_rect.intersects(Rect2(anchor - Vector2(0, size.y), size))):
+			continue
 		anchor = _nudge_in(anchor - Vector2(0, size.y), size) + Vector2(0, size.y)
+		if order >= minor_from:
+			# Pushed back inside the map, it may now cover one already drawn.
+			var nudged: Rect2 = Rect2(anchor - Vector2(0, size.y), size)
+			var overlaps: bool = false
+			for other: Rect2 in placed:
+				if other.intersects(nudged):
+					overlaps = true
+			if overlaps:
+				continue
 		placed.append(Rect2(anchor - Vector2(0, size.y), size))
 		var tail: bool = not below and is_equal_approx(anchor.y, natural.y) and absf(anchor.x - natural.x) < size.x - 16.0
 		_draw_bubble(anchor, text, now - since, head_top if tail else Vector2.INF)

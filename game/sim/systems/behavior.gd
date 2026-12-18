@@ -469,13 +469,14 @@ static func _travel(sim: RefCounted, person: Dictionary, action: Dictionary) -> 
 			return
 		if person["at"] == Records.AT_OFFMAP:
 			person["at"] = Records.AT_OUTSIDE  # stepping back onto the map at the exit
+		var here: Array = [person["x"], person["y"]] if from_building == "" else []
 		match action["where"]:
 			Records.AT_INSIDE:
-				action["path"] = sim.area.route(from_building, action["place_id"], [])
+				action["path"] = sim.area.route(from_building, action["place_id"], [], here)
 			Records.AT_OFFMAP:
-				action["path"] = sim.area.route(from_building, "", sim.area.exits[action["place_id"]]["point"])
+				action["path"] = sim.area.route(from_building, "", sim.area.exits[action["place_id"]]["point"], here)
 			_:
-				action["path"] = sim.area.route(from_building, "", [action["tx"], action["ty"]])
+				action["path"] = sim.area.route(from_building, "", [action["tx"], action["ty"]], here)
 		if from_building != "" and not action["path"].is_empty():
 			var door: Array = sim.area.door_of(from_building)
 			person["at"] = Records.AT_OUTSIDE
