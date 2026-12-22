@@ -73,7 +73,7 @@ godot --path game
 | Key or action | What it does |
 |---|---|
 | Click | Walk there, or see what you can do |
-| Space; 1, 2, 3 | Pause or play; play (1 minute a second), fast (10), faster still (60) |
+| Space; 1, 2, 3 | Pause or play; play (1 minute a second, less while you walk and more while you eat), fast (10), faster still (60) |
 | Drag, arrows or W A S D; two fingers on a trackpad | Look around the street |
 | Scroll or pinch; + and - | Come closer or go further away |
 | F, or "Back to you" | Bring yourself back to the middle of the view |

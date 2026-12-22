@@ -139,6 +139,7 @@ static func give(sim: RefCounted, order: Dictionary) -> void:
 				person["action"] = {}
 			return
 	_interrupt(sim, person)
+	_turn_back(sim, person, int(order.get("walked_percent", 100)))
 	var action: Dictionary = _action_for(sim, person, order)
 	if action["room_kind"] == "":
 		action["room_kind"] = Behavior.ROOM_FOR.get(action["kind"], "")
@@ -152,6 +153,44 @@ static func _interrupt(sim: RefCounted, person: Dictionary) -> void:
 	person["orders"] = []
 	if person["at"] == Records.AT_OFFMAP:
 		person["at"] = Records.AT_OUTSIDE  # just back from work, at the exit
+
+
+## A minute's walk is simulated all at once but seen as it goes. An order given
+## partway through says how much of it had been seen ("walked_percent", 0 to
+## 100), and the person turns there rather than where the minute would have
+## ended.
+static func _turn_back(sim: RefCounted, person: Dictionary, percent: int) -> void:
+	var trail: Array = sim.trails.get(person["id"], [])
+	if percent >= 100 or trail.size() < 2 or person["at"] != Records.AT_OUTSIDE:
+		return
+	if int(trail[-1][0]) != int(person["x"]) or int(trail[-1][1]) != int(person["y"]):
+		return
+	var at: Array = point_along(trail, percent)
+	person["x"] = at[0]
+	person["y"] = at[1]
+	sim.trails.erase(person["id"])
+
+
+## The point a whole percentage of the way along a line of points.
+static func point_along(trail: Array, percent: int) -> Array:
+	var total: float = trail_length(trail)
+	var left: float = total * float(clampi(percent, 0, 100)) / 100.0
+	for index: int in range(1, trail.size()):
+		var from: Vector2 = Vector2(trail[index - 1][0], trail[index - 1][1])
+		var to: Vector2 = Vector2(trail[index][0], trail[index][1])
+		var length: float = from.distance_to(to)
+		if length > 0.0 and left <= length:
+			var at: Vector2 = from.lerp(to, left / length)
+			return [roundi(at.x), roundi(at.y)]
+		left -= length
+	return [int(trail[-1][0]), int(trail[-1][1])]
+
+
+static func trail_length(trail: Array) -> float:
+	var total: float = 0.0
+	for index: int in range(1, trail.size()):
+		total += Vector2(trail[index - 1][0], trail[index - 1][1]).distance_to(Vector2(trail[index][0], trail[index][1]))
+	return total
 
 
 static func _action_for(sim: RefCounted, person: Dictionary, order: Dictionary) -> Dictionary:

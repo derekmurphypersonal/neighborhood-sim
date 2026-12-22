@@ -184,6 +184,23 @@ func _in_a_building(area: RefCounted, at: Vector2, shrink: float = 0.0) -> bool:
 	return false
 
 
+func test_turning_partway_through_a_minute() -> void:
+	var simulation: Simulation = _new()
+	var me: Dictionary = _me(simulation)
+	var store: String = simulation.area.institutions.keys()[0]
+	simulation.give_order(ME, {"kind": "go_to", "place_id": store})
+	simulation.advance_minutes(1)
+	var trail: Array = simulation.trails[ME]
+	var half: Array = MainCharacter.point_along(trail, 50)
+	check(half != [me["x"], me["y"]], "the minute's walk has a middle")
+	simulation.give_order(ME, {"kind": "stop", "walked_percent": 50})
+	check_eq([me["x"], me["y"]], half, "she stops where she was seen to be")
+	check(not simulation.trails.has(ME), "and that walk is over")
+	simulation.give_order(ME, {"kind": "stop", "walked_percent": 10})
+	check_eq([me["x"], me["y"]], half, "nothing more to turn back on")
+	check(not SaveGame.contains_float(simulation.to_save()), "whole numbers only")
+
+
 func test_paths_go_round_houses() -> void:
 	var simulation: Simulation = _new()
 	var area: RefCounted = simulation.area

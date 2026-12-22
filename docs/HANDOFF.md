@@ -14,6 +14,7 @@ Authorized as D-070; the specification is [MAIN_CHARACTER.md](MAIN_CHARACTER.md)
 - **Step 4 done, the playthrough** (`game/tools/play_story.gd`): follows the card for eight days with three families; every step done, nothing refused.
 - **Step 5 done, the screens.** `create_family.gd` and `figure_art.gd` (the creation screen, and everyone's look); `world_view.gd` and `home_view.gd` (the street and the home); `play_screen.gd` and the small cards round them (P-053). What was built and chosen is in MAIN_CHARACTER.md §6 "As built"; which file does what is in ARCHITECTURE.md §5.
 - **Checked by playing** in the cloud with real mouse and key events, day one from the title screen by the story card alone, a night, a working day, talks, a guest, every panel, refusals, Large text and Fixture Street, looking at pictures at each stage. Nobody has played it by hand, on a Mac or with sound.
+- **Step 6 done, the feel:** you are seen to walk instead of dashing, meals and talks do not keep you waiting, an order given mid-walk turns you where you are, the camera holds still under an open menu, and the scenery takes turns to change with the light (`pace.gd`, `play_screen.gd`, `world_view.gd`; `walked_percent` in `main_character.gd`).
 - **Next:** Derek plays it and judges M1-E and P-048 to P-053.
 
 ### What the screen uses from the simulation
@@ -22,7 +23,7 @@ Authorized as D-070; the specification is [MAIN_CHARACTER.md](MAIN_CHARACTER.md)
 
 **State.** `state.main_character_id` ("" on Fixture Street and in old saves until the view calls `MainCharacter.adopt()`), `state.main_character()` (record or {}), `state.day_off` ({} or {day, reason: "asked"|"moving_in"}), `state.invitation`. A person has `sex` ("female", "male", or "" on Fixture Street and in old saves), `look` ({skin, hair, hair_color, clothes} or {}), `role`, `job_id` (name in `world["jobs"][id]["name"]`).
 
-**Orders**, always `simulation.give_order(main_character_id, order)`, which returns "" or the reason in words; `simulation.order_refusal(id, order)` gives the same words without doing anything. An order acts at once: `person["action"]` is the new one on return, and the walk starts with the next tick.
+**Orders**, always `simulation.give_order(main_character_id, order)`, which returns "" or the reason in words; `simulation.order_refusal(id, order)` gives the same words without doing anything. An order may carry `walked_percent`, how much of this minute's walk has been seen. An order acts at once: `person["action"]` is the new one on return, and the walk starts with the next tick.
 
 | Order | Suggested words |
 |---|---|
@@ -104,11 +105,11 @@ Known from the rounds, not acted on:
 
 ## 3. Test status
 
-Run in the cloud on Linux, Godot 4.7.2 stable, on 2026-12-22 with the new screen. The three-day hashes and the Maynard Street week were run again and are the same as before the screen was built; `play_story.gd`, the decade runs and the Fixture Street week are from the simulation half, which has since gained only `adopt()`, used by none of them:
+Run in the cloud on Linux, Godot 4.7.2 stable, on 2026-12-22 with the new screen. Everything below was run after the last change (the pace of walking and waiting), and every hash is unchanged by the screen work:
 
 | Command | Result |
 |---|---|
-| `godot --headless --path game --script res://tests/run_tests.gd` | `215 tests, 6414 checks, 0 failed` (exit 0) |
+| `godot --headless --path game --script res://tests/run_tests.gd` | `217 tests, 6424 checks, 0 failed` (exit 0) |
 | `godot --headless --path game --script res://tools/validate_data.gd` | `Data validation: 0 error(s).` |
 | `xvfb-run -a -s "-screen 0 1600x900x24" godot --path game -- --self-check` (Maynard Street) | `SELF-CHECK  passed` (exit 0) |
 | the same with `--scenario fixture_street_spring_1950` | `SELF-CHECK  passed` (exit 0) |

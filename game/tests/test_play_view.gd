@@ -176,3 +176,24 @@ func test_the_paper_counts_the_week_from_the_log() -> void:
 	check(WeekPaper.headline(simulation, week).contains(simulation.state.main_character()["given_name"]), "the headline is about her")
 	check(not WeekPaper.own_lines(simulation, week).is_empty(), "with something to tell")
 	check_eq(WeekPaper.facts(simulation, start + 7)["talks"], 0, "another week is another paper")
+
+
+func test_you_are_seen_to_walk_and_never_wait_long() -> void:
+	var simulation: Simulation = _new()
+	var pace: Pace = Pace.new()
+	pace.start(simulation)
+	pace.choose(simulation, 1)
+	var me: Dictionary = simulation.state.main_character()
+	check_eq(pace.rate(simulation), 1.0, "a minute a second with nothing going on")
+	simulation.give_order(me["id"], {"kind": "eat"})
+	simulation.tick()
+	check(pace.rate(simulation) > 3.0, "a meal goes by quicker")
+	simulation.give_order(me["id"], {"kind": "enter", "place_id": simulation.area.institutions.keys()[0]})
+	simulation.clock.minute_of_day = 600
+	simulation.give_order(me["id"], {"kind": "enter", "place_id": simulation.area.institutions.keys()[0]})
+	simulation.tick()
+	check(simulation.trails.has(me["id"]), "on the way to the store")
+	var slow: float = pace.rate(simulation)
+	check(slow < 0.5, "walking is slow enough to watch (%.2f)" % slow)
+	pace.choose(simulation, 2)
+	check(pace.rate(simulation) > slow, "and quicker at fast")

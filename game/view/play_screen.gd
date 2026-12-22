@@ -299,7 +299,8 @@ func _process(delta: float) -> void:
 		if ticks > 0:
 			advance(ticks)
 	# How far into the current minute we are, for smooth walking.
-	world_view.minute_fraction = clampf(_pending, 0.0, 1.0) if pace.speed > 0 else 1.0
+	world_view.camera_held = menu.visible
+	world_view.minute_fraction = clampf(_pending, 0.0, 1.0)
 	world_view.queue_redraw()
 	clock_card.refresh(pace.speed, pace.skipping)
 	_fx.set_paused(pace.speed == 0 and not waiting and not is_held())
@@ -328,8 +329,6 @@ func advance(minutes: int) -> void:
 func choose_speed(index: int) -> void:
 	waiting = false
 	pace.choose(simulation, index)
-	if index == 0:
-		_pending = 0.0
 
 
 ## Space: stop, or carry on.
@@ -408,10 +407,16 @@ func _on_work_answered(answer: String) -> void:
 ## Gives the main character an order, or says why not. Doing something sets
 ## the clock going if it stood still.
 func give(order: Dictionary) -> void:
+	if _pending < 1.0:
+		# Partway through a minute's walk: turn from where they are seen to be.
+		order = order.duplicate()
+		order["walked_percent"] = roundi(_pending * 100.0)
 	var refusal: String = simulation.give_order(main_id(), order)
 	if refusal != "":
 		notices.say(refusal)
 		return
+	world_view.turn_walk(main_id())
+	_pending = 1.0  # it begins at once, not at the next minute
 	sound_wanted.emit("order")
 	world_view.clear_pointer()
 	home_view.clear_pointer()

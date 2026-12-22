@@ -25,6 +25,17 @@ var problems: Array[String] = []
 var main: Node
 
 
+## Whether how a talk went has been on screen, watched for every frame: a
+## neighbor may start one, and its result go again, while something else is
+## being checked.
+var _result_seen: bool = false
+
+
+func _process(_delta: float) -> void:
+	if main != null and is_instance_valid(main.screen) and main.screen.talk_card.visible and main.screen.talk_card.showing() == "result":
+		_result_seen = true
+
+
 func run(owner_scene: Node) -> void:
 	main = owner_scene
 	var folder: String = OS.get_temp_dir().path_join("neighborhood_selfcheck_%d" % OS.get_process_id())
@@ -196,7 +207,7 @@ func _say_hello() -> void:
 		_check(_screen().talk_card.showing() != "", "no conversation card while talking")
 	if _check(talks.call() > before, "nobody was talked with"):
 		await seconds(0.5)
-		_check(_screen().talk_card.showing() == "result", "the talk's result was not shown")
+		_check(_result_seen, "the talk's result was not shown")
 		_say("talked with a neighbor; %d known now" % People.met(simulation).size())
 
 

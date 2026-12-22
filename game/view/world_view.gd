@@ -147,7 +147,9 @@ const POLE_HEIGHT: float = 25.0 * FOOT
 var simulation: Simulation
 ## The area as drawn: the simulation's own, or a copy turned half round.
 var area: Area
-## The person the player plays ("" = none, as on Fixture Street).
+## True while a menu is open beside something on the street.
+var camera_held: bool = false
+## The person the player plays ("" = none).
 var main_id: String = ""
 ## Who is looked at when there is no main character.
 var selected_id: String = ""
@@ -749,6 +751,12 @@ func _walk_on(person_id: String, line: PackedVector2Array) -> void:
 	walker["total"] = total
 
 
+## Someone has turned round partway: the rest of their walk is dropped, and the
+## next one starts from where they are drawn.
+func turn_walk(person_id: String) -> void:
+	_walkers.erase(person_id)
+
+
 func _step_walkers(delta: float) -> void:
 	for person_id: String in _walkers.keys():
 		var walker: Dictionary = _walkers[person_id]
@@ -760,8 +768,10 @@ func _step_walkers(delta: float) -> void:
 		var next: float = minf(goal, done + speed * delta)
 		walker["speed"] = speed
 		walker["done"] = maxf(done, next)
-		# The legs keep a brisk but believable pace however fast time runs.
-		walker["step"] = float(walker["step"]) + delta * clampf(speed / FOOT * 0.11, 7.0, 13.0)
+		# The legs keep a brisk but believable pace however fast time runs,
+		# and stop with the clock.
+		if next > done + 0.01:
+			walker["step"] = float(walker["step"]) + delta * clampf(speed / FOOT * 0.11, 7.0, 13.0)
 		var line: PackedVector2Array = walker["line"]
 		var left: float = walker["done"]
 		var at: Vector2 = line[line.size() - 1]
@@ -1053,7 +1063,9 @@ func _step_camera(delta: float) -> void:
 			var under: Vector2 = _iso_of_screen(_zoom_anchor)
 			_zoom = next
 			_centre = under - (_zoom_anchor - map_rect.get_center()) / (_base_scale * _zoom)
-	if not _glance.is_empty():
+	if camera_held:
+		_glance = {}  # what the open menu is about stays beside it
+	elif not _glance.is_empty():
 		_step_glance()
 	elif not _focus.is_empty():
 		var target: Vector2 = _focus["point"]
@@ -2476,6 +2488,10 @@ func _update_animals() -> void:
 		_redraw(layer, [], _scale)
 
 
+## The scenery whose turn it is to be redrawn next.
+var _sweep_next: int = 0
+
+
 ## Goes through the things that stand still: those on the screen are drawn if
 ## they never were, and a few a frame of those that are out of date, or are
 ## about to come into view.
@@ -2484,7 +2500,9 @@ func _sweep_statics() -> void:
 	var ahead: Rect2 = view.grow(DRAW_AHEAD / _scale)
 	_visible_statics.clear()
 	_behind = false
-	var redraws: int = 0
+	var now: Array[int] = []    # nothing drawn yet, and in sight
+	var stale: Array[int] = []  # in sight, in an earlier light
+	var coming: Array[int] = [] # just out of sight
 	for index: int in _statics.size():
 		var rect: Rect2 = _static_rects[index]
 		if not ahead.intersects(rect):
@@ -2497,19 +2515,39 @@ func _sweep_statics() -> void:
 			_visible_statics.append(index)
 		elif _drift_layers.has(index):
 			_show(_drift_layers[index], false)
-		var fresh: bool = layer.shown and layer.baked == _bake_scale and is_same(layer.key[0], _light_now)
-		if fresh:
+		if layer.shown and layer.baked == _bake_scale and is_same(layer.key[0], _light_now):
 			continue
-		if (layer.shown or not on_screen) and redraws >= REDRAWS_A_FRAME and not _all_at_once:
-			_behind = true
-			continue
-		redraws += 1
-		layer.shown = true
-		_show(layer, true)
-		var key: Array = [_light_now]
-		if int(_statics[index][2]) == KIND_BUILDING:
-			key.append(_building_state(_statics[index][3]))
-		_redraw(layer, key, _bake_scale)
+		if on_screen and (not layer.shown or _all_at_once):
+			now.append(index)
+		elif on_screen:
+			stale.append(index)
+		else:
+			coming.append(index)
+	for index: int in now:
+		_redraw_static(index)
+	# The rest take turns, from where the last frame left off: while the light
+	# keeps changing, starting over each time would leave the last ones dark.
+	var left: int = REDRAWS_A_FRAME - now.size()
+	for waiting: Array[int] in [stale, coming]:
+		var start: int = maxi(waiting.bsearch(_sweep_next), 0)
+		for turn: int in waiting.size():
+			if left <= 0:
+				_behind = true
+				return
+			var index: int = waiting[(start + turn) % waiting.size()]
+			_redraw_static(index)
+			_sweep_next = index + 1
+			left -= 1
+
+
+func _redraw_static(index: int) -> void:
+	var layer: Layer = _static_layers[index]
+	layer.shown = true
+	_show(layer, true)
+	var key: Array = [_light_now]
+	if int(_statics[index][2]) == KIND_BUILDING:
+		key.append(_building_state(_statics[index][3]))
+	_redraw(layer, key, _bake_scale)
 
 
 ## What a house's picture depends on besides the light: lit windows (which

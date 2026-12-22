@@ -12,12 +12,20 @@ extends RefCounted
 ##   working day.
 
 const Records := preload("res://sim/state/records.gd")
+const MainCharacter := preload("res://sim/systems/main_character.gd")
 
 ## Game minutes a real second for each speed: paused, play, fast, very fast.
 const RATES: Array[float] = [0.0, 1.0, 10.0, 60.0]
 const SKIP_RATE: float = 120.0
-## A conversation of the player's is never rushed past.
+## A conversation of the player's is neither waited out nor rushed past.
 const TALK_RATE: float = 3.0
+## Something under way that only takes time (a meal, the shopping) goes by a
+## little quicker than standing about does.
+const BUSY_RATE: float = 5.0
+const BUSY_KINDS: Array[String] = ["eat", "pastime", "shop"]
+## The main character is seen to walk, not to dash: how fast, in inches a real
+## second, at play and at fast. The simulation's own walking is unchanged.
+const WALK_SEEN: Array[float] = [0.0, 540.0, 1800.0]
 ## How long before leaving time the player is asked about work, in minutes.
 const ASK_WORK_BEFORE: int = 12
 ## Chosen by the player with nothing to do, fast time runs this many minutes.
@@ -45,9 +53,20 @@ func start(sim: RefCounted) -> void:
 func rate(sim: RefCounted) -> float:
 	if skipping:
 		return SKIP_RATE
-	if speed > 1 and doing(sim) == "talk":
-		return TALK_RATE
-	return RATES[speed]
+	var now: float = RATES[speed]
+	if speed == 0:
+		return now
+	var action: Dictionary = sim.state.main_character().get("action", {})
+	if action.get("started", false):
+		if action["kind"] == "talk":
+			now = TALK_RATE
+		elif BUSY_KINDS.has(action["kind"]):
+			now = maxf(now, BUSY_RATE)
+	if speed < WALK_SEEN.size():
+		var walked: float = MainCharacter.trail_length(sim.trails.get(sim.state.main_character_id, []))
+		if walked > 0.0:
+			now = minf(now, WALK_SEEN[speed] / walked)
+	return now
 
 
 ## The player chose a speed: that ends a skip, and gives time to pass even
