@@ -11,6 +11,8 @@ extends RefCounted
 ##   schedules     {id: schedule record}
 ##   tuning        {id: value}
 ##   jobs          {id: job record}, in the order of the file (family.gd)
+##   story         {chapter, steps, suggestions, free_time}: the main character's story
+##                 (reports/story.gd)
 ##   households    starting household records from the scenario
 ##   persons       starting person records from the scenario
 ##   fingerprints  {path: sha256} of every data file read
@@ -23,6 +25,7 @@ const SaveGame := preload("res://sim/io/save_game.gd")
 const SCENARIO_DIR: String = "fiction/scenarios"
 const SCHEDULES_PATH: String = "fiction/schedules.json"
 const JOBS_PATH: String = "fiction/jobs.json"
+const STORY_DIR: String = "fiction/story"
 const INTERIORS_DIR: String = "fiction/interiors"
 const TUNING_DIR: String = "tuning"
 
@@ -59,6 +62,7 @@ static func valid_on(record: Dictionary, on_date: String) -> bool:
 static func load_world(scenario_id: String) -> Dictionary:
 	var world: Dictionary = {
 		"scenario": {}, "area": null, "schedules": {}, "tuning": {}, "jobs": {},
+		"story": {"chapter": {}, "steps": [], "suggestions": [], "free_time": {}},
 		"households": [], "persons": [], "fingerprints": {}, "errors": [],
 	}
 	var root: String = DataFiles.data_root()
@@ -92,6 +96,15 @@ static func load_world(scenario_id: String) -> Dictionary:
 	if jobs_doc != null:
 		for record: Dictionary in jobs_doc["records"]:
 			world["jobs"][record["id"]] = record
+	for path: String in DataFiles.list_files(root.path_join(STORY_DIR), "json"):
+		var story_doc: Variant = _read(root, path.trim_prefix(root + "/"), world)
+		if story_doc != null:
+			for record: Dictionary in story_doc["records"]:
+				match record["type"]:
+					"chapter": world["story"]["chapter"] = record
+					"step": world["story"]["steps"].append(record)
+					"suggestion": world["story"]["suggestions"].append(record)
+					"free_time": world["story"]["free_time"] = record
 	for path: String in DataFiles.list_files(root.path_join(TUNING_DIR), "json"):
 		var doc: Variant = _read(root, path.trim_prefix(root + "/"), world)
 		if doc != null:

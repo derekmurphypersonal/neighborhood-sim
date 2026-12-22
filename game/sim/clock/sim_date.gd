@@ -134,3 +134,10 @@ static func is_birthday(birth_day_index: int, current_day_index: int) -> bool:
 	var now: Dictionary = from_day_index(current_day_index)
 	var observed: Dictionary = observed_birthday(birth["month"], birth["day"], now["year"])
 	return now["month"] == observed["month"] and now["day"] == observed["day"]
+
+
+## A time of day in words: 510 is "8:30 am".
+static func clock_words(minute: int) -> String:
+	@warning_ignore("integer_division")
+	var hour: int = (minute / 60) % 24
+	return "%d:%02d %s" % [12 if hour % 12 == 0 else hour % 12, minute % 60, "am" if hour < 12 else "pm"]

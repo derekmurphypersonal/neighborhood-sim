@@ -1871,7 +1871,7 @@ func _order_destination(person: Dictionary) -> Dictionary:
 		return {}
 	var kind: String = action["kind"]
 	var place: String = action["place_id"]
-	if action["where"] == Records.AT_OUTSIDE and (kind == "go_to" or kind == "visit" or kind == "call_on" or kind == "bring_meals"):
+	if action["where"] == Records.AT_OUTSIDE and (kind == "go_to" or kind == "walk_to" or kind == "visit" or kind == "call_on" or kind == "bring_meals"):
 		var path: Array = action["path"]
 		var end: Vector2 = Vector2(float(action["tx"]), float(action["ty"])) if path.is_empty() else _world_point(path[path.size() - 1])
 		return {"point": end, "flag": place if area.buildings.has(place) else ""}

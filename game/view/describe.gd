@@ -25,7 +25,8 @@ static func activity(sim: RefCounted, person: Dictionary) -> String:
 			"visit": return "Going to call on a neighbor"
 			"sit_out": return "Going to sit out with " + given_name(sim, action["other_id"]) if action["other_id"] != "" else "Stepping outside"
 			"play": return "Going to play with " + given_name(sim, action["other_id"]) if action["other_id"] != "" else "Going out to play"
-			"go_to": return "Walking where you sent them"
+			"go_to", "walk_to": return "Walking where you sent them"
+			"eat": return "Going home for a meal"
 			"be_inside": return "Going to " + _place_name(sim, action["place_id"])
 			"shop": return "Going shopping at " + _place_name(sim, action["place_id"])
 			"bring_meals": return "Carrying %d meals to the %s" % [int(action.get("meals", 0)), _household_at(sim, action["place_id"])]
@@ -44,7 +45,8 @@ static func activity(sim: RefCounted, person: Dictionary) -> String:
 		"play_together": return "Playing with " + given_name(sim, action["other_id"])
 		"sit_out": return "Sitting out with " + given_name(sim, action["other_id"]) if action["other_id"] != "" else "Sitting out front"
 		"visit": return "Calling at a neighbor's door"
-		"go_to": return "Waiting where you sent them"
+		"go_to", "walk_to": return "Waiting where you sent them"
+		"wait": return "Taking a moment"
 		"bring_meals": return "At the door of the " + _household_at(sim, action["place_id"])
 		"be_guest": return "Visiting the " + _household_at(sim, action["place_id"])
 		"call_on": return "Looking for " + given_name(sim, action["other_id"])
@@ -207,9 +209,14 @@ static func _event(sim: RefCounted, entry: Dictionary, players: Array, rich: boo
 				]
 			if entry.get("reason", "") == "closed":
 				return "%s found %s closed." % [_who(sim, entry["person_id"], players, rich), _place_name(sim, entry["place_id"])]
-			return "%s could not find %s: away from the street." % [
-				_who(sim, entry["person_id"], players, rich), _who(sim, entry["other_id"], players, rich),
-			]
+			var failed: String = {"asleep": "%s could not talk with %s, who is asleep.", "busy": "%s could not get to talk with %s this time."}.get(
+					entry.get("reason", ""), "%s could not find %s: away from the street.")
+			return failed % [_who(sim, entry["person_id"], players, rich), _who(sim, entry["other_id"], players, rich)]
+		"moved_in":
+			return "%s moved in at %s." % [_who(sim, entry["person_id"], players, rich), sim.area.buildings[entry["place_id"]]["label"]]
+		"asked_family":
+			var favor: String = {"groceries": "to get the groceries", "come_home": "to come home", "go_out": "to go out for some air"}.get(entry["request"], "for something")
+			return "%s asked %s %s." % [_who(sim, entry["person_id"], players, rich), _who(sim, entry["other_id"], players, rich), favor]
 	return str(entry["type"])
 
 

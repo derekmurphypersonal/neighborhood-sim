@@ -400,7 +400,9 @@ func _show_simulation(shown: Simulation) -> void:
 		world_view.queue_free()
 		hud.queue_free()
 	simulation = shown
-	selected_id = simulation.state.households[simulation.state.player_household_id()]["member_ids"][0]
+	selected_id = simulation.state.main_character_id
+	if selected_id == "":
+		selected_id = simulation.state.households[simulation.state.player_household_id()]["member_ids"][0]
 	_pending_minutes = 0.0
 	_speed_before_sheet = -1
 	_speed_before_background = -1

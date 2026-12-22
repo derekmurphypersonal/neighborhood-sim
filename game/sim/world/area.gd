@@ -159,6 +159,19 @@ func is_open(building_id: String, weekday_number: int, minute: int) -> bool:
 	return minute >= int(hours[0]) and minute < int(hours[1])
 
 
+## When an institution that is closed opens next, in words: "It opens at
+## 8:00 am tomorrow."
+func opening_words(building_id: String, weekday_number: int, minute: int) -> String:
+	for ahead: int in 8:
+		var weekday: int = (weekday_number + ahead) % 7
+		var hours: Variant = institutions[building_id]["hours"].get(SimDate.day_kind(weekday))
+		if typeof(hours) != TYPE_ARRAY or (ahead == 0 and minute >= int(hours[0])):
+			continue
+		var day: String = "" if ahead == 0 else (" tomorrow" if ahead == 1 else " on " + SimDate.WEEKDAY_NAMES[weekday])
+		return "It opens at %s%s." % [SimDate.clock_words(int(hours[0])), day]
+	return "It does not open."
+
+
 ## The first institution of a kind, by building ID ("" if there is none).
 func institution_of_kind(kind: String) -> String:
 	var ids: Array = institutions.keys()

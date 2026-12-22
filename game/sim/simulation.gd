@@ -23,6 +23,7 @@ const Needs := preload("res://sim/systems/needs.gd")
 const Behavior := preload("res://sim/systems/behavior.gd")
 const Social := preload("res://sim/systems/social.gd")
 const Visits := preload("res://sim/systems/visits.gd")
+const MainCharacter := preload("res://sim/systems/main_character.gd")
 
 ## Static world: scenario, area, schedules, tuning (see world_loader.gd).
 var world: Dictionary
@@ -59,6 +60,7 @@ static func new_game(loaded_world: Dictionary, seed_value: int, start_day_index:
 	sim.clock = SimClock.new(day, minute)
 	sim.state.last_abstract_day = day - 1  # nothing before the start was followed
 	sim._populate()
+	sim._move_in()
 	# A game that starts after midnight would never see its first day's
 	# birthdays (D-064). Only the birthday part runs: no wages or rent for the
 	# starting day, so week one stays rent-free (D-056). At midnight the first
@@ -107,6 +109,21 @@ func _populate() -> void:
 				record["a_to_b"] = int(tuning["kin_starting_regard"])
 				record["b_to_a"] = int(tuning["kin_starting_regard"])
 	state.main_character_id = str(world["scenario"].get("main_character_id", ""))
+
+
+## The main character's first morning (P-049): hungry after moving, with the
+## day off, and an entry in the log from which their story is told.
+func _move_in() -> void:
+	var person: Dictionary = state.main_character()
+	if person.is_empty():
+		return
+	person["needs"]["hunger"] = int(tuning["main_start_hunger"])
+	person["needs"]["company"] = int(tuning["main_start_company"])
+	state.day_off = {"day": clock.day_index, "reason": "moving_in"}
+	state.log_event(clock.day_index, clock.minute_of_day, "moved_in", 2, {
+		"person_id": person["id"], "household_id": person["household_id"],
+		"place_id": state.households[person["household_id"]]["home_id"],
+	})
 
 
 # --- Advancing time ----------------------------------------------------------
@@ -159,20 +176,34 @@ func _on_day_start() -> void:
 
 # --- Player orders -----------------------------------------------------------
 
-## Gives an order to a member of the player's household. Returns "" if the
-## order was accepted, or the reason it was refused.
-##   {"kind": "go_home"}
-##   {"kind": "go_to", "place_id": <building id>}
-##   {"kind": "talk_to", "other_id": <person id>}
-##   {"kind": "enter", "place_id": <institution building id>}
-##   {"kind": "use_room", "room_id": <room in the person's own home>}
-##   {"kind": "bring_meals", "household_id": <another household>}  (D-062)
+## Gives an order. Returns "" if it was accepted, or the reason it was
+## refused, in words for the player.
+##
+## With a main character (D-071) only they take orders, and an order acts at
+## once (systems/main_character.gd):
+##   {"kind": "walk_to", "x": <inches>, "y": <inches>}
+##   {"kind": "go_home"}   {"kind": "stop"}
+##   {"kind": "go_to", "place_id": <building>}  to its front
+##   {"kind": "enter", "place_id": <institution building>}  to look around
+##   {"kind": "shop"}      to the store for groceries
+##   {"kind": "eat"}   {"kind": "sleep"}   {"kind": "pastime"}   at home
+##   {"kind": "use_room", "room_id": <room at home>}
+##   {"kind": "talk_to", "other_id": <person>, "approach": "chat"|"ask"|"joke"}
+##   {"kind": "ask", "other_id": <family>, "request": "groceries"|"come_home"|"go_out"}
+##   {"kind": "go_to_work"}   {"kind": "take_day_off"}
+##   {"kind": "bring_meals", "household_id": <household>}  (D-062)
 ##   {"kind": "invite", "other_id": <a neighbor already met>}  (D-063)
+##
+## Without one, any member of the player's household takes go_home, go_to,
+## talk_to, enter, use_room, bring_meals and invite, one after another, once
+## any conversation is over (D-043).
 func give_order(person_id: String, order: Dictionary) -> String:
 	var refusal: String = order_refusal(person_id, order)
 	if refusal != "":
 		return refusal
-	if order["kind"] == "invite":
+	if state.main_character_id != "":
+		MainCharacter.give(self, order)
+	elif order["kind"] == "invite":
 		# An invitation is settled at once; nobody has to go anywhere.
 		Visits.invite(self, state.people[person_id], order["other_id"])
 	else:
@@ -184,6 +215,8 @@ func give_order(person_id: String, order: Dictionary) -> String:
 ## Why an order would be refused now, or "" if it would be accepted. Changes
 ## nothing, so the view can grey out what cannot be ordered and say why.
 func order_refusal(person_id: String, order: Dictionary) -> String:
+	if state.main_character_id != "":
+		return MainCharacter.refusal(self, person_id, order)
 	if not state.people.has(person_id):
 		return "No such person."
 	var person: Dictionary = state.people[person_id]
@@ -214,6 +247,12 @@ func order_refusal(person_id: String, order: Dictionary) -> String:
 		_:
 			return "Unknown order."
 	return ""
+
+
+## The main character's work today, for asking the player before it is time
+## to leave (see main_character.gd's work_today); {} if there is none.
+func work_today() -> Dictionary:
+	return MainCharacter.work_today(self)
 
 
 # --- Saving ------------------------------------------------------------------

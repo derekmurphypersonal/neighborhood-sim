@@ -46,11 +46,17 @@ static func _settle_attendance(sim: RefCounted) -> void:
 			var household: Dictionary = sim.state.households[person["household_id"]]
 			if person["worked_minutes_today"] >= int(sim.tuning["work_attendance_minutes"]):
 				household["wages_due_cents"] += person["daily_wage_cents"]
-			elif _is_workday(sim, person, SimDate.weekday(yesterday)):
+			elif _is_workday(sim, person, SimDate.weekday(yesterday)) and not _moving_in(sim, person, yesterday):
 				sim.state.log_event(sim.clock.day_index, 0, "missed_work", 2, {
 					"person_id": person_id, "household_id": person["household_id"], "lost_cents": person["daily_wage_cents"],
 				})
 		person["worked_minutes_today"] = 0
+
+
+## The main character's first day is for moving in: no pay, but no work missed.
+static func _moving_in(sim: RefCounted, person: Dictionary, day: int) -> bool:
+	return person["id"] == sim.state.main_character_id and sim.state.day_off.get("reason", "") == "moving_in" \
+			and int(sim.state.day_off["day"]) == day
 
 
 static func _is_workday(sim: RefCounted, person: Dictionary, weekday_number: int) -> bool:
@@ -200,7 +206,8 @@ static func pack_meals(sim: RefCounted, person: Dictionary, action: Dictionary) 
 ## The helper has reached the door: the meals go into that household's
 ## pantry, and its members think better of the helper and their household.
 static func deliver_meals(sim: RefCounted, person: Dictionary, action: Dictionary) -> void:
-	var household_id: String = sim.state.household_at(action["place_id"])
+	# Named in the action; one saved before M1-E has only the house.
+	var household_id: String = action["other_id"] if action["other_id"] != "" else sim.state.household_at(action["place_id"])
 	if household_id == "" or int(action["meals"]) <= 0:
 		return
 	var target: Dictionary = sim.state.households[household_id]

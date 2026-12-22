@@ -14,7 +14,8 @@ extends RefCounted
 ## fiction     - each record has provenance.status "fictional". A job
 ##               (type "job", P-048) also has a name, a note, a timetable, a
 ##               whole daily wage and an age range, and one is on offer at
-##               every age.
+##               every age. A story step or suggestion (P-052) has a title,
+##               a why, a "now" wording of how, a rule and a target.
 ## tuning      - each record has a label, "sourced" (with source_id) or
 ##               "gameplay_tuned".
 ## dev_fixture - the file declares "fictional": true with a notice; each
@@ -122,6 +123,8 @@ static func validate_document(
 				errors.append_array(_require_status(record, where, "fictional"))
 				if record.get("type", "") == "job":
 					errors.append_array(_validate_job(record, where))
+				if ["step", "suggestion", "free_time"].has(record.get("type", "")):
+					errors.append_array(_validate_story_step(record, where))
 			"dev_fixture":
 				errors.append_array(_require_status(record, where, "placeholder"))
 			"tuning":
@@ -146,6 +149,23 @@ static func _validate_job(record: Dictionary, where: String) -> Array[String]:
 		errors.append(where + " has min_age above max_age.")
 	if typeof(record.get("choice")) != TYPE_BOOL:
 		errors.append(where + " must say with \"choice\" whether it is chosen or comes from age.")
+	return errors
+
+
+## A step of the main character's story (P-052).
+static func _validate_story_step(record: Dictionary, where: String) -> Array[String]:
+	var errors: Array[String] = []
+	for field: String in ["title", "why", "target"]:
+		if typeof(record.get(field)) != TYPE_STRING or str(record[field]).strip_edges() == "":
+			errors.append("%s needs a %s." % [where, field])
+	if typeof(record.get("how")) != TYPE_DICTIONARY or str(record["how"].get("now", "")) == "":
+		errors.append(where + " needs how.now, what the player does.")
+	if typeof(record.get("done")) != TYPE_DICTIONARY or str(record["done"].get("rule", "")) == "":
+		errors.append(where + " needs a done.rule.")
+	if typeof(record.get("suits")) != TYPE_ARRAY:
+		errors.append(where + " needs a list of whom it suits.")
+	if record.get("type", "") == "step" and not (int(record.get("day", 0)) >= 1 and int(record.get("day", 0)) <= 7):
+		errors.append(where + " needs a day from 1 to 7.")
 	return errors
 
 

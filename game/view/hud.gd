@@ -1368,6 +1368,8 @@ func focus_feed_line(slot: int) -> bool:
 
 ## Whether an event belongs in the feed under the filter chosen.
 func _feed_matches(event: Dictionary) -> bool:
+	if event["type"] == "main_did":
+		return false  # logged for the story, not as news
 	match _feed_filter:
 		"household":
 			return _involves_household(event)

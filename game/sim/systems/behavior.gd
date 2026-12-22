@@ -5,12 +5,15 @@ extends RefCounted
 ##
 ## Order of precedence when choosing: a player's order, then an accepted
 ## invitation to the player's home, then the timetable (sleep, work,
-## school), then a pressing need, then idle preference.
+## school), then a pressing need, then idle preference. The main character
+## (D-071) chooses and gives way by main_character.gd's rules instead.
 
 const Records := preload("res://sim/state/records.gd")
 const SimDate := preload("res://sim/clock/sim_date.gd")
 const Economy := preload("res://sim/systems/economy.gd")
 const Social := preload("res://sim/systems/social.gd")
+const MainCharacter := preload("res://sim/systems/main_character.gd")
+const Footpaths := preload("res://sim/world/footpaths.gd")
 
 const MINUTES_PER_DAY: int = 1440
 ## The kind of room each action is carried out in, where the building has an
@@ -21,14 +24,20 @@ const ACTION_IN_ROOM: Dictionary = {"kitchen": "eat", "bedroom": "sleep", "livin
 
 
 static func step(sim: RefCounted, person: Dictionary) -> void:
-	_give_way(sim, person)
+	var main: bool = MainCharacter.is_main(sim, person)
+	if main:
+		MainCharacter.give_way(sim, person)
+	else:
+		_give_way(sim, person)
 	if person["action"].is_empty():
-		var chosen: Dictionary = _choose(sim, person)
+		var chosen: Dictionary = MainCharacter.choose(sim, person) if main else _choose(sim, person)
 		if chosen["room_kind"] == "":
 			chosen["room_kind"] = ROOM_FOR.get(chosen["kind"], "")
 		person["action"] = chosen
 	var action: Dictionary = person["action"]
-	if not action["started"]:
+	if main and action["kind"] == "call_on":
+		MainCharacter.pursue(sim, person, action)
+	elif not action["started"]:
 		_travel(sim, person, action)
 	elif sim.clock.abs_minute() >= action["ends_at"]:
 		match action["kind"]:
@@ -125,7 +134,6 @@ static func _give_way(sim: RefCounted, person: Dictionary) -> void:
 # --- Choosing ----------------------------------------------------------------
 
 static func _choose(sim: RefCounted, person: Dictionary) -> Dictionary:
-	var now: int = sim.clock.abs_minute()
 	var minute: int = sim.clock.minute_of_day
 	var household: Dictionary = sim.state.households[person["household_id"]]
 	var home: String = household["home_id"]
@@ -136,7 +144,7 @@ static func _choose(sim: RefCounted, person: Dictionary) -> Dictionary:
 
 	while not person["orders"].is_empty():
 		var order: Dictionary = person["orders"].pop_front()
-		var ordered: Dictionary = _from_order(sim, person, order, home)
+		var ordered: Dictionary = from_order(sim, person, order, home)
 		if not ordered.is_empty():
 			return ordered
 
@@ -149,27 +157,11 @@ static func _choose(sim: RefCounted, person: Dictionary) -> Dictionary:
 		return visit
 
 	if is_sleep_time(plan, minute):
-		var sleep: Dictionary = Records.new_action("sleep", "schedule", Records.AT_INSIDE, home)
-		var day_start: int = now - minute
-		if minute < int(plan["wake"]):
-			sleep["until"] = day_start + int(plan["wake"])
-		else:
-			# Past bedtime: sleep until tomorrow's waking time, which may differ.
-			var tomorrow: Dictionary = plan_for(sim, person, (sim.clock.weekday() + 1) % 7)
-			sleep["until"] = day_start + MINUTES_PER_DAY + int(tomorrow["wake"])
-		return sleep
+		return night_sleep(sim, person, "schedule")
 
 	var away: Dictionary = away_now(sim, plan)
-	if not away.is_empty() and person["workplace_id"] != "":
-		# A job on the street itself: go to the workplace and stay for the shift.
-		var shift: Dictionary = Records.new_action(away["kind"], "schedule", Records.AT_INSIDE, person["workplace_id"])
-		shift["until"] = now - minute + int(away["back"])
-		return shift
 	if not away.is_empty():
-		var exit_id: String = sim.area.nearest_exit(sim.area.front_of(home))
-		var leave: Dictionary = Records.new_action(away["kind"], "schedule", Records.AT_OFFMAP, exit_id)
-		leave["until"] = now - minute + int(away["back"])
-		return leave
+		return leave_for(sim, person, away, "schedule")
 
 	if set_meal_due(sim, person, plan):
 		person["last_set_meal_day"] = sim.clock.day_index
@@ -224,6 +216,35 @@ static func _choose(sim: RefCounted, person: Dictionary) -> Dictionary:
 	var be_home: Dictionary = Records.new_action("be_home", "idle", Records.AT_INSIDE, home)
 	be_home["minutes"] = generator.randi_range(int(tuning["idle_min_minutes"]), int(tuning["idle_max_minutes"]))
 	return be_home
+
+
+## Going to bed for the night: until waking time, this morning's or tomorrow's.
+static func night_sleep(sim: RefCounted, person: Dictionary, source: String) -> Dictionary:
+	var home: String = sim.state.households[person["household_id"]]["home_id"]
+	var sleep: Dictionary = Records.new_action("sleep", source, Records.AT_INSIDE, home)
+	var minute: int = sim.clock.minute_of_day
+	var day_start: int = sim.clock.abs_minute() - minute
+	var plan: Dictionary = plan_today(sim, person)
+	if minute < int(plan["wake"]):
+		sleep["until"] = day_start + int(plan["wake"])
+	else:
+		# Past bedtime: sleep until tomorrow's waking time, which may differ.
+		var tomorrow: Dictionary = plan_for(sim, person, (sim.clock.weekday() + 1) % 7)
+		sleep["until"] = day_start + MINUTES_PER_DAY + int(tomorrow["wake"])
+	return sleep
+
+
+## Setting off for work or school, until the timetable's time to be back.
+static func leave_for(sim: RefCounted, person: Dictionary, away: Dictionary, source: String) -> Dictionary:
+	var leave: Dictionary = {}
+	if person["workplace_id"] != "":
+		# A job on the street itself: go to the workplace and stay for the shift.
+		leave = Records.new_action(away["kind"], source, Records.AT_INSIDE, person["workplace_id"])
+	else:
+		var home: String = sim.state.households[person["household_id"]]["home_id"]
+		leave = Records.new_action(away["kind"], source, Records.AT_OFFMAP, sim.area.nearest_exit(sim.area.front_of(home)))
+	leave["until"] = sim.clock.abs_minute() - sim.clock.minute_of_day + int(away["back"])
+	return leave
 
 
 static func _sit_out(sim: RefCounted, person: Dictionary, home: String, source: String, generator: RandomNumberGenerator) -> Dictionary:
@@ -393,7 +414,9 @@ static func _visit(sim: RefCounted, person: Dictionary, generator: RandomNumberG
 	return action
 
 
-static func _from_order(sim: RefCounted, person: Dictionary, order: Dictionary, home: String) -> Dictionary:
+## The action an order starts, or {} (logged as order_failed) when it can no
+## longer be carried out.
+static func from_order(sim: RefCounted, person: Dictionary, order: Dictionary, home: String) -> Dictionary:
 	match order["kind"]:
 		"go_home":
 			var be_home: Dictionary = Records.new_action("be_home", "player", Records.AT_INSIDE, home)
@@ -406,6 +429,25 @@ static func _from_order(sim: RefCounted, person: Dictionary, order: Dictionary, 
 			go["ty"] = front[1]
 			go["minutes"] = int(sim.tuning["order_stay_minutes"])
 			return go
+		"go_out":
+			# Asked by the main character: out in front of home for some air.
+			var air: Dictionary = Records.new_action("sit_out", "player", Records.AT_OUTSIDE, home)
+			var home_front: Array = sim.area.front_of(home)
+			air["tx"] = home_front[0]
+			air["ty"] = home_front[1]
+			air["minutes"] = int(sim.tuning["order_stay_minutes"])
+			return air
+		"shop":
+			# Asked by the main character: to the store for the groceries.
+			var store: String = sim.area.institution_of_kind("store")
+			if not sim.area.is_open(store, sim.clock.weekday(), sim.clock.minute_of_day):
+				sim.state.log_event(sim.clock.day_index, sim.clock.minute_of_day, "order_failed", 1, {
+					"person_id": person["id"], "place_id": store, "reason": "closed",
+				})
+				return {}
+			var groceries: Dictionary = Records.new_action("shop", "player", Records.AT_INSIDE, store)
+			groceries["minutes"] = int(sim.tuning["shop_minutes"])
+			return groceries
 		"enter":
 			if not sim.area.is_open(order["place_id"], sim.clock.weekday(), sim.clock.minute_of_day):
 				sim.state.log_event(sim.clock.day_index, sim.clock.minute_of_day, "order_failed", 1, {
@@ -431,6 +473,7 @@ static func _from_order(sim: RefCounted, person: Dictionary, order: Dictionary, 
 			var target_home: String = sim.state.households[order["household_id"]]["home_id"]
 			var carry: Dictionary = Records.new_action("bring_meals", "player", Records.AT_OUTSIDE, target_home)
 			var door_front: Array = sim.area.front_of(target_home)
+			carry["other_id"] = order["household_id"]  # a house may hold two households
 			carry["tx"] = door_front[0]
 			carry["ty"] = door_front[1]
 			carry["minutes"] = int(sim.tuning["visit_wait_minutes"])
@@ -470,23 +513,40 @@ static func _travel(sim: RefCounted, person: Dictionary, action: Dictionary) -> 
 		if person["at"] == Records.AT_OFFMAP:
 			person["at"] = Records.AT_OUTSIDE  # stepping back onto the map at the exit
 		var here: Array = [person["x"], person["y"]] if from_building == "" else []
-		match action["where"]:
-			Records.AT_INSIDE:
-				action["path"] = sim.area.route(from_building, action["place_id"], [], here)
-			Records.AT_OFFMAP:
-				action["path"] = sim.area.route(from_building, "", sim.area.exits[action["place_id"]]["point"], here)
-			_:
-				action["path"] = sim.area.route(from_building, "", [action["tx"], action["ty"]], here)
-		if from_building != "" and not action["path"].is_empty():
-			var door: Array = sim.area.door_of(from_building)
-			person["at"] = Records.AT_OUTSIDE
-			person["place_id"] = ""
-			person["spot"] = ""
-			person["x"] = door[0]
-			person["y"] = door[1]
+		var to_building: String = action["place_id"] if action["where"] == Records.AT_INSIDE else ""
+		var to_point: Array = [action["tx"], action["ty"]]
+		if action["where"] == Records.AT_OFFMAP:
+			to_point = sim.area.exits[action["place_id"]]["point"]
+		if MainCharacter.is_main(sim, person):
+			# May stand anywhere the player clicked, so goes round buildings.
+			action["path"] = Footpaths.route(sim.area, from_building, to_building, to_point, here)
+		else:
+			action["path"] = sim.area.route(from_building, to_building, to_point, here)
+		if not action["path"].is_empty():
+			step_outside(sim, person)
+	if walk(sim, person, action["path"]):
+		_arrive(sim, person, action)
 
+
+## Someone indoors comes out of the door; someone outdoors stays as they are.
+static func step_outside(sim: RefCounted, person: Dictionary) -> void:
+	if person["at"] != Records.AT_INSIDE:
+		return
+	var from_building: String = person["place_id"]
+	var door: Array = sim.area.door_of(from_building)
+	person["at"] = Records.AT_OUTSIDE
+	person["place_id"] = ""
+	person["spot"] = ""
+	person["x"] = door[0]
+	person["y"] = door[1]
+	if MainCharacter.is_main(sim, person):
+		MainCharacter.log_went_out(sim, person, from_building)
+
+
+## Walks one minute along a path, using it up, and says whether its end is
+## reached.
+static func walk(sim: RefCounted, person: Dictionary, path: Array) -> bool:
 	var budget: int = int(sim.tuning["walk_inches_per_minute"])
-	var path: Array = action["path"]
 	var trail: Array = [[person["x"], person["y"]]]
 	while budget > 0 and not path.is_empty():
 		var target: Array = path[0]
@@ -506,9 +566,7 @@ static func _travel(sim: RefCounted, person: Dictionary, action: Dictionary) -> 
 			budget = 0
 		trail.append([person["x"], person["y"]])
 	sim.trails[person["id"]] = trail
-
-	if path.is_empty():
-		_arrive(sim, person, action)
+	return path.is_empty()
 
 
 static func _arrive(sim: RefCounted, person: Dictionary, action: Dictionary) -> void:
@@ -526,6 +584,8 @@ static func _arrive(sim: RefCounted, person: Dictionary, action: Dictionary) -> 
 	action["started"] = true
 	var now: int = sim.clock.abs_minute()
 	action["ends_at"] = action["until"] if action["until"] >= 0 else now + action["minutes"]
+	if MainCharacter.is_main(sim, person):
+		MainCharacter.log_begun(sim, person, action)
 	if action["kind"] == "bring_meals":
 		Economy.deliver_meals(sim, person, action)
 	# A child come to play beside another: together if the other is still

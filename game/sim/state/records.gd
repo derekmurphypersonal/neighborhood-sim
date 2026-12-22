@@ -100,7 +100,9 @@ static func new_relationship(person_a: String, person_b: String) -> Dictionary:
 ##             (at home), play (children, outdoors), play_together
 ##             (two children playing side by side, D-061), bring_meals
 ##             (carrying meals to another household, D-062), be_guest
-##             (an invited neighbor in the player's home, D-063)
+##             (an invited neighbor in the player's home, D-063); and for the
+##             main character (P-049): walk_to (a point the player chose) and
+##             wait (staying put, indoors or out)
 ##   source    who chose it: schedule, need, idle, player, social, invite
 ##   where     AT_INSIDE, AT_OUTSIDE or AT_OFFMAP: where it is carried out
 ##   place_id  the building or exit it happens at
@@ -124,7 +126,7 @@ static func new_action(kind: String, source: String, where: String, place_id: St
 		"ends_at": -1,
 		"minutes": 0,
 		"until": -1,
-		"other_id": "",              # the other person: in a talk or play together; who is joined when sitting out or playing
+		"other_id": "",              # the other person: in a talk or play together; who is joined when sitting out or playing; the household meals are brought to
 		"room_kind": "",             # kind of room it is done in, where the building has an interior
 		"resume": {},                # for a conversation: the action it interrupted, to be taken up again
 		"approach": "",              # how the main character talks: chat, ask or joke (P-050); "" otherwise
