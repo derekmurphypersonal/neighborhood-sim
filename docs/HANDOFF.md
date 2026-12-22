@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated: 2026-12-22, by Claude (Opus 5.6), with the **simulation half of M1-E** built (§0). M1-D "Maynard Street" is built; Derek found it confusing to play, which M1-E answers. M1-C is accepted (D-068); M1-D was authorized as D-069.
+Last updated: 2026-12-22, by Claude (Opus 5.6), with **M1-E built** (§0): the simulation, the creation screen, the street and home views and the simplified screen. Derek has not played it yet. M1-D "Maynard Street" is built; Derek found it confusing to play, which M1-E answers. M1-C is accepted (D-068); M1-D was authorized as D-069.
 
 This file says what is in progress and what is next. Settled matters are in [DECISIONS.md](../DECISIONS.md) and [ROADMAP.md](ROADMAP.md) and are not repeated here. Read `DECISIONS.md` first, then this.
 
@@ -12,13 +12,15 @@ Authorized as D-070; the specification is [MAIN_CHARACTER.md](MAIN_CHARACTER.md)
 - **Step 2 done, one person to play** (`game/sim/systems/main_character.gd`, `game/sim/world/footpaths.gd`).
 - **Step 3 done, the story** (`game/sim/reports/story.gd`, `data/fiction/story/settling_in.json`).
 - **Step 4 done, the playthrough** (`game/tools/play_story.gd`): follows the card for eight days with three families; every step done, nothing refused.
-- **Next: the screen** (MAIN_CHARACTER.md §6). `game/view/` has only the few changes needed to run: the main character is selected at the start, the new actions and events have words, `main_did` is kept out of the feed. Selecting another member of the family still works there, and giving them an order shows the refusal.
+- **Step 5 done, the screens.** `create_family.gd` and `figure_art.gd` (the creation screen, and everyone's look); `world_view.gd` and `home_view.gd` (the street and the home); `play_screen.gd` and the small cards round them (P-053). What was built and chosen is in MAIN_CHARACTER.md §6 "As built"; which file does what is in ARCHITECTURE.md §5.
+- **Checked by playing** in the cloud with real mouse and key events, day one from the title screen by the story card alone, a night, a working day, talks, a guest, every panel, refusals, Large text and Fixture Street, looking at pictures at each stage. Nobody has played it by hand, on a Mac or with sound.
+- **Next:** Derek plays it and judges M1-E and P-048 to P-053.
 
-### What the screen needs from the simulation
+### What the screen uses from the simulation
 
 **Starting.** `Family.default_family(world)`, `Family.problems(family, world)`, `Family.job_choices(world, age)`, `Family.apply(world, family)` then `Simulation.new_game(made_world, seed)`. Loading needs only the plain world from `WorldLoader.load_world`.
 
-**State.** `state.main_character_id` ("" on Fixture Street and in old saves), `state.main_character()` (record or {}), `state.day_off` ({} or {day, reason: "asked"|"moving_in"}), `state.invitation`. A person has `sex` ("female", "male", or "" on Fixture Street and in old saves), `look` ({skin, hair, hair_color, clothes} or {}), `role`, `job_id` (name in `world["jobs"][id]["name"]`).
+**State.** `state.main_character_id` ("" on Fixture Street and in old saves until the view calls `MainCharacter.adopt()`), `state.main_character()` (record or {}), `state.day_off` ({} or {day, reason: "asked"|"moving_in"}), `state.invitation`. A person has `sex` ("female", "male", or "" on Fixture Street and in old saves), `look` ({skin, hair, hair_color, clothes} or {}), `role`, `job_id` (name in `world["jobs"][id]["name"]`).
 
 **Orders**, always `simulation.give_order(main_character_id, order)`, which returns "" or the reason in words; `simulation.order_refusal(id, order)` gives the same words without doing anything. An order acts at once: `person["action"]` is the new one on return, and the walk starts with the next tick.
 
@@ -102,11 +104,11 @@ Known from the rounds, not acted on:
 
 ## 3. Test status
 
-Run in the cloud on Linux, Godot 4.7.2 stable, on 2026-12-22 at M1-E step 5:
+Run in the cloud on Linux, Godot 4.7.2 stable, on 2026-12-22 with the new screen. The three-day hashes and the Maynard Street week were run again and are the same as before the screen was built; `play_story.gd`, the decade runs and the Fixture Street week are from the simulation half, which has since gained only `adopt()`, used by none of them:
 
 | Command | Result |
 |---|---|
-| `godot --headless --path game --script res://tests/run_tests.gd` | `206 tests, 3926 checks, 0 failed` (exit 0) |
+| `godot --headless --path game --script res://tests/run_tests.gd` | `215 tests, 6414 checks, 0 failed` (exit 0) |
 | `godot --headless --path game --script res://tools/validate_data.gd` | `Data validation: 0 error(s).` |
 | `xvfb-run -a -s "-screen 0 1600x900x24" godot --path game -- --self-check` (Maynard Street) | `SELF-CHECK  passed` (exit 0) |
 | the same with `--scenario fixture_street_spring_1950` | `SELF-CHECK  passed` (exit 0) |
@@ -124,11 +126,10 @@ Run in the cloud on Linux, Godot 4.7.2 stable, on 2026-12-22 at M1-E step 5:
 
 ## 4. Remaining tasks, in order
 
-1. Finish M1-E: the creation screen wired to New game, then the simplified screen (P-053), using §0.
-2. Derek: play it, and confirm or change P-048 to P-053. Confirm or change the open proposals: P-030 to P-033 (M1-C readings and goals), P-034 to P-037 (the area as data), P-038 to P-042 (scenario mechanics and the scenario itself), P-043 to P-047 (wording from the area data, Maynard as default, the building page, corner routing, how the view draws a researched area).
-3. Optionally check the measured geometry against the overlay picture (§1) and run the checks on the Mac (§3).
+1. Derek: play it, and confirm or change P-048 to P-053. Confirm or change the open proposals: P-030 to P-033 (M1-C readings and goals), P-034 to P-037 (the area as data), P-038 to P-042 (scenario mechanics and the scenario itself), P-043 to P-047 (wording from the area data, Maynard as default, the building page, corner routing, how the view draws a researched area).
+2. Optionally check the measured geometry against the overlay picture (§1) and run the checks on the Mac (§3).
 
-Known from this part, not acted on: the storekeeper misses a day's pay on Saturday because she spends too much of it talking (talk does not count as minutes at work; seen before M1-E too); friendship forms more slowly on a street of 53; at zoom 1 the whole area is small in the map frame.
+Known, not acted on: after a night is skipped, trees, fences and cars on the street take a few seconds to change from night to day colours (seen with slow software drawing; `world_view.gd` redraws them a few at a time); the storekeeper misses a day's pay on Saturday because she spends too much of it talking (talk does not count as minutes at work; seen before M1-E too); friendship forms more slowly on a street of 53.
 
 ## 5. Earlier sessions
 
@@ -141,7 +142,8 @@ Everything in section 8 of an earlier version of this file (in git history) stil
 - Godot is not installed on Derek's Mac's Linux shell. Work in a cloud copy made from a `git bundle` of his folder, and bring commits back with `git format-patch` and `git am --committer-date-is-author-date`.
 - Decorations use `String.hash()` and their own `RandomNumberGenerator`s, never the simulation's streams. Keep it that way so the simulation hash cannot change because of drawing.
 - Map clicks now fire on mouse **release** (so dragging the view does not click). Right-click still fires on press.
-- The HUD agent's sheet backdrop blocks clicks on the map while a sheet is open; keyboard handling is unchanged.
-- The self-check needs a display since the M1-P rounds: with `--headless` it reports spurious problems (panel sizes, "the map could not be pictured"), differently each run. Run it under `xvfb-run` in the cloud. Even under `xvfb-run` it occasionally (about one run in four at M1-C step 5) reports "the panels did not come back where they were" with the feed a few pixels shorter after the postcard view; rerunning passes. A timing matter in the slide animation, not looked into.
+- The self-check and screenshots need a display: run them under `xvfb-run` in the cloud. With software drawing the self-check takes about two minutes.
+- Everything clicked in the self-check goes through `game/view/hands.gd`, which finds buttons by their words; changing a label may need the same change in `self_check.gd` and in the story's texts.
+- A full-screen control added to a parent already on screen needs `set_anchors_and_offsets_preset`; `set_anchors_preset` alone leaves it with no size, and clicks go through it.
 - `.uid` files are half committed (17 under `game/view/`, the rest untracked) and `.import` files never; leave them as they are until Derek decides P-029 (see `ARCHITECTURE.md` §5).
 - Another agent may be editing `docs/research/` at the same time; do not touch it from documentation or code work.

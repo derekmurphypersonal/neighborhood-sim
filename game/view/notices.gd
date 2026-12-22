@@ -35,6 +35,11 @@ func say(text: String) -> void:
 		_queue.pop_front()
 
 
+## Leaves out what was still waiting to be said: hours have been skipped.
+func forget_waiting() -> void:
+	_queue.clear()
+
+
 ## While the day's ribbon is up in the same place, notices make way.
 func set_blocked(blocked: bool) -> void:
 	_blocked = blocked

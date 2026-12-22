@@ -342,6 +342,7 @@ func _on_pace(what: String) -> void:
 		"ask_work":
 			_ask_about_work()
 		"skipped":
+			notices.forget_waiting()
 			if Pace.can_skip(simulation) == "":
 				notices.say(_after_skip())
 		"slowed":

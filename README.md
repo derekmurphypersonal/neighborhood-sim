@@ -94,7 +94,7 @@ All money in the game is invented for play and is not a historical price, wage o
 godot --headless --path game --script res://tests/run_tests.gd
 ```
 
-Prints one line per test and a summary (currently `206 tests, 3926 checks, 0 failed`; it takes about four minutes). The process exits with code 0 if all tests pass and 1 if any fail. To run only some test files, add a name filter: `-- save_load`.
+Prints one line per test and a summary (currently `215 tests, 6414 checks, 0 failed`; it takes about four minutes). The process exits with code 0 if all tests pass and 1 if any fail. To run only some test files, add a name filter: `-- save_load`.
 
 ### Check the main scene without playing
 

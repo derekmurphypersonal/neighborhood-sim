@@ -128,6 +128,21 @@ A short chapter for the first week, in `data/fiction/story/`, read by `game/sim/
 - **Skip ahead** appears while the main character is asleep or at work, and runs fast until they are up, back, or something needs the player.
 - **Results are said plainly**: "Alice enjoyed that. You're getting friendlier.", not "+5 / +3". Numbers stay on the About page.
 
+### As built
+
+- **Home is one of the six buttons, and shares its place** with Family, Neighbors and News, beside the story card: one thing open there at a time. The middle of the street's view moves over so that your house stays in sight. The home opens by itself when you come in and closes when you go out; put away, it stays away until you next come in. This week and Menu are large sheets.
+- **The clock** starts by itself with the first thing the player does. It stands still while the action menu, a sheet, settings or the question about work is open. "Fast" is 10 minutes a second, key 3 is 60, "Skip ahead" 120; a conversation of yours is never rushed past 3.
+- **Slowing down:** as soon as you run out of things to do in fast time, the clock goes to normal speed. If the player then chooses fast again, it runs two hours before slowing again.
+- **The question about work** comes 12 minutes before leaving time, once a working day. Answered in the middle of a talk, a meal or the shopping, you finish first and then go.
+- **The one menu:** talking to someone who cannot be talked with shows one greyed "Talk" with the reason. "Invite over" appears once you have met. "Bring meals" appears only when that household needs them. A house lists "Call on (name)" for those at home who would answer; if nobody would, it says why. Choosing it shows the three ways to talk.
+- **While you are doing the next step already,** the story card says so instead of telling you to click ("Going to see Betty..."), and a step that must wait because you are not hungry or tired says that.
+- **How a talk went** is a card above yours for seven seconds: a sentence, and the new word for how you stand when it changed. When they liked it but you came away cooler, it says so.
+- **Needs** show a low one in red with a short sentence below 35 in 100.
+- **News** calls the main character "you" and tells how talks went in words. Numbers for regard and needs are only on the pages about people.
+- **The weekly paper** is about the main character's week, whom they know and the money at home. The things to try are no longer on screen; the story's daily suggestions took their place.
+- **A game without a main character** (Fixture Street, saves from before M1-E) is given one when it is shown: the first adult of the player's household. Their settling-in story starts from that day.
+- **Gone:** choosing among family members (Tab), the mini-map, the postcard view (V), the label key (L; "Names on the street" is a setting), folding cards, story cards.
+
 ## 7. Proposals in this file
 
 P-048 the family record and `family.gd` (§3) · P-049 the main character's orders and habits (§4) · P-050 conversation approaches (§4) · P-051 very hungry people end talks (§4) · P-052 the settling-in story (§5) · P-053 the simplified screen (§6)
