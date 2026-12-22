@@ -60,6 +60,8 @@ Rules:
 
 **An invited neighbor's evening (D-063, built at M1-C step 6)** runs inside the minute-by-minute tick, after day-level work and before conversations: the invitation's hour is an absolute minute on the one clock, so it is the same however the game was saved and loaded, and it waits (pending) through any abstract days. Nothing about it runs at the abstract level; an invitation pending when days are run abstractly is settled at the first close-detail minute after its hour (the guest is checked then).
 
+**The main character's day (M1-E, P-049).** On Maynard Street a game starts at 07:00. The day the main character moves in is a day off (`WorldState.day_off`), which settles at midnight with neither pay nor a day missed; a day off the player takes is settled as a day missed. Orders act at once and are not an advance of time: the walk starts with the next tick. The abstract level knows nothing of orders or days off and pays the main character like anyone else.
+
 **A game's first day (D-064, built at M1-C step 3):** when a new game starts after midnight (the fixture starts at 06:00), the birthday part of day-level work is run for the starting day as the game is set up, so a birthday that day is logged (at minute 0, like every birthday). Wages and rent are not run for the starting day, so week one stays rent-free (D-056). A game that starts at midnight is left to its first tick, which does the whole day's work, so nothing is counted twice. The fixture has no birthday on its start day, so its runs are unchanged by this.
 
 ## 4. Reproducibility *(confirmed, D-017, D-025)*

@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated: 2026-12-18, by Claude (Opus 5.5), at the end of **M1-D part 2**. **M1-D "Maynard Street" is built and awaits Derek's judgment** (`docs/M1_PLAYTEST.md` §7 and §8). M1-C is accepted (D-068); M1-D was authorized as D-069.
+Last updated: 2026-12-22, by Claude (Opus 5.6), with the **simulation half of M1-E** built (§0). M1-D "Maynard Street" is built; Derek found it confusing to play, which M1-E answers. M1-C is accepted (D-068); M1-D was authorized as D-069.
 
 This file says what is in progress and what is next. Settled matters are in [DECISIONS.md](../DECISIONS.md) and [ROADMAP.md](ROADMAP.md) and are not repeated here. Read `DECISIONS.md` first, then this.
 
@@ -102,32 +102,33 @@ Known from the rounds, not acted on:
 
 ## 3. Test status
 
-Run in the cloud on Linux, Godot 4.7.2 stable, on 2026-12-18 at M1-D part 2 step 6 (after commit `05398fd`):
+Run in the cloud on Linux, Godot 4.7.2 stable, on 2026-12-22 at M1-E step 5:
 
 | Command | Result |
 |---|---|
-| `godot --headless --path game --script res://tests/run_tests.gd` | `161 tests, 3105 checks, 0 failed` (exit 0) |
+| `godot --headless --path game --script res://tests/run_tests.gd` | `206 tests, 3926 checks, 0 failed` (exit 0) |
 | `godot --headless --path game --script res://tools/validate_data.gd` | `Data validation: 0 error(s).` |
-| `xvfb-run -a godot --path game -- --self-check` (Maynard Street, the default) | `SELF-CHECK  passed` (exit 0) |
-| `xvfb-run -a godot --path game -- --self-check --scenario fixture_street_spring_1950` | `SELF-CHECK  passed` (exit 0) |
-| `run_days.gd -- --days 3 --seed 1950` | `61f098b6710f27db1f87c93d8fe4f9ccd3335a1e0bcb46d1205c1e3a1e632c35` (unchanged) |
-| `run_decade.gd -- --seed 1950` | `Events logged: 5388`, `02223baacb817ae233c185ef423ea7f57cee2bf11ceaf7ff4f8ea8eaef4f28ae` (unchanged) |
-| `playtest_week.gd` | `bda19f04070b93124cf311c5a7fb4b3c51662bc7fbac83393e288c5701306ab4` (unchanged) |
-| `run_days.gd -- --days 3 --seed 1950 --scenario maynard_street_spring_1950` | `c0ebd4c8754c1d23a22a5f40e656e5df9bfa4a2bde9e0690144c8deeb904fa7d` |
-| `run_decade.gd -- --seed 1950 --scenario maynard_street_spring_1950` | `Events logged: 19313`, `2e8d4e66d6c8e2f286fc1e4981ce582027b21a705db5bda0fbe2b03403fd0b3e` |
-| `playtest_week.gd -- --scenario maynard_street_spring_1950` | `e05d32359880fb8e60506492d822a516c41a79dbc11320d8bc708516ca29851c` (the step 3 value `cd4b598f…` changed with P-046, the corner routing) |
+| `xvfb-run -a -s "-screen 0 1600x900x24" godot --path game -- --self-check` (Maynard Street) | `SELF-CHECK  passed` (exit 0) |
+| the same with `--scenario fixture_street_spring_1950` | `SELF-CHECK  passed` (exit 0) |
+| `play_story.gd` | every step done by all three families, 0 troubles (exit 0) |
+| `run_days.gd -- --days 3 --seed 1950` | `befd8ee994d735d0764dd647f30cc4ce8462906dc4a462b5c12b2d0b964a6825` |
+| `run_decade.gd -- --seed 1950` | `Events logged: 5388`, `24e2dab9d34093b10e14f0aec0cdf5aa4119d606c99173810e911cd69e7f48aa` |
+| `playtest_week.gd` | `d295cc18bd804e65117dbee2dfca30c5df7658c52a82249ebb88c680b9c976c8` |
+| `run_days.gd -- --days 3 --seed 1950 --scenario maynard_street_spring_1950` | `51b416f252a9c185654ec311624280573cc5122c07a10cc0b46a4995e4c3df87` |
+| `run_decade.gd -- --seed 1950 --scenario maynard_street_spring_1950` | `Events logged: 19314`, `aac710bfdbb2985de7da6d89527e174396b22980cc322b7c4b7f417560f12842` |
+| `playtest_week.gd -- --scenario maynard_street_spring_1950` | `e430acb658f730ebfeba0b9bf36242dcd237dafa76e531d18087500a5cb9f4eb` |
 
-The fixture hashes are unchanged because the only simulation change in part 2 after step 3 (P-046) never applies to an area with one street. Nobody has played the Maynard game by hand; on the Mac the self-check and hashes have not been run.
+**Why the hashes changed.** Fixture Street: new fields in the records only. With those fields left out, its state at the end of every day of a week is identical to the state before M1-E, with seeds 1950, 3 and 11; the hunger rule (P-051) never came into play in those runs. Maynard Street: the family moved to No. 62, the game starts at 07:00, and the main character lives by the new rules.
+
+**The unattended week on Maynard Street** (`playtest_week.gd`): nobody starves any more (lowest hunger 10 of 100; before, one resident reached 0); 15 person-hours of hunger below 20 (23 before). The main character left alone goes to work, eats and sleeps, but her company and fun fall to 0, because left alone she looks for neither (MAIN_CHARACTER.md §4): that is the player's part. A week's things to try: 3 of 7 done unattended (5 before).
 
 ## 4. Remaining tasks, in order
 
-M1-D is built. What is left is Derek's:
-
-1. Play the Maynard Street game (`godot --path game`, New game) and give the M1-D judgment (`docs/M1_PLAYTEST.md` §8; the questions are at the end of §7).
-2. Confirm or change the open proposals: P-030 to P-033 (M1-C readings and goals), P-034 to P-037 (the area as data), P-038 to P-042 (scenario mechanics and the scenario itself), P-043 to P-047 (wording from the area data, Maynard as default, the building page, corner routing, how the view draws a researched area).
+1. Finish M1-E: the creation screen wired to New game, then the simplified screen (P-053), using §0.
+2. Derek: play it, and confirm or change P-048 to P-053. Confirm or change the open proposals: P-030 to P-033 (M1-C readings and goals), P-034 to P-037 (the area as data), P-038 to P-042 (scenario mechanics and the scenario itself), P-043 to P-047 (wording from the area data, Maynard as default, the building page, corner routing, how the view draws a researched area).
 3. Optionally check the measured geometry against the overlay picture (§1) and run the checks on the Mac (§3).
 
-Known from this part, not acted on: a resident can be held in back-to-back conversations at the crowded store until her hunger reaches 0 (§7 of the playtest; a consequence of D-043/D-051 on a busier street); friendship forms more slowly on a street of 53; at zoom 1 the whole area is small in the map frame.
+Known from this part, not acted on: the storekeeper misses a day's pay on Saturday because she spends too much of it talking (talk does not count as minutes at work; seen before M1-E too); friendship forms more slowly on a street of 53; at zoom 1 the whole area is small in the map frame.
 
 ## 5. Earlier sessions
 

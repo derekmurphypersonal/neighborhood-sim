@@ -93,6 +93,15 @@ The model is described in [TIME_AND_LIFECYCLE.md §2–§4](TIME_AND_LIFECYCLE.m
 - **Measuring the week** (M1-C step 8). `tools/playtest_week.gd` also counts calls at Friendly and other households, sittings-out beside a Friend, children's play together and the week's things to try, and with `-- --scripted` runs the week and a day again with a player bringing meals and inviting a neighbor over, printing the immediate effect of each. Screenshots take `--show visit` and `--show person_menu`.
 - **A game's first day** (D-064). `Simulation.new_game` runs `Lifecycle.on_day_start` once when the game starts after midnight; wages and rent are not run.
 
+### As built (M1-E, the simulation half)
+
+- **One person to play** (D-071, P-049, `sim/systems/main_character.gd`). `WorldState.main_character_id` names them; where it is `""` (Fixture Street, older saves) nothing below runs. `Simulation.give_order` and `order_refusal` hand over to it: `refusal()` gives the reason in words and changes nothing, `give()` settles a talk in progress (`Social.end_talk_early`), and puts the new action in place at once. Nothing waits in `orders`. `Behavior.step` uses its `give_way()` and `choose()` for this person instead of the general ones. `pursue()` runs a "talk to" order each minute, following the other person. Family members who are asked get an ordinary order in their `orders`, carried out by `behavior.gd`.
+- **Paths for a walk to anywhere** (`sim/world/footpaths.gd`). `clear_point()` moves a clicked point inside the area and out of buildings; `route()` goes by the curb for long walks and round buildings always (shortest way by the corners of the footprints). Used for the main character only; everyone else walks by `Area.route()`.
+- **How a talk goes** (P-050, `Social._settle`). When the main character chose an approach, the other person's change plus `approach_bonus()` counts for both.
+- **The family** (P-048, `sim/family.gd`) changes a copy of the loaded world before a game starts. Saves hold the people themselves, so a saved game loads with the scenario's plain world.
+- **The story** (P-052, `sim/reports/story.gd`) reads the state, the world and the clock in one pass of the log. Wording and order are data; rules and targets are code. `main_did`, `moved_in` and `asked_family` events exist for it.
+- **Playing it without a player.** `tools/story_player.gd` follows the card through real orders; `tools/play_story.gd` reports a week for three families, and the story tests use it for the first days.
+
 ## 5. Repository layout
 
 As built at the end of M1-P (2026-12-17):
@@ -107,6 +116,8 @@ data/
     scenarios/           where and when a game starts, who lives there, which interiors are used
     schedules.json       timetables for weekdays, Saturdays and Sundays
     interiors/           fictional floor plans
+    names.json           names for residents; jobs.json: occupations for the player's family
+    story/               the main character's first week, and daily suggestions
   tuning/                labeled parameters (daily_life.json, economy.json)
   dev_fixture/
     areas/fixture_street/   "Fixture Street": fictional placeholder area
@@ -115,10 +126,11 @@ game/                    the Godot project (project.godot lives here)
     clock/               sim_date.gd (calendar arithmetic, ages), sim_clock.gd
     rng/                 sim_rng.gd (seeded streams)
     state/               records.gd (record shapes), world_state.gd
-    world/               area.gd (streets, buildings, exits, routes, institutions, interiors)
-    systems/             lifecycle, economy, needs, behavior, social, visits
-    reports/             week_summary.gd, building_info.gd, week_goals.gd (read-only)
+    world/               area.gd (streets, buildings, exits, routes, institutions, interiors), footpaths.gd
+    systems/             lifecycle, economy, needs, behavior, social, visits, main_character
+    reports/             week_summary.gd, building_info.gd, week_goals.gd, story.gd (read-only)
     io/                  data_files, data_validator, world_loader, save_game
+    family.gd            the player's own family: checked and put into a new game's world
     simulation.gd        owns clock, RNG and state; tick and orders
   view/                  main.tscn, main.gd, title_screen.gd, settings_sheet.gd, world_view.gd,
                          hud.gd, hud_art.gd, week_paper.gd, building_page.gd, tips.gd, screen_fx.gd,
@@ -126,7 +138,7 @@ game/                    the Godot project (project.godot lives here)
                          story_cards.gd, menu_card.gd, describe.gd, motion.gd
   audio/                 placeholder music (day and evening), chimes, interface sounds and day/night ambience
   tests/                 run_tests.gd, test_case.gd, test_*.gd
-  tools/                 run_decade.gd, run_days.gd, playtest_week.gd, validate_data.gd
+  tools/                 run_decade.gd, run_days.gd, playtest_week.gd, play_story.gd (with story_player.gd, families.gd), validate_data.gd
 tools/                   make_audio.py (regenerates placeholder audio; Python, numpy, ffmpeg)
 ```
 
@@ -153,7 +165,7 @@ Notes:
 
 ## 6. Testing and validation *(confirmed, D-031)*
 
-**A lightweight in-repository test runner, no add-ons.** Verified on the pinned engine version: Godot provides headless execution of a script (`--headless --script`) and process exit codes; it does not ship a GDScript unit-test framework. The runner is about seventy lines built on those. There are currently 151 tests, making 2995 checks (2026-12-17, M1-D part 1).
+**A lightweight in-repository test runner, no add-ons.** Verified on the pinned engine version: Godot provides headless execution of a script (`--headless --script`) and process exit codes; it does not ship a GDScript unit-test framework. The runner is about seventy lines built on those. There are currently 206 tests, making 3926 checks (2026-12-22, M1-E).
 
 - `game/tests/run_tests.gd` finds every `test_*.gd` in `game/tests/`, runs each method whose name starts with `test_` on a fresh instance, prints a report, and exits 0 if all passed or 1 otherwise. A test that makes no checks counts as a failure.
 - `game/tests/test_case.gd` is the base class, with `check` and `check_eq`.
@@ -178,6 +190,9 @@ Commands are in the [README](../README.md).
 | **Week goals tests** | A fresh week has everything still to do; a hand-built log ticks each goal (and misses the two that can fail); a household without wages has no work goal; goals from a played week are in a fixed order, settled, within their targets, and evaluating them changes nothing | Built |
 | **Building information tests** | A placeholder building documents nothing; a building without an interior says so; the store is reported with its own status; a sourced building keeps its provenance; the text for a placeholder claims nothing; looking changes nothing | Built |
 | **Order tests** | Only the player's household takes orders; go-to and talk-to work; orders change the outcome | Built |
+| **Family tests** | The default family is sound; every kind of problem is named; ages are exact and no birthday is near the start; a family of one can live; the shared world is not altered; a created family is saved exactly; older saves load; jobs are validated | Built |
+| **Main character tests** | Only they take orders, at once; an order ends and settles a talk; walks end outside buildings and pass through none; left alone they stay put, eat, sleep and go to work; days off; refusals say why; someone who moves is followed; approaches; asking the family; very hungry people stop talking; saving in the middle of each order | Built |
+| **Story tests** | The first card; steps suit three different families; an idle player always has a card that can be followed; the first two days can be played by following it; each rule; suggestions after the chapter; the data is validated | Built |
 | **Immutability test** | Every file under `data/` is byte-identical after running | Built |
 | **Presentation** | `-- --self-check` loads the main scene, confirms the audio loaded (both pieces of music, chimes, every interface sound and both ambience loops, each on its bus, and that no player was ever started) and checks the ambience and music day/night mixes, gives an order, runs a day and a half through the same path as play, opens every building sheet and the week summary, and saves and loads through the menu into a scratch folder, checking the state is identical; a screenshot can be captured under a virtual display (`-- --screenshot <file> --minutes <n>`, optionally with `--show week`, `building`, `store` or `menu` to open a sheet first, or `--show title` for the title screen, and `--zoom <factor>` to zoom the map) | Built as a command, not part of the test suite. Looks and sound are judged by a person; mouse and keyboard control is not exercised automatically |
 

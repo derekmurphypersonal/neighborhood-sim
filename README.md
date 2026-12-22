@@ -62,7 +62,7 @@ godot --path game
 ```
 
 - The game opens on a title screen: **New game**, **Continue** (the saved game, with a picture of it), **Settings**, **How to play** and **Quit**.
-- A new game starts on Monday 3 April 1950 at 06:00 on **Maynard St., Malden**, at its Oliver St. end: sixteen houses, eight garages and the store at 178 Oliver St., as drawn on the 1951 Sanborn map, with eighteen invented households and fifty-three invented residents. You look after the Dellows at No. 60. A badge always on screen says what comes from the map and that the residents and interiors are invented; right-click a building to see what the record says, how sure each reading is, and its sources and credit line. The store's name on screen is only its description ("Store, 178 Oliver St."); its trade and hours are invented.
+- A new game starts on Monday 3 April 1950 at 07:00 on **Maynard St., Malden**, at its Oliver St. end: sixteen houses, eight garages and the store at 178 Oliver St., as drawn on the 1951 Sanborn map, with eighteen invented households and fifty-three invented residents. You play Helen Dellow, who has just moved in at No. 62 with her family (M1-E, D-070 to D-073: playing one person is built in the simulation; the screens for creating the family and for playing one person are being built, so parts of the description below still speak of choosing among the family). A badge always on screen says what comes from the map and that the residents and interiors are invented; right-click a building to see what the record says, how sure each reading is, and its sources and credit line. The store's name on screen is only its description ("Store, 178 Oliver St."); its trade and hours are invented.
 - **Fixture Street, for development:** `godot --path game -- --scenario fixture_street_spring_1950` starts the fictional test street instead (five households, seventeen residents, the Fixture Store), with its red "FICTIONAL TEST STREET" badge. A saved game always continues on the street it was saved on.
 - **How to play** (H or F1, also in the top bar, the menu and the title screen) lists every control. In short:
 
@@ -98,7 +98,7 @@ All money in the game is invented for play and is not a historical price, wage o
 godot --headless --path game --script res://tests/run_tests.gd
 ```
 
-Prints one line per test and a summary (currently `161 tests, 3105 checks, 0 failed`). The process exits with code 0 if all tests pass and 1 if any fail. To run only some test files, add a name filter: `-- save_load`.
+Prints one line per test and a summary (currently `206 tests, 3926 checks, 0 failed`; it takes about four minutes). The process exits with code 0 if all tests pass and 1 if any fail. To run only some test files, add a name filter: `-- save_load`.
 
 ### Check the main scene without playing
 
@@ -124,7 +124,7 @@ Needs a display (on Linux, prefix `xvfb-run`). Starts a new game, runs the given
 godot --headless --path game --script res://tools/run_days.gd -- --days 3 --seed 1950
 ```
 
-Prints the conversations that happened, how neighbors now regard each other, and a state hash. The command-line tools run Fixture Street unless told otherwise, so their reference hashes stay comparable. With seed 1950 and 3 days the hash should be `61f098b6710f27db1f87c93d8fe4f9ccd3335a1e0bcb46d1205c1e3a1e632c35` (since M1-C, 2026-12-17). On Maynard Street (`-- --days 3 --seed 1950 --scenario maynard_street_spring_1950`) it should be `c0ebd4c8754c1d23a22a5f40e656e5df9bfa4a2bde9e0690144c8deeb904fa7d` (since M1-D, 2026-12-18).
+Prints the conversations that happened, how neighbors now regard each other, and a state hash. The command-line tools run Fixture Street unless told otherwise, so their reference hashes stay comparable. With seed 1950 and 3 days the hash should be `befd8ee994d735d0764dd647f30cc4ce8462906dc4a462b5c12b2d0b964a6825` (since M1-E, 2026-12-22). On Maynard Street (`-- --days 3 --seed 1950 --scenario maynard_street_spring_1950`) it should be `51b416f252a9c185654ec311624280573cc5122c07a10cc0b46a4995e4c3df87` (since M1-E, 2026-12-22).
 
 ### Run the whole decade headless
 
@@ -132,7 +132,9 @@ Prints the conversations that happened, how neighbors now regard each other, and
 godot --headless --path game --script res://tools/run_decade.gd -- --seed 1950
 ```
 
-Advances from 1 January 1950 to the end of 1959 day by day and prints `Events logged: 5388` and a state hash. With seed 1950 the hash should be `02223baacb817ae233c185ef423ea7f57cee2bf11ceaf7ff4f8ea8eaef4f28ae` (since M1-C, 2026-12-17; the saved state gained the pending-invitation field). On Maynard Street (`-- --seed 1950 --scenario maynard_street_spring_1950`) it prints `Events logged: 19313` and the hash `2e8d4e66d6c8e2f286fc1e4981ce582027b21a705db5bda0fbe2b03403fd0b3e` (since M1-D, 2026-12-18; the area's records are those valid on the scenario's start date for the whole run, so No. 63 never appears, P-038). The same seed always gives the same hash.
+Advances from 1 January 1950 to the end of 1959 day by day and prints `Events logged: 5388` and a state hash. With seed 1950 the hash should be `24e2dab9d34093b10e14f0aec0cdf5aa4119d606c99173810e911cd69e7f48aa` (since M1-E, 2026-12-22). On Maynard Street (`-- --seed 1950 --scenario maynard_street_spring_1950`) it prints `Events logged: 19314` and the hash `aac710bfdbb2985de7da6d89527e174396b22980cc322b7c4b7f417560f12842` (since M1-E, 2026-12-22; the area's records are those valid on the scenario's start date for the whole run, so No. 63 never appears, P-038). The same seed always gives the same hash.
+
+M1-E changed every hash. On Fixture Street people do exactly what they did before (checked over a week with three seeds, leaving out the new fields); only the records gained fields: a person's sex, look, role and job, the main character and their day off, and how a conversation went. On Maynard Street the family lives at No. 62, the game starts at 07:00, and the player's household has a main character.
 
 ### Measure the first week
 
@@ -140,7 +142,15 @@ Advances from 1 January 1950 to the end of 1959 day by day and prints `Events lo
 godot --headless --path game --script res://tools/playtest_week.gd
 ```
 
-Runs the scenario's first week with nobody giving orders and prints where the time went, how low each need fell, how many conversations there were, and each household's money. With the scenario's own seed (1950) the hash at the end should be `bda19f04070b93124cf311c5a7fb4b3c51662bc7fbac83393e288c5701306ab4` (since M1-C, 2026-12-17). On Maynard Street (`-- --scenario maynard_street_spring_1950`) it should be `e05d32359880fb8e60506492d822a516c41a79dbc11320d8bc708516ca29851c` (since M1-D, 2026-12-18). It also prints the M1-C figures: calls at friendly and other households, sitting out beside a Friend, children playing together, and the week's things to try. Add `-- --scripted` to run the week and a day again with a player bringing meals to a neighbor and inviting one over, and print what changed (its own hash is printed separately; the last line is still the unattended week's). It measures the simulation; it is not a substitute for a person playing.
+Runs the scenario's first week with nobody giving orders and prints where the time went, how low each need fell, how many conversations there were, and each household's money. With the scenario's own seed (1950) the hash at the end should be `d295cc18bd804e65117dbee2dfca30c5df7658c52a82249ebb88c680b9c976c8` (since M1-E, 2026-12-22). On Maynard Street (`-- --scenario maynard_street_spring_1950`) it should be `e430acb658f730ebfeba0b9bf36242dcd237dafa76e531d18087500a5cb9f4eb` (since M1-E, 2026-12-22). It also prints the M1-C figures: calls at friendly and other households, sitting out beside a Friend, children playing together, and the week's things to try. Add `-- --scripted` to run the week and a day again with a player bringing meals to a neighbor and inviting one over, and print what changed (its own hash is printed separately; the last line is still the unattended week's). It measures the simulation; it is not a substitute for a person playing.
+
+### Play the story without a player
+
+```
+godot --headless --path game --script res://tools/play_story.gd
+```
+
+Follows the story card (`docs/MAIN_CHARACTER.md` §5) for eight days with three families (the Dellows, one person alone without a job, an older pair), through the same orders a player gives, and prints when each step was offered, could first be done and was done, and anything the card asked for that was refused. Exits with code 1 if anything was. Add `-- --words` to read each card as it comes up; also `--seed`, `--days`, `--scenario`. Takes about two minutes.
 
 ### Validate the data files
 

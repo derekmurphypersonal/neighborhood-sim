@@ -14,6 +14,7 @@ Milestones are defined by what a player can do at the end of each, not by which 
 | M1-P | Polish pass | play that week in a finished-looking small game: title screen, settings, a drawn street, pages, a weekly paper, things to try | Done, eight rounds (D-057, D-058, D-059) |
 | M1-C | Neighbors who matter | see friends seek each other, help a neighbor, host a visit; on Fixture Street; no M2 systems | Accepted (D-068) |
 | M1-D | Maynard Street | play the same week on the real Oliver St. end of Maynard St., with fictional residents | Built 2026-12-18; awaiting Derek's judgment and P-034 to P-047 |
+| M1-E | Your life at 62 Maynard | create one main character and their family, play that one person, and always know what to do next | Simulation built 2026-12-22; the creation screen and the simplified screen in progress |
 | M2 | A Year on the Block | play through 1950 continuously, fast-forwarding at will, with birthdays, life events and summaries of skipped time | |
 | M3 | The Decade on the Block | play 1950–1959 on that block, with documented changes arriving on their dates | |
 | M4+ | Widening Linden | play on a growing map, block by researched block | |
@@ -226,6 +227,19 @@ Progress:
 |---|---|---|
 | 1 | The area as historical data: `data/historical/areas/maynard_street/` (streets, 22 lots, 25 buildings, exits, coordinate reference), findings F-066 to F-070, loader and validator support, tests | Built 2026-12-17; proposals P-034 to P-037 and Q-021 await Derek; the measurements await a person's check (overlay picture produced for that) |
 | 2 | A fictional scenario on that area: records valid on the start date (P-038), the store's kind and hours as labelled fiction (P-039), floor plans for "dwelling" and "store" (P-040), the name pool (P-041) and the scenario `maynard_street_spring_1950` with 18 households and 53 residents (P-042); Maynard as the default game with honest wording on every screen and the record on the building page (P-043 to P-045); the map view for two streets, garages and 1½-story houses, and walks that turn at the corner (P-046, P-047); runs, hashes and the week's figures (README, `docs/M1_PLAYTEST.md` §7) | Built 2026-12-18 in six steps; the M1-D judgment (`docs/M1_PLAYTEST.md` §8) and P-034 to P-047 await Derek |
+
+## M1-E: Your life at 62 Maynard *(authorized by Derek 2026-12-22, D-070)*
+
+**Goal:** a first-time player, thirty seconds after moving in, can say who they are, what to do next and how. Specification: [MAIN_CHARACTER.md](MAIN_CHARACTER.md).
+
+| Step | Status |
+|---|---|
+| 1. The family: the record, its check, jobs, No. 62 (P-048) | Built |
+| 2. One person to play: orders, habits, asking the family, approaches (P-049 to P-051) | Built |
+| 3. The settling-in story (P-052) | Built |
+| 4. A scripted playthrough of the first week | Built: `game/tools/play_story.gd` |
+| 5. Runs, hashes, documents | Done |
+| Creation screen, and the simplified main screen (P-053) | In progress |
 
 ## M2: A Year on the Block
 
