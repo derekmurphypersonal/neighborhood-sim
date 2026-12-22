@@ -27,7 +27,7 @@ The answer is one main character, whom the player creates, at 62 Maynard St., wi
 Main character: first and family name, age, man or woman, look (skin, hair style and colour, clothes colour), up to two personality traits, and a job. Then up to five family members: name, relation, age, man or woman, look. Members also get traits and an occupation, with sensible defaults the player may change.
 
 - Everything has a good default and there is a "Surprise me", so a player can start in seconds.
-- Any job, relation or trait is open to anyone. The game makes no claim about who did what in 1950 (Q-006 stays open), and the screen offers no historical statistics.
+- Any job, relation or trait is open to anyone (jobs from 18; "Retired" is offered from 50). The game makes no claim about who did what in 1950 (Q-006 stays open), and the screen offers no historical statistics.
 - Jobs are invented and generic; none names a real employer.
 - Names typed by the player are the player's own. The offered names come from `data/fiction/names.json`.
 
@@ -61,7 +61,9 @@ Main character: first and family name, age, man or woman, look (skin, hair style
 
 A birth date is worked out from the age and the member's place in the list, with no random draw, and is never on or within a week after the start date by accident of rounding.
 
-If nobody in the family earns, the household gets a small invented weekly income so that it can live.
+If the family's wages would not cover its rent and food (nobody earns, or not enough for so many), the household gets an invented weekly income that makes up the difference with $2.00 to spare, so that every family can live. The pantry starts with 7 meals a person.
+
+A spouse is at least 18, a child is younger than the main character and a parent older; nothing else about relations is checked. The occupation of anyone under 18 comes from their age whatever the record says. `problems()` accepts whole numbers that a JSON reader has turned into decimals. If `apply()` is given a family with problems, the copy it returns has them in `errors` and is not to be played. People of a created family have IDs `<household id>_m1` to `_m6`, in the order of the list. The scenario's own Dellows are the same family with fixed dates of birth; Helen, with office work in the mornings, is the main character.
 
 ## 4. One person to play
 
@@ -77,17 +79,39 @@ When it is set:
 - **Family members are asked, not ordered.** Within reach (same building, or near outdoors) the main character can ask one to go to the store for groceries, come home, or go out for some air. They do it unless asleep, away, or too young, and say so if not.
 - **Nobody starves in conversation.** Anyone whose hunger is very low ends the talk and does not start another (answers the Alice Juneberry question, `M1_PLAYTEST.md` §7).
 
+### How it was built where this left room
+
+- **The game starts at 07:00** on Maynard Street, when the street is up. The main character starts a little hungry and short of company, so breakfast and a hello are worth something.
+- **The first day is for moving in.** Someone with a job has it off, with no work missed and no pay for it; work begins with the next working day.
+- **A stay is half an hour.** After a walk, a look round the store or "stop", the main character stays 30 minutes before bedtime or hunger can call them away; then only what is pressing moves them. Work calls them from anything begun before it was time to leave, except a meal, shopping or a talk. Something the player starts after that time is the player's choice, and they go in late.
+- **Also pressing:** a guest who is due (they go home ten minutes before, if doing nothing else) and Sunday dinner if they are at home.
+- **At work** the only orders are "take the rest of the day off" and inviting someone. Leaving early still earns the day after four hours.
+- **Going to talk** follows the other person wherever they go for up to an hour, waits if they are talking with someone else, knocks if they are indoors, and goes in if they are in the store or are family at home. Nobody else holds the main character up on the way. A neighbor just talked with is left alone for 30 minutes. What the other person was on the way to do, they take up again afterwards.
+- **How a talk goes:** the usual roll for the other person, plus an amount for the approach and each of their traits (`approach_*` in `data/tuning/daily_life.json`). Warm and prickly people like a friendly chat best, quiet ones (homebody) being asked about themselves, outgoing ones a joke; jokes and questions go badly with prickly people. Both sides' regard changes by the same amount, so that the player can see how it went. The event says `well` (+5 or more), `fine` or `flat` (0 or less). A talk of less than 8 minutes counts in proportion.
+- **Very hungry** (P-051) means below 12 in 100. It applies to everyone on every street.
+- **Nobody walks through walls.** The main character's walks go by the street when they are long and round buildings always; a click on a building ends beside it.
+- **Asking the family** takes no time and does not interrupt anything. Groceries needs someone of 16 or more. The very young cannot be asked.
+
 ## 5. The story: settling in
 
 A short chapter for the first week, in `data/fiction/story/`, read by `game/sim/reports/story.gd`, which like every report changes nothing (D-054).
 
-- `current(state, world, clock) -> Dictionary`: `{chapter, day_title, steps: [{id, title, why, how, done, target: {kind, id}}], next_id}`. At most three steps a day and exactly one is "next". `target` lets the view point at the place or person.
+- `current(state, world, clock) -> Dictionary`: `{chapter, day_title, steps: [{id, title, why, how, done, can_do_now, target: {kind, id}}], next_id}`. At most three steps are shown at a time and exactly one is "next": the first that can be done now. `target` lets the view point at the place or person.
 - Steps are judged from the event log and current state only. Where the log lacks something a step needs (the main character ate, went out, went to work), the simulation logs it for the main character only.
 - Steps not done carry over quietly; nothing is failed or lost. Later steps never require an earlier one.
 - Steps suit the family: no "supper with your family" for someone living alone, no "go to work" for someone without a job.
 - The first steps teach the controls by doing: have breakfast; step outside; say hello to a neighbor who is out; buy groceries. Then the week: learn a few names; see someone a second time; have a neighbor over; a Sunday with the family.
 - After the chapter, each day offers two or three light suggestions from the existing goals, with the same shape.
 - All of it is invented and says nothing about real events or people on Maynard Street.
+
+### As built
+
+- The first day has four steps; the fourth (groceries) comes up when the first is done. Later days have one or two each. A step done early, before its day, is not mentioned again.
+- When the day's steps are done, suggestions follow at once, during the chapter too, and one more for each that is done; after the last comes "The rest of the day is yours", so there is always a next. A suggestion much like a coming step waits for that step's day. If a neighbor has run short of food and the pantry can spare some, that comes first.
+- `how` changes with the situation: the person is outdoors, indoors or in the store; the store is shut and when it opens; nobody is up; the main character is at work. `can_do_now` is false when the step has to wait.
+- The person pointed at is someone who can be talked with at that moment: outdoors rather than in, grown-ups before children, near No. 62 before far, so that the choice does not jump about as the main character walks; whoever they are already walking to is kept.
+- `target.kind` is `person`, `building` or `room` (a room at home). For bringing meals the target also has `household_id`, since a house may hold two households.
+- The steps, in order: breakfast; step outside; say hello; groceries (Monday); go to work, or a pastime for someone without a job; learn three names (Tuesday); see someone a second time; ask something of the family (Wednesday); ask about someone or share a joke; catch up with the family (Thursday); have a neighbor over (Friday); get friendly with someone (Saturday); a meal with the family, or a call for someone living alone (Sunday).
 
 ## 6. What is on screen
 

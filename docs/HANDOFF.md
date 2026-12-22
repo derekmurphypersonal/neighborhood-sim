@@ -8,8 +8,46 @@ This file says what is in progress and what is next. Settled matters are in [DEC
 
 Authorized as D-070; the specification is [MAIN_CHARACTER.md](MAIN_CHARACTER.md). The simulation half is built in steps, one commit each; the creation screen (`game/view/create_family.gd`, `figure_art.gd`) and the redesigned main screen are built by others.
 
-- **Step 1 done, the family** (`game/sim/family.gd`, `data/fiction/jobs.json`): `default_family(world)`, `problems(family, world)`, `job_choices(world, age)`, `apply(world, family)`. The player's household lives at No. 62, the Corlands at No. 60. Person records have `sex`, `look`, `role`, `job_id`.
-- Next: step 2, orders and habits of the main character; step 3, the story; step 4, a scripted playthrough; step 5, runs, hashes and documents.
+- **Step 1 done, the family** (`game/sim/family.gd`, `data/fiction/jobs.json`). The player's household lives at No. 62, the Corlands at No. 60.
+- **Step 2 done, one person to play** (`game/sim/systems/main_character.gd`, `game/sim/world/footpaths.gd`).
+- **Step 3 done, the story** (`game/sim/reports/story.gd`, `data/fiction/story/settling_in.json`).
+- **Step 4 done, the playthrough** (`game/tools/play_story.gd`): follows the card for eight days with three families; every step done, nothing refused.
+- **Next: the screen** (MAIN_CHARACTER.md §6). `game/view/` has only the few changes needed to run: the main character is selected at the start, the new actions and events have words, `main_did` is kept out of the feed. Selecting another member of the family still works there, and giving them an order shows the refusal.
+
+### What the screen needs from the simulation
+
+**Starting.** `Family.default_family(world)`, `Family.problems(family, world)`, `Family.job_choices(world, age)`, `Family.apply(world, family)` then `Simulation.new_game(made_world, seed)`. Loading needs only the plain world from `WorldLoader.load_world`.
+
+**State.** `state.main_character_id` ("" on Fixture Street and in old saves), `state.main_character()` (record or {}), `state.day_off` ({} or {day, reason: "asked"|"moving_in"}), `state.invitation`. A person has `sex` ("female", "male", or "" on Fixture Street and in old saves), `look` ({skin, hair, hair_color, clothes} or {}), `role`, `job_id` (name in `world["jobs"][id]["name"]`).
+
+**Orders**, always `simulation.give_order(main_character_id, order)`, which returns "" or the reason in words; `simulation.order_refusal(id, order)` gives the same words without doing anything. An order acts at once: `person["action"]` is the new one on return, and the walk starts with the next tick.
+
+| Order | Suggested words |
+|---|---|
+| `{"kind": "walk_to", "x": inches, "y": inches}` | click on the ground (area coordinates; ends beside a building, never in it) |
+| `{"kind": "go_home"}`, `{"kind": "stop"}` | Go home; Stop |
+| `{"kind": "go_to", "place_id": building}` | Walk to the front |
+| `{"kind": "enter", "place_id": store}`, `{"kind": "shop"}` | Look around; Buy groceries |
+| `{"kind": "eat"}`, `{"kind": "sleep"}`, `{"kind": "pastime"}` | Eat (kitchen); Sleep (bedroom); Enjoy a pastime (living room) |
+| `{"kind": "use_room", "room_id": id}` | the same by room; a spare room is just stood in |
+| `{"kind": "talk_to", "other_id": id, "approach": "chat"}`, or `"ask"`, `"joke"` | Friendly chat; Ask about them; Share a joke. For someone indoors: Call on (name), in the menu of the house or store |
+| `{"kind": "ask", "other_id": family member, "request": "groceries"}`, or `"come_home"`, `"go_out"` | Get the groceries; Come home; Get some air |
+| `{"kind": "go_to_work"}`, `{"kind": "take_day_off"}` | Go to work; Take today off (at work: leave early) |
+| `{"kind": "bring_meals", "household_id": id}`, `{"kind": "invite", "other_id": id}` | Bring meals; Invite over |
+
+The story's `how` texts use the words above; change both together.
+
+**Work.** `simulation.work_today()` is {} or {leave, back, minutes_until, day_off, reason, at_work} (`leave` and `back` in minutes after midnight). Ask the player when `minutes_until` is small and `day_off` is false; with no answer they go.
+
+**Actions new to draw:** `walk_to` (going to, then standing at, a point), `wait` (staying put, indoors or out; `spot` keeps the room). `call_on` is on the way to someone or waiting for them; its `tx`, `ty` follow the person. `SimDate.clock_words(minute)` gives "8:30 am".
+
+**The story card.** `Story.current(state, world, clock)` as in MAIN_CHARACTER.md §5. It reads the whole log, so work it out when the simulation has advanced, not every frame. `target` is {kind: "person"|"building"|"room", id}.
+
+**Events new or changed.** All have `id`, `day`, `minute`, `type`, `importance`.
+- `conversation`: `approach` ("chat", "ask", "joke", or "" when the main character did not choose) and `outcome` ("well", "fine", "flat" for the other person; "" when the main character was not in it). Regard of the other person: `a_change` if `a` is the other person, else `b_change`.
+- `order_failed`: reasons `asleep` and `busy` besides `away`, `closed` and `meals`.
+- `moved_in` {person_id, household_id, place_id}; `asked_family` {person_id, other_id, request}; `missed_work` as before.
+- `main_did` {person_id, what, place_id, with_ids}: the main character began to `eat`, `sleep`, `pastime`, `work`, `walk`, `look_around`, or left home (`go_out`). `with_ids` are family awake in the same building. For the story, not for the feed.
 
 ## 1. Session goal
 
