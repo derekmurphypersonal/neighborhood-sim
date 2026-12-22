@@ -28,6 +28,12 @@ signal person_talk_requested(person_id: String)
 ## bring meals to their household; "invite": invite them over). Main gives
 ## the order or, when it cannot be given now, says why.
 signal person_order_requested(person_id: String, kind: String)
+## M1-E: a click on open ground (whole inches, area coordinates); a click,
+## left or right, on a "person" or a "building" (at = the screen point); and
+## whether the camera is keeping the main character in view.
+signal ground_clicked(x: int, y: int)
+signal target_clicked(kind: String, id: String, at: Vector2)
+signal follow_changed(following: bool)
 
 const Simulation := preload("res://sim/simulation.gd")
 const Area := preload("res://sim/world/area.gd")
@@ -169,6 +175,8 @@ const POLE_HEIGHT: float = 25.0 * FOOT
 var simulation: Simulation
 var area: Area
 var selected_id: String = ""
+## The one person the player plays ("" = none, as on Fixture Street).
+var main_id: String = ""
 var minute_fraction: float = 1.0
 
 ## How many activity bubbles the map shows. ALL: everyone outdoors.
@@ -796,6 +804,29 @@ func _apply_view() -> void:
 func toggle_follow() -> void:
 	_following = not _following and selected_id != ""
 	_follow_id = ""
+	follow_changed.emit(_following)
+
+
+## At once: close in on a person, and keep them in view.
+func start_on(person_id: String) -> void:
+	set_zoom(ZOOM_MAX)
+	follow_person(person_id)
+	var at: Vector2 = _person_screen(person_id)
+	if at != Vector2.INF:
+		_pan += map_rect.get_center() - at
+		_apply_view()
+
+
+## The "Show me" guide: marks a "person" or a "building" and glances there.
+func point_at(kind: String, id: String) -> void:
+	if kind == "person":
+		focus_on_person(id)
+	elif kind == "building":
+		focus_on_building(id)
+
+
+func clear_pointer() -> void:
+	pass
 
 
 func is_following() -> bool:
@@ -819,6 +850,7 @@ func follow_person(person_id: String) -> void:
 	_cancel_focus()
 	_following = true
 	_follow_id = "" if person_id == selected_id else person_id
+	follow_changed.emit(true)
 
 
 func _person_screen(person_id: String) -> Vector2:
@@ -5602,6 +5634,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		close_person_menu()
 		_pending_click = {}
 		var person_id: String = "" if INTERIOR_RECT.has_point(click.position) and _interior_home() != "" else _person_at(click.position)
+		if person_id != "" and not target_clicked.get_connections().is_empty():
+			target_clicked.emit("person", person_id, click.position)
+			return
 		if person_id != "":
 			open_person_menu(person_id)
 			get_viewport().set_input_as_handled()
@@ -5609,6 +5644,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		var looked_at: String = _building_at(click.position)
 		if looked_at != "":
 			building_info_requested.emit(looked_at)
+			target_clicked.emit("building", looked_at, click.position)
 		return
 	if click.button_index != MOUSE_BUTTON_LEFT:
 		return
@@ -5660,6 +5696,9 @@ func _click(point: Vector2) -> void:
 	var person_id: String = _person_at(point)
 	if person_id != "":
 		_add_ripple(point, true)
+		if not target_clicked.get_connections().is_empty():
+			target_clicked.emit("person", person_id, point)
+			return
 		# Counted in _process once no second click has made it a double-click.
 		_pending_click = {"person_id": person_id, "point": point, "at": Time.get_ticks_msec()}
 		return
@@ -5668,6 +5707,10 @@ func _click(point: Vector2) -> void:
 	_add_ripple(point, clicked != "")
 	if clicked != "":
 		building_clicked.emit(clicked)
+		target_clicked.emit("building", clicked, point)
+		return
+	var u: Vector2 = _iso_of_screen(point)
+	ground_clicked.emit(roundi(u.x * 0.5 + u.y), roundi(u.x * 0.5 - u.y))
 
 
 # --- The person menu ---------------------------------------------------------
