@@ -421,7 +421,6 @@ func _seat(room: Dictionary, people: Array, kept: Dictionary) -> void:
 			standing.append(person)
 	var ground: Rect2 = room["floor"]
 	for index: int in standing.size():
-		var share: float = (float(index) + 0.5) / float(standing.size())
 		var y: float = ground.end.y - _h * 0.22
 		if room["kind"] == "kitchen":
 			# Clear of the table: by the stove.
@@ -430,8 +429,28 @@ func _seat(room: Dictionary, people: Array, kept: Dictionary) -> void:
 			y = minf(ground.position.y + _h * 1.95, y)
 		elif room["kind"].begins_with("bedroom"):
 			y = ground.end.y - _h * 0.20
-		var x: float = lerpf(ground.position.x + _h * 0.35, ground.end.x - _h * 0.35, share if standing.size() > 1 else 0.62)
-		_put(kept, standing[index], room, Vector2(x, y), "stand", 0.4 if index < standing.size() / 2.0 else -0.4)
+		var x: float = _free_place(room, kept)
+		_put(kept, standing[index], room, Vector2(x, y), "stand", 0.4 if x < ground.get_center().x else -0.4)
+
+
+## Where along a room someone can stand clear of those already placed there:
+## the first good place, or the clearest there is.
+func _free_place(room: Dictionary, kept: Dictionary) -> float:
+	var ground: Rect2 = room["floor"]
+	var best: float = ground.get_center().x
+	var best_clear: float = -1.0
+	for share: float in [0.62, 0.30, 0.86, 0.46, 0.12, 0.74, 0.0, 1.0]:
+		var x: float = lerpf(ground.position.x + _h * 0.35, ground.end.x - _h * 0.35, share)
+		var clear: float = INF
+		for id: String in kept:
+			if kept[id]["room"] == room["id"]:
+				clear = minf(clear, absf((kept[id]["to"] as Vector2).x - x))
+		if clear > maxf(_h * 0.62, 46.0):
+			return x
+		if clear > best_clear:
+			best = x
+			best_clear = clear
+	return best
 
 
 ## The seats of a room, the best first.
