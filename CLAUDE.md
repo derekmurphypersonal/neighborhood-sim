@@ -6,7 +6,7 @@ Instructions for Claude (and any other AI assistant) working in this repository.
 
 An original historical neighborhood life-simulation game set in Linden, Malden, Massachusetts, played through 1950–1959. Real place, fictional people. Gameplay and emergent stories come first; history supplies the stage and must not be falsified.
 
-Current phase: **M1 is accepted (D-048), M1-P is done and M1-C is accepted (D-068). M1-D "Maynard Street" (D-069) is built and awaits Derek's judgment: the Maynard St. area (Oliver St. end, Sanborn sheet 62 corrected to March 1951) is historical data under `data/historical/areas/maynard_street/`, and the game's default scenario, `maynard_street_spring_1950`, puts invented households and residents on it. Fixture Street stays for tests and development (`-- --scenario fixture_street_spring_1950`). The choices made while building M1-C and M1-D are proposals P-030 to P-047, not decisions, until Derek confirms them.** See `docs/ROADMAP.md`, `docs/M1_PLAYTEST.md` §7 and `docs/HANDOFF.md`. On screen, what comes from the map and what is invented must stay distinguishable (rule 6); the place wording comes from the area data (P-043).
+Current phase: **M1-E, "Your life at 62 Maynard", is authorized (D-070 to D-073): the player creates one main character and family at 62 Maynard St. and the whole game follows that person. The specification is `docs/MAIN_CHARACTER.md`; its details are proposals P-048 to P-053. The game is set on the researched Maynard St. area (D-069); Fixture Street stays for tests and development.** See `docs/ROADMAP.md` and `docs/HANDOFF.md`.
 
 ## Read before working
 
