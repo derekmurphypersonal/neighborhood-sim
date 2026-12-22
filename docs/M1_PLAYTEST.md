@@ -205,8 +205,4 @@ Draw time, measured with a temporary harness outside the repository (the street 
 
 ## 8. M1-D judgment
 
-Left for Derek.
-
-Judgment:
-
-Notes:
+Derek played it and on 2026-12-22 asked for the play itself to be redesigned: "It's confusing as it is right now." That became M1-E (D-070). He gave no separate judgment of the street, the building pages or the questions in §7; questions 3 and 5 are answered by M1-E's design (P-051, P-053).
