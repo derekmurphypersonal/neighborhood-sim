@@ -1,77 +1,68 @@
 extends Node2D
-## Draws the area and the people in it in an isometric projection: lawns,
+## Draws the street and the people on it in an isometric projection: lawns,
 ## sidewalks, gabled houses with windows, trees, street lamps and small
-## figures, lit by a day-and-night cycle; plus activity bubbles, floating
-## notices and the cutaway of the player's home.
+## figures, lit by a day-and-night cycle. One of those people is the main
+## character (main_id), and the view is built round them: it starts close in
+## on them and follows them, they carry a marker nobody else has, and they
+## show through whatever stands in front of them.
 ##
 ## Presentation only: reads simulation state, changes nothing. Decorations
 ## (trees, shrubs, parked cars, lamps, paint colors, a cat and a dog) are
 ## invented, chosen deterministically from IDs, and never stored in
 ## simulation state (D-058).
 ##
-## It also answers the player: a dashed path and a marker where the selected
-## person has been sent, a ripple where the map is clicked, doors that swing
-## as people go in and out, a wave when a conversation starts, and a card
-## about the person under the pointer. These are worked out by comparing
-## the simulation's state with what was drawn the frame before.
+## THE CAMERA. Everything in the world hangs under one node, _stage, whose
+## own coordinates are the "flat" point of a place (_flat): isometric, in
+## inches. Moving or zooming the camera moves that node and draws nothing
+## again. Each layer under it keeps what it drew, at the zoom it was drawn
+## for; after a zoom settles they are redrawn a few a frame.
+##
+## WHICH WAY ROUND. The view sees two sides of each house. If the player's
+## front door is not on one of them, the whole street is looked at from the
+## other end: _shown() turns a place half round, for drawing only, and
+## _area_of() turns a click back. area holds the turned copy; everything
+## that comes in or goes out of this file is in the area's own coordinates.
 
-signal person_clicked(person_id: String)
-signal building_clicked(building_id: String)
-signal room_clicked(room_id: String)
-signal building_info_requested(building_id: String)
-## From the person menu (right-click on someone): "About <name>".
-signal person_info_requested(person_id: String)
-## From the person menu: "Talk to <name>", offered only when one of the
-## player's household is selected and the person is a neighbour.
-signal person_talk_requested(person_id: String)
-## From the person menu: a household order about this neighbor ("meals":
-## bring meals to their household; "invite": invite them over). Main gives
-## the order or, when it cannot be given now, says why.
-signal person_order_requested(person_id: String, kind: String)
-## M1-E: a click on open ground (whole inches, area coordinates); a click,
-## left or right, on a "person" or a "building" (at = the screen point); and
-## whether the camera is keeping the main character in view.
+## A click on open ground, in whole inches, in the area's coordinates.
 signal ground_clicked(x: int, y: int)
+## A click, left or right, on something: kind "person" or "building", its ID,
+## and the point on the screen.
 signal target_clicked(kind: String, id: String, at: Vector2)
+## The camera has begun or stopped following the main character.
 signal follow_changed(following: bool)
 
 const Simulation := preload("res://sim/simulation.gd")
 const Area := preload("res://sim/world/area.gd")
+const Footpaths := preload("res://sim/world/footpaths.gd")
 const Records := preload("res://sim/state/records.gd")
 const SimDate := preload("res://sim/clock/sim_date.gd")
+const FigureArt := preload("res://view/figure_art.gd")
 
 const VIEW_SIZE: Vector2 = Vector2(1280, 720)
-## Screen area left free for the map (the panel is on the right, the feed below).
-const MAP_RECT: Rect2 = Rect2(262, 70, 638, 430)
-## Where the cutaway of the player's home is drawn.
-const INTERIOR_RECT: Rect2 = Rect2(20, 70, 232, 300)
+## The part of the screen the street is framed in: all of it.
+const MAP_RECT: Rect2 = Rect2(0, 0, 1280, 720)
 const FOOT: float = 12.0
 const STORY_HEIGHT_INCHES: float = 120.0
-## The knee wall of a half story and the wall of a garage, in inches.
+## A half story (1½) adds a low knee wall under a steeper roof.
 const HALF_STORY_KNEE_INCHES: float = 36.0
 const GARAGE_WALL_INCHES: float = 96.0
 const STORE_BRICK: Color = Color(0.68, 0.38, 0.31)
-const CLICK_RADIUS: float = 16.0
-const FAN_SPACING: float = 14.0
 const CHILD_AGE: int = 13
 
 const ZOOM_MIN: float = 0.8
-const ZOOM_MAX: float = 3.2
+const ZOOM_MAX: float = 5.0
 const ZOOM_STEP: float = 1.15
+## How close the view starts: pixels to the foot, so that the home and the
+## houses next to it fill the screen.
+const START_PIXELS_PER_FOOT: float = 5.8
 const DRAG_THRESHOLD: float = 5.0
-## Screen pixels the view moves per unit of a two-finger trackpad scroll.
+## Pixels moved for one step of a trackpad's two-finger slide.
 const PAN_GESTURE_SPEED: float = 14.0
 
-## How long things stay on screen, in real milliseconds.
-const BUBBLE_FRESH_MS: int = 3500
-## How many bubble heights a neighbor's older bubble may be pushed up a stack
-## before it is left out.
-const CROWD_STACK: float = 0.6
-## How often a lit window's flicker is redrawn, in real milliseconds.
+const BUBBLE_FRESH_MS: int = 4500
 const FLICKER_STEP_MS: int = 1000
 const BUBBLE_POP_MS: int = 180
 const FLOAT_MS: int = 2600
-const HOUSE_NOTE_MS: int = 3200
 const TOAST_MS: int = 4500
 const MAX_FLOATS: int = 14
 const RIPPLE_MS: int = 480
@@ -79,10 +70,10 @@ const DOOR_SWING_MS: int = 1000
 const WAVE_MS: int = 1000
 const ORDER_FADE_IN_MS: int = 180
 const ORDER_FADE_OUT_MS: int = 600
-const FOLLOW_EASE: float = 3.0
-## Where labels on the map may sit: inside the map's frame, clear of the
-## panels around it. Labels that would cross the edge are nudged inward.
-const LABEL_AREA: Rect2 = Rect2(255, 70, 650, 435)
+## How quickly the camera closes on whoever it follows (share per second).
+const FOLLOW_EASE: float = 5.0
+## Someone followed is never further from the middle than this share of the frame.
+const FOLLOW_SLACK: float = 0.24
 
 ## Game minutes (of the day) when kitchen stoves and furnaces send smoke up
 ## the chimney: early morning, midday and supper. Invented, for atmosphere.
@@ -173,85 +164,122 @@ const PORCH_DEPTH: float = 7.0 * FOOT
 const POLE_HEIGHT: float = 25.0 * FOOT
 
 var simulation: Simulation
+## The area as drawn: the simulation's own, or a copy turned half round.
 var area: Area
-var selected_id: String = ""
-## The one person the player plays ("" = none, as on Fixture Street).
+## The person the player plays ("" = none, as on Fixture Street).
 var main_id: String = ""
+## Who is looked at when there is no main character.
+var selected_id: String = ""
 var minute_fraction: float = 1.0
 
-## How many activity bubbles the map shows. ALL: everyone outdoors.
-## HOUSEHOLD: the player's household and whoever is talking with one of them;
-## anyone else gets a small name tag while the pointer is over them. NONE: only
-## the person under the pointer and the selected person.
+## How many names the street shows. HOUSEHOLD is the calm one: what the main
+## character is doing, whoever they are talking with, and whoever is under the
+## pointer. ALL adds a name over everyone they know. NONE: only the pointer.
 const LABELS_ALL := 0
 const LABELS_HOUSEHOLD := 1
 const LABELS_NONE := 2
-var label_mode: int = LABELS_ALL:
+var label_mode: int = LABELS_HOUSEHOLD:
 	set(value):
 		label_mode = clampi(value, LABELS_ALL, LABELS_NONE)
-		queue_redraw()
-## The small overview map in the bottom-right corner of the map. It shows
-## itself only when part of the street is out of view.
-var minimap_visible: bool = true:
-	set(value):
-		minimap_visible = value
-		queue_redraw()
+## The small overview map in the bottom-right corner, off unless asked for.
+var minimap_visible: bool = false
 
-## The screen area the map is framed in. MAP_RECT is the normal layout, with
-## the panels round it; set_map_rect() moves it (the postcard view uses the
-## whole screen). Clamping, culling, the minimap and notices follow it.
+## The screen area the map is framed in; set_map_rect() moves it.
 var map_rect: Rect2 = MAP_RECT
-## Whether the cutaway of the player's home is drawn and takes clicks.
-var interior_visible: bool = true:
-	set(value):
-		interior_visible = value
-		queue_redraw()
 ## An easing change of the map's frame: from, to, and when it began (ms).
 var _map_from: Rect2 = MAP_RECT
 var _map_to: Rect2 = MAP_RECT
 var _map_since: int = -100000
 const MAP_EASE_MS: int = 350
-## Where labels may sit, worked out from map_rect (LABEL_AREA for the normal layout).
-var _label_area: Rect2 = LABEL_AREA
+## Where labels may sit.
+var _label_area: Rect2 = MAP_RECT
 
-var _scale: float = 0.1
-var _offset: Vector2 = Vector2.ZERO
-var _base_scale: float = 0.1
-var _base_offset: Vector2 = Vector2.ZERO
+# The camera: the flat point in the middle of the frame, and the zoom.
+var _centre: Vector2 = Vector2.ZERO
 var _zoom: float = 1.0
 var _zoom_target: float = 1.0
-var _pan: Vector2 = Vector2.ZERO
 var _zoom_anchor: Vector2 = Vector2.ZERO
+var _base_scale: float = 0.1
+## What the drawing functions work in: pixels to the inch, and where the flat
+## origin lies. On the screen's own layers they are the camera's; while a
+## layer of the world is painted they are that layer's (see _paint).
+var _scale: float = 0.1
+var _offset: Vector2 = Vector2.ZERO
+## While painting: the part of the world's plane worth drawing on.
+var _clip: Rect2 = Rect2()
+
 var _press_at: Vector2 = Vector2.ZERO
 var _pressing: bool = false
 var _dragging: bool = false
+## The pointer; off the screen while it is over a panel.
 var _hover: Vector2 = Vector2(-1000, -1000)
+
+# Following, glancing and pointing.
+var _following: bool = false
+## Who is followed when it is not the main character ("" = the main character).
+var _follow_id: String = ""
+## A glide of the camera to somewhere: {"kind", "id", "point", "until"}.
+var _focus: Dictionary = {}
+## The "Show me" guide: what is marked, and the glance there and back:
+## {"from" (flat point), "since" (ms)}; empty when not glancing.
+var _pointer_kind: String = ""
+var _pointer_id: String = ""
+var _glance: Dictionary = {}
+const GLANCE_GO_MS: int = 900
+const GLANCE_STAY_MS: int = 1500
+const GLANCE_BACK_MS: int = 900
+## No glance at something this near the main character (feet) and in view.
+const GLANCE_NEAR_FEET: float = 45.0
 
 var _font: Font
 var _ambient: Color = Color.WHITE
 var _night: float = 0.0
-var _trails: Dictionary = {}
+var _golden: float = 0.0
+var _spring: bool = false
+## 1, or -1 when the street is drawn turned half round.
+var _turn: float = 1.0
+
+# People as drawn. A person walks a little behind the simulation, which moves
+# them a minute's walk at a time, so that the figure sets off, walks and
+# arrives smoothly at every speed.
+## person_id -> {"line" (PackedVector2Array of places), "total", "base",
+## "done" (inches along it), "speed", "face"} for each person seen walking.
+var _walkers: Dictionary = {}
+## Everyone outdoors: person_id -> place, and -> screen point of their feet.
+var _places: Dictionary = {}
 var _screen_positions: Dictionary = {}
-## person_id -> scale of the figure drawn this frame
-var _figure_scales: Dictionary = {}
-## building_id -> Array of screen polygons, for clicks
-var _building_shapes: Dictionary = {}
+## person_id -> FigureArt's subject, and -> Figure node.
+var _subjects: Dictionary = {}
+var _figures: Dictionary = {}
+## person_id -> which way they last faced, -1 or 1.
+var _faces_to: Dictionary = {}
+## How tall a grown man is drawn now, and what his pictures are drawn at.
+var _figure_height: float = 40.0
+var _figure_baked: float = 40.0
+## Pixels per foot times this is a grown man's height: people are drawn a
+## good deal larger than life beside the houses, so that they can be told apart.
+const FIGURE_FEET: float = 9.8
+const FIGURE_MIN: float = 24.0
+const FIGURE_MAX: float = 88.0
+const WALK_FRAMES: int = 8
+## Seconds the figure trails behind the simulation, and its slowest walk.
+const WALK_LAG: float = 0.35
+const WALK_MIN_SPEED: float = 14.0 * FOOT
+
 ## person_id -> {"text": String, "since": int}
 var _bubbles: Dictionary = {}
-## Each: {"text", "point" (world [x, y]) , "lift" (pixels), "since", "color"}
+## Each: {"text", "point" (place), "lift" (pixels), "since", "color"}
 var _floats: Array = []
-## building_id -> {"text", "since"}
-var _house_notes: Dictionary = {}
 ## Each: {"text", "since"}
 var _toasts: Array = []
 var _bubble_box: StyleBoxFlat
-var _bubble_box_fresh: StyleBoxFlat
 var _toast_box: StyleBoxFlat
-var _card_box: StyleBoxFlat
-var _card_head: StyleBoxFlat
 var _pill_box: StyleBoxFlat
+var _you_box: StyleBoxFlat
 var _home_pill: StyleBoxFlat
 var _mini_box: StyleBoxFlat
+var _sign_box: StyleBoxFlat
+var _tag_box: StyleBoxFlat
 
 # Decoration, worked out once from the area (world inches).
 var _trees: Array = []      # {"x", "y", "size", "shade", "evergreen"}
@@ -263,8 +291,6 @@ var _fences: Array = []     # [[a, b], ...] world segments
 var _walks: Array = []      # [door_point, street_point]
 ## Garage driveways: [garage_point, curb_point, width] (invented, D-058).
 var _drives: Array = []
-## Where "Your home" was last drawn on screen; neighbors' bubbles keep off it.
-var _home_pill_rect: Rect2 = Rect2()
 ## Each street segment as drawn: {street_id, a, b, along, across, half}, with
 ## the ends that lead off the map (an exit there) run on into the haze. A
 ## street that ends at another (no exit at that end) stops at its centre line.
@@ -309,81 +335,8 @@ var _statics: Array = []
 ## Building IDs in order, and each building's footprint as a rectangle.
 var _building_ids: Array = []
 var _rects: Dictionary = {}
-## building_id -> [people inside, of whom asleep], counted once a frame
+## building_id -> [people inside, of whom asleep], counted when they change
 var _inside: Dictionary = {}
-## Screen geometry that depends only on the zoom and pan, kept until either
-## changes: grass tufts, fence pickets, wires and mowing stripes.
-var _view_key: Vector3 = Vector3.ZERO
-var _tuft_lines: Array[PackedVector2Array] = []
-var _fence_lines: Array = []
-var _wire_lines: Array = []
-var _stripe_shapes: Array[PackedVector2Array] = []
-var _sign_box: StyleBoxFlat
-var _tag_box: StyleBoxFlat
-var _one_color: PackedColorArray = PackedColorArray([Color.WHITE])
-
-## The map is drawn into layers (child canvas items) that keep what they drew
-## until asked again: the ground, everything under the figures, one per thing
-## that stands still, one per figure, and what lies over the map. Things that
-## stand still are drawn again only when the view, the light or their own
-## state changes; most frames they cost nothing. The layers are stacked by
-## draw index, so figures slip in between the still things where they belong.
-class Layer extends Node2D:
-	var painter: Callable
-	## What the layer showed when last drawn; drawn again when it differs.
-	var key: Array = []
-	var shown: bool = true
-	## For a still thing drawn only by the light: the light it was drawn in
-	## (world_view's _light_version), so the frame need not compare keys.
-	var version: int = -1
-
-	func _draw() -> void:
-		painter.call(self)
-
-## The layers that are not one per thing, from the bottom up. Those before
-## PAINT_UNDER lie under everything that stands up; the rest over it.
-enum {PAINT_GROUND, PAINT_SHADOWS, PAINT_UNDER, PAINT_OVER, PAINT_BADGES, PAINT_MARKS, PAINT_INTERIOR, PAINT_TOP,
-		PAINT_STATIC, PAINT_MOVING, PAINT_DRIFT}
-const FIXED_LAYERS: int = 8
-## Where the drawing calls go: this node, or the layer being drawn.
-var _cv: CanvasItem
-## Set when the simulation has advanced since the people were last looked at.
-var _people_changed: bool = true
-## Goes up by one each time the light key changes.
-var _light_version: int = 0
-## The view the still things' visibility and depths were worked out for.
-var _statics_view: Vector3 = Vector3(-1, -1, -1)
-var _visible_statics: PackedInt32Array = PackedInt32Array()
-var _static_depths: PackedFloat32Array = PackedFloat32Array()
-var _fixed_layers: Array[Layer] = []
-var _static_layers: Array[Layer] = []
-var _moving_layers: Array[Layer] = []
-## static index -> a layer just in front of it, drawn every frame while it
-## has something drifting about it: petals from a tree in bloom by day,
-## moths round a lit street lamp at night.
-var _drift_layers: Dictionary = {}
-## What each moving layer shows this frame: [depth, kind, person ID].
-var _moving_entries: Array = []
-## The light and season the still layers were last drawn in.
-var _light_key: Array = []
-## Worked out once a frame by _draw and used by the layers.
-var _frame_home: String = ""
-var _frame_hovered: Dictionary = {}
-var _frame_hovered_person: String = ""
-var _frame_hovered_building: String = ""
-## building_id -> the people inside it (records), worked out once a frame.
-var _occupants_now: Dictionary = {}
-## "size|text" -> width in pixels of the text in the map's font.
-var _text_widths: Dictionary = {}
-var _indices_set: bool = false
-## The engine renumbers the children a little after one is added, so the
-## stacking is set again on each frame up to this one.
-var _reindex_until: int = 0
-## A white disc in three faint steps, made in code: one soft blotch of grass.
-var _blotch: ImageTexture
-## A soft white disc fading smoothly to nothing at the rim: one patch of mist.
-var _mist_puff: ImageTexture
-var _no_uvs: PackedVector2Array = PackedVector2Array()
 
 ## A cat and a dog, invented like the rest of the decoration. The cat:
 ## {"route" (Array of Vector3: world x, y and height, from its step to its
@@ -395,10 +348,6 @@ var _dog: Dictionary = {}
 ## Where each is this frame: {"at" (Vector3), "pose", "face" (1 right, -1 left), "step"}
 var _cat_now: Dictionary = {}
 var _dog_now: Dictionary = {}
-var _golden: float = 0.0
-var _spring: bool = false
-var _selected_seen: String = ""
-var _selected_since: int = -100000
 
 ## The minimap: a paper card in the map's bottom-right corner. Its picture
 ## of the lots, street and buildings is worked out once, in its own pixels.
@@ -427,44 +376,111 @@ var _mini_want: bool = false
 var _mini_since: int = -100000
 const MINIMAP_FADE_MS: int = 220
 
-# Follow camera: the view keeps the selected person near the middle of the map.
-var _following: bool = false
-## Who is followed when it is not the selected person: someone double-clicked
-## on the map. Empty: the selected person.
-var _follow_id: String = ""
-## A double-click was pressed; its release is not a second click.
-var _double_pressed: bool = false
-## A single click on a person waits this long (ms) before it counts, so the
-## first click of a double-click (follow) does not also give an order.
-const PERSON_CLICK_WAIT_MS: int = 250
-## The click on a person waiting to count: {"person_id", "point", "at" (ms)};
-## empty when none waits.
-var _pending_click: Dictionary = {}
+## A picture that keeps what it drew until asked again. In the world it is
+## drawn at some zoom ("baked", pixels to the inch) and scaled back by the
+## same, so that the camera's own scale brings it to size.
+class Layer extends Node2D:
+	var painter: Callable
+	## What the layer showed when last drawn; drawn again when it differs.
+	var key: Array = []
+	var baked: float = 0.0
+	var shown: bool = true
 
-## The small paper menu opened by a right-click on a person: {"person_id",
-## "items": [[action, text], ...]}; empty when closed. Its rows are worked
-## out when it opens; where it sits follows the person each frame.
-var _menu: Dictionary = {}
-## Row rectangles of the menu as last drawn, for clicking: [[action, Rect2], ...].
-var _menu_rows: Array = []
-var _menu_box: StyleBoxFlat
-const MENU_ROW_HEIGHT: float = 24.0
-const MENU_PAD: float = 6.0
-## A one-off glide of the camera to a person or building (focus_on_*): which
-## kind ("person"/"building"/""), its ID, and when it gives up.
-var _focus_kind: String = ""
-var _focus_id: String = ""
-var _focus_until: int = 0
-## For a glide to a point (the minimap): the unscaled isometric point.
-var _focus_point: Vector2 = Vector2.ZERO
+	func _draw() -> void:
+		painter.call(self)
 
-# Feedback and small animations. All of it is presentation, kept here and
-# worked out by comparing the simulation's state with what was seen last frame.
-## Each: {"iso" (unscaled isometric point), "since", "good"}
+## One person on the street: a node at their feet holding a picture for each
+## pose they have been seen in, one of them showing. Pictures are drawn once
+## and reused, whatever the light (which tints the node) or the camera.
+class Figure extends Node2D:
+	var person_id: String = ""
+	var poses: Dictionary = {}      # pose key -> Layer
+	var current: int = -1
+	var baked: float = 0.0
+	## For the main character: the pale edge behind each pose, and the ring.
+	var edges: Dictionary = {}
+	var ring: Layer = null
+	var draw_index: int = -1
+	var hidden_behind: bool = false
+
+## The layers that are not one per thing. Those of the world, from the ground
+## up (the things that stand on it come between SOFT and SMOKE), and then
+## those of the screen.
+enum {PAINT_GROUND, PAINT_SHADOWS, PAINT_SOFT, PAINT_UNDER, PAINT_SMOKE,
+		PAINT_SKY, PAINT_BIRDS, PAINT_MARKS, PAINT_TOP,
+		PAINT_STATIC, PAINT_DRIFT, PAINT_CAT, PAINT_DOG, PAINT_PIN}
+const WORLD_LAYERS: int = 5
+const SCREEN_LAYERS: int = 4
+## Draw indices under _stage: each still thing has a block of 64.
+const SLOT: int = 64
+const TOP_INDEX: int = 1000000
+## How many layers that are only out of date (light, zoom) are redrawn a frame.
+const REDRAWS_A_FRAME: int = 5
+## Things this close to the edge of the screen (pixels) are drawn ahead of need.
+const DRAW_AHEAD: float = 260.0
+## Steps the changing light is taken in.
+const LIGHT_STEP: float = 0.03
+
+## Where the drawing calls go: the layer being drawn.
+var _cv: CanvasItem
+var _stage: Node2D
+var _layers: Array[Layer] = []
+var _static_layers: Array[Layer] = []
+## static index -> a layer just in front of it for what drifts about it:
+## petals from a tree in bloom by day, moths round a lit lamp at night.
+var _drift_layers: Dictionary = {}
+var _cat_layer: Layer
+var _dog_layer: Layer
+## The main character's pin, shown over a building they are in or at the
+## screen's edge when they are out of view.
+var _pin: Layer
+var _pin_direction: Vector2 = Vector2.DOWN
+var _silhouette: ShaderMaterial
+var _edge_material: ShaderMaterial
+## Set when the simulation has advanced since the people were last looked at.
+var _people_changed: bool = true
+## The light the still layers are to be drawn in.
+var _light_key: Array = []
+var _light_now: Array = []
+## The zoom the world's layers are to be drawn at: the last one settled on.
+var _bake_scale: float = 0.0
+## The camera when the still things were last gone through, and whether some
+## were left out of date.
+var _swept: Vector3 = Vector3.INF
+var _behind: bool = true
+var _all_at_once: bool = false
+var _visible_statics: PackedInt32Array = PackedInt32Array()
+## Each still thing's depth and the flat rectangle it lies in, both fixed.
+var _static_depths: PackedFloat32Array = PackedFloat32Array()
+var _static_rects: Array[Rect2] = []
+## building_id -> its place among the still things.
+var _static_index: Dictionary = {}
+## The children are numbered by the engine as they enter the tree, so the
+## stacking is set again on each frame up to this one.
+var _reindex_until: int = 0
+var _blotch: ImageTexture
+var _mist_puff: ImageTexture
+var _no_uvs: PackedVector2Array = PackedVector2Array()
+var _one_color: PackedColorArray = PackedColorArray([Color.WHITE])
+## "size|text" -> width in pixels of the text in the map's font.
+var _text_widths: Dictionary = {}
+## building_id -> its outline as seen, in flat points: for clicks, for
+## lighting it up, and for telling who stands behind it. And its depth.
+var _outlines: Dictionary = {}
+var _depths: Dictionary = {}
+## building_id -> the ground its porch covers.
+var _porches: Dictionary = {}
+## Worked out once a frame.
+var _home: String = ""
+var _hovered_person: String = ""
+var _hovered_building: String = ""
+
+# Feedback, worked out by comparing the simulation's state with what was
+# seen last frame.
+## Each: {"flat", "since", "ground"}
 var _ripples: Array = []
-## person_id -> [at, place_id] as last drawn
+## person_id -> [at, place_id] as last seen, and whether they were talking.
 var _seen_at: Dictionary = {}
-## person_id -> whether they were talking when last drawn
 var _seen_talking: Dictionary = {}
 ## building_id -> when (ms) its door last swung open
 var _door_swings: Dictionary = {}
@@ -472,129 +488,199 @@ var _door_swings: Dictionary = {}
 var _waves: Dictionary = {}
 ## person_id -> building they are about to be seen stepping into
 var _doors_due: Dictionary = {}
-## person_id -> true: will wave once seen to arrive
 var _waves_due: Dictionary = {}
-## Where the selected person has been sent: {"person_id", "points" (world
-## Vector2s, from them to the place), "flag" (a building's door), "born",
-## "seen" (ms it last held good)}; empty when there is nothing to show.
+## Where the main character is going: {"goal" (what it was worked out for),
+## "way" (places from here on), "flag" (building ID or ""), "born", "seen",
+## "live"}; empty when there is nothing to show.
 var _order_mark: Dictionary = {}
-
-
-func _init() -> void:
-	_cv = self
 
 
 func setup(sim: Simulation) -> void:
 	simulation = sim
-	area = sim.area
+	main_id = sim.state.main_character_id
 	_font = ThemeDB.fallback_font
-	_bubble_box = _box(Color(0.99, 0.97, 0.90, 0.95), TEAL, 1, 8)
-	_bubble_box_fresh = _box(Color(1.0, 0.95, 0.74), MUSTARD, 2, 8)
+	_bubble_box = _box(Color(0.99, 0.97, 0.90, 0.97), TEAL, 1, 9)
 	_toast_box = _box(Color(TEAL_DARK, 0.94), MUSTARD, 2, 10)
-	_card_box = _box(PAPER, Color(0.75, 0.66, 0.50), 1, 10)
-	_card_box.shadow_color = Color(0.12, 0.08, 0.05, 0.30)
-	_card_box.shadow_size = 6
-	_card_box.shadow_offset = Vector2(0, 2)
-	_card_head = _box(TEAL, TEAL, 0, 10)
-	_card_head.corner_radius_bottom_left = 0
-	_card_head.corner_radius_bottom_right = 0
-	_pill_box = _box(Color(0.15, 0.13, 0.12, 0.72), Color(0, 0, 0, 0), 0, 8)
-	_home_pill = _box(TEAL, MUSTARD, 2, 8)
-	_menu_box = _box(PAPER, Color(0.75, 0.66, 0.50), 1, 8)
-	_menu_box.shadow_color = Color(0.12, 0.08, 0.05, 0.30)
-	_menu_box.shadow_size = 6
-	_menu_box.shadow_offset = Vector2(0, 2)
+	_pill_box = _box(Color(0.15, 0.13, 0.12, 0.82), Color(0, 0, 0, 0), 0, 9)
+	_you_box = _box(MUSTARD, INK, 2, 10)
+	_home_pill = _box(TEAL, PAPER, 1, 8)
 	_mini_box = _box(PAPER, TEAL, 2, 8)
 	_mini_box.shadow_color = Color(0.12, 0.08, 0.05, 0.25)
 	_mini_box.shadow_size = 4
 	_mini_box.shadow_offset = Vector2(0, 2)
 	_sign_box = _box(Color.WHITE, CHERRY, 2, 4)
 	_tag_box = _box(Color.WHITE, Color(1, 1, 1, 0.7), 1, 4)
+	_silhouette = _flat_material(TEAL.lightened(0.12))
+	_edge_material = _flat_material(Color("#FFF3C9"))
+	_choose_side()
 	_building_ids = area.sorted_building_ids()
 	_blotch = _make_blotch()
 	_mist_puff = _make_mist_puff()
-	_fit_to_screen()
+	_measure_area()
 	_plan_decoration()
 	_plan_drawing_order()
+	_plan_outlines()
 	_plan_minimap()
+	for person_id: String in simulation.state.people:
+		var person: Dictionary = simulation.state.people[person_id]
+		_subjects[person_id] = FigureArt.subject(person_id, person["sex"], SimDate.age_on(person["birth_day"], simulation.clock.day_index),
+				person["look"], person["given_name"], person["household_id"])
 	_make_layers()
+	_update_light()
+	if _me() != "":
+		start_on(_me())
+	else:
+		reset_view()
 
 
-func _make_layer(what: int, index: int) -> Layer:
+## Whoever the view is about.
+func _me() -> String:
+	var id: String = main_id if main_id != "" else selected_id
+	return id if simulation != null and simulation.state.people.has(id) else ""
+
+
+## Looks at the street from the side the player's front door is on.
+func _choose_side() -> void:
+	area = simulation.area
+	_turn = 1.0
+	_home = _player_home()
+	if _home == "":
+		return
+	var building: Dictionary = area.buildings[_home]
+	var out: Vector2 = Vector2(building["front"][0], building["front"][1]) - Vector2(building["door"][0], building["door"][1])
+	if _faces_viewer(out):
+		return
+	_turn = -1.0
+	var source: Area = simulation.area
+	area = Area.new()
+	area.placeholder = source.placeholder
+	area.institutions = source.institutions
+	area.interiors = source.interiors
+	area.area_record = source.area_record
+	area.streets = source.streets.duplicate(true)
+	area.lots = source.lots.duplicate(true)
+	area.buildings = source.buildings.duplicate(true)
+	area.exits = source.exits.duplicate(true)
+	for street_id: String in area.streets:
+		area.streets[street_id]["centerline"] = _turned(area.streets[street_id]["centerline"])
+	for lot_id: String in area.lots:
+		area.lots[lot_id]["boundary"] = _turned(area.lots[lot_id]["boundary"])
+	for exit_id: String in area.exits:
+		area.exits[exit_id]["point"] = _turned([area.exits[exit_id]["point"]])[0]
+	for building_id: String in area.buildings:
+		var copy: Dictionary = area.buildings[building_id]
+		copy["footprint"] = _turned(copy["footprint"])
+		copy["door"] = _turned([copy["door"]])[0]
+		copy["front"] = _turned([copy["front"]])[0]
+
+
+static func _turned(points: Array) -> Array:
+	var result: Array = []
+	for point: Array in points:
+		result.append([-point[0], -point[1]])
+	return result
+
+
+## The area's coordinates to a place as drawn.
+func _shown(x: float, y: float) -> Vector2:
+	return Vector2(x, y) * _turn
+
+
+## A flat point back to the area's own coordinates.
+func _area_of(flat: Vector2) -> Vector2:
+	return Vector2(flat.x * 0.5 + flat.y, flat.x * 0.5 - flat.y) * _turn
+
+
+func _flat_material(color: Color) -> ShaderMaterial:
+	var shader: Shader = Shader.new()
+	shader.code = "shader_type canvas_item;\nuniform vec4 tint : source_color;\nvoid fragment() { COLOR = vec4(tint.rgb, COLOR.a > 0.35 ? 1.0 : COLOR.a); }"
+	var material_made: ShaderMaterial = ShaderMaterial.new()
+	material_made.shader = shader
+	material_made.set_shader_parameter("tint", color)
+	return material_made
+
+
+func _make_layer(what: int, index: int, under: Node) -> Layer:
 	var layer: Layer = Layer.new()
 	layer.painter = _paint.bind(what, index)
-	add_child(layer)
+	under.add_child(layer)
 	return layer
 
 
 func _make_layers() -> void:
-	for layer: Layer in _fixed_layers + _static_layers + _moving_layers:
-		layer.queue_free()
-	for layer: Layer in _drift_layers.values():
-		layer.queue_free()
-	_drift_layers.clear()
-	_fixed_layers.clear()
-	_static_layers.clear()
-	_moving_layers.clear()
-	for what: int in FIXED_LAYERS:
-		_fixed_layers.append(_make_layer(what, 0))
-	# One layer for each figure there could be, made now: adding children
-	# later makes the engine renumber them all.
-	for index: int in simulation.state.people.size() + 2:
-		_moving_layers.append(_make_layer(PAINT_MOVING, index))
+	_stage = Node2D.new()
+	add_child(_stage)
+	for what: int in WORLD_LAYERS:
+		_layers.append(_make_layer(what, 0, _stage))
 	for index: int in _statics.size():
-		_static_layers.append(_make_layer(PAINT_STATIC, index))
+		var layer: Layer = _make_layer(PAINT_STATIC, index, _stage)
+		layer.shown = false
+		layer.visible = false
+		_static_layers.append(layer)
 		var entry: Array = _statics[index]
 		var kind: int = entry[2]
 		if kind == KIND_LAMP or (kind == KIND_TREE and int((entry[3] as Dictionary).get("blossom", -1)) >= 0):
-			_drift_layers[index] = _make_layer(PAINT_DRIFT, index)
-	_indices_set = false
+			_drift_layers[index] = _make_layer(PAINT_DRIFT, index, _stage)
+	_cat_layer = _make_layer(PAINT_CAT, 0, _stage)
+	_dog_layer = _make_layer(PAINT_DOG, 0, _stage)
+	# One figure for each person there is, made now: adding children later
+	# makes the engine renumber them all.
+	for person_id: String in simulation.state.sorted_person_ids():
+		var figure: Figure = Figure.new()
+		figure.person_id = person_id
+		figure.visible = false
+		_stage.add_child(figure)
+		_figures[person_id] = figure
+	for what: int in SCREEN_LAYERS:
+		_layers.append(_make_layer(WORLD_LAYERS + what, 0, self))
+	_pin = _make_layer(PAINT_PIN, 0, self)
+	# Under the labels and notices, over the street.
+	move_child(_pin, _layers[PAINT_MARKS].get_index())
+	_reindex_until = Engine.get_process_frames() + 3
 
 
-## The engine numbers the layers by their place among the children when they
-## enter the tree or a child is added, so the stacking is set again after that.
-func _set_static_indices() -> void:
-	_indices_set = true
-	for what: int in FIXED_LAYERS:
-		_set_draw_index(_fixed_layers[what], what if what <= PAINT_UNDER else _static_slot(_statics.size() + 1) + what)
+## Stacks the world's layers.
+func _set_draw_indices() -> void:
+	for what: int in WORLD_LAYERS:
+		_set_draw_index(_layers[what], what if what != PAINT_SMOKE else TOP_INDEX - 1)
 	for index: int in _statics.size():
 		_set_draw_index(_static_layers[index], _static_slot(index) + 32)
 	for index: int in _drift_layers:
 		_set_draw_index(_drift_layers[index], _static_slot(index) + 33)
+	for person_id: String in _figures:
+		(_figures[person_id] as Figure).draw_index = -1
 
 
-## The top-left corner that keeps a box of this size inside the map's label
-## area, moving it no further than it must.
-func _nudge_in(at: Vector2, size: Vector2) -> Vector2:
-	var x: float = clampf(at.x, _label_area.position.x, maxf(_label_area.position.x, _label_area.end.x - size.x))
-	var y: float = clampf(at.y, _label_area.position.y, maxf(_label_area.position.y, _label_area.end.y - size.y))
-	return Vector2(x, y)
-
-
-## Draws a layer again if what it shows has changed (an empty key: always).
-func _refresh(layer: Layer, key: Array) -> void:
-	if key.is_empty() or key != layer.key:
-		layer.key = key
-		layer.queue_redraw()
-
-
-## Draw indices: each still thing has a block of 64, and figures in front of
-## the thing before it and behind it take the first places in its block.
 func _static_slot(index: int) -> int:
-	return 10 + index * 64
+	return 10 + index * SLOT
 
 
-func _set_draw_index(layer: Layer, index: int) -> void:
-	RenderingServer.canvas_item_set_draw_index(layer.get_canvas_item(), index)
+func _set_draw_index(item: CanvasItem, index: int) -> void:
+	RenderingServer.canvas_item_set_draw_index(item.get_canvas_item(), index)
 
 
-func _show_layer(layer: Layer, show: bool) -> void:
-	if layer.shown != show:
-		layer.shown = show
-		layer.visible = show
-		if not show:
-			layer.key = []
-			layer.version = -1
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_ENTER_TREE:
+		_reindex_until = Engine.get_process_frames() + 3
+
+
+func _show(item: CanvasItem, show_it: bool) -> void:
+	if item.visible != show_it:
+		item.visible = show_it
+
+
+## Draws a layer again if what it shows has changed, or its zoom has.
+func _refresh(layer: Layer, key: Array, at_scale: float = 0.0) -> void:
+	if key != layer.key or (at_scale > 0.0 and at_scale != layer.baked):
+		_redraw(layer, key, at_scale)
+
+
+func _redraw(layer: Layer, key: Array, at_scale: float = 0.0) -> void:
+	layer.key = key
+	if at_scale > 0.0:
+		layer.baked = at_scale
+		layer.scale = Vector2.ONE / at_scale
+	layer.queue_redraw()
 
 
 ## Three discs laid one on another, each letting 5% through: the same
@@ -637,51 +723,128 @@ func _box(fill: Color, border: Color, width: int, radius: int) -> StyleBoxFlat:
 	return box
 
 
+## The main scene has advanced the simulation: take up each person's walk.
 func after_ticks() -> void:
-	_trails = simulation.trails.duplicate(true)
 	_people_changed = true
+	for person_id: String in _walkers:
+		# The minute a stretch belonged to is over.
+		_walkers[person_id]["base"] = _walkers[person_id]["total"]
+	for person_id: String in simulation.trails:
+		var trail: Array = simulation.trails[person_id]
+		if trail.size() < 2:
+			continue
+		var line: PackedVector2Array = PackedVector2Array()
+		for point: Array in trail:
+			line.append(_shown(point[0], point[1]))
+		_walk_on(person_id, line)
 
 
+## Adds a stretch to a person's walk. The stretch is walked as the minute it
+## belongs to goes by.
+func _walk_on(person_id: String, line: PackedVector2Array) -> void:
+	if not _walkers.has(person_id):
+		_walkers[person_id] = {"line": PackedVector2Array([_places.get(person_id, line[0])]), "total": 0.0, "base": 0.0, "done": 0.0,
+				"speed": 0.0, "face": float(_faces_to.get(person_id, 1.0)), "step": 0.0}
+	var walker: Dictionary = _walkers[person_id]
+	var whole: PackedVector2Array = walker["line"]
+	# Forget what has been walked already.
+	var gone: float = 0.0
+	while whole.size() > 2 and float(walker["done"]) - gone > whole[0].distance_to(whole[1]):
+		gone += whole[0].distance_to(whole[1])
+		whole.remove_at(0)
+	var total: float = float(walker["total"]) - gone
+	walker["done"] = float(walker["done"]) - gone
+	var gap: float = whole[whole.size() - 1].distance_to(line[0])
+	if gap > 1.0:
+		whole.append(line[0])
+		total += gap
+	walker["base"] = total
+	for index: int in range(1, line.size()):
+		var length: float = line[index - 1].distance_to(line[index])
+		if length > 0.5:
+			whole.append(line[index])
+			total += length
+	walker["line"] = whole
+	walker["total"] = total
+
+
+func _step_walkers(delta: float) -> void:
+	for person_id: String in _walkers.keys():
+		var walker: Dictionary = _walkers[person_id]
+		var total: float = walker["total"]
+		var goal: float = lerpf(walker["base"], total, clampf(minute_fraction, 0.0, 1.0))
+		var done: float = walker["done"]
+		var wanted: float = maxf((goal - done) / WALK_LAG, WALK_MIN_SPEED)
+		var speed: float = lerpf(walker["speed"], wanted, 1.0 - exp(-delta * 12.0))
+		var next: float = minf(goal, done + speed * delta)
+		walker["speed"] = speed
+		walker["done"] = maxf(done, next)
+		# The legs keep a brisk but believable pace however fast time runs.
+		walker["step"] = float(walker["step"]) + delta * clampf(speed / FOOT * 0.11, 7.0, 13.0)
+		var line: PackedVector2Array = walker["line"]
+		var left: float = walker["done"]
+		var at: Vector2 = line[line.size() - 1]
+		for index: int in line.size() - 1:
+			var length: float = line[index].distance_to(line[index + 1])
+			if left <= length and length > 0.0:
+				at = line[index].lerp(line[index + 1], left / length)
+				var along: Vector2 = _flat(line[index + 1] - line[index])
+				if absf(along.x) > absf(along.y) * 0.25:
+					walker["face"] = signf(along.x)
+				break
+			left -= length
+		_places[person_id] = at
+		_faces_to[person_id] = walker["face"]
+		# Arrived, unless the simulation has more of this walk to come.
+		if total - float(walker["done"]) < 0.5 and minute_fraction >= 0.999 or total - float(walker["done"]) < 0.5 and not simulation.trails.has(person_id):
+			_walkers.erase(person_id)
+
+
+func _is_walking(person_id: String) -> bool:
+	return _walkers.has(person_id)
+
+
+## Everything the view does each frame. It runs after the main scene's own
+## step, which moves the simulation on and says how far into the minute it is.
 func _process(delta: float) -> void:
+	if simulation == null:
+		return
 	_map_step()
-	if absf(_zoom - _zoom_target) > 0.001:
-		var before: Vector2 = _iso_of_screen(_zoom_anchor)
-		_zoom = lerpf(_zoom, _zoom_target, clampf(delta * 12.0, 0.0, 1.0))
-		_apply_view()
-		# Keep the point under the cursor where it is while zooming.
-		_pan += _zoom_anchor - (before * _scale + _offset)
-		_apply_view()
-	if _following:
-		_follow_step(delta)
-	elif _focus_kind != "":
-		_focus_step(delta)
-	if not _pending_click.is_empty() and Time.get_ticks_msec() - int(_pending_click["at"]) >= PERSON_CLICK_WAIT_MS:
-		var waiting: Dictionary = _pending_click
-		_pending_click = {}
-		person_clicked.emit(waiting["person_id"])
+	_update_light()
+	_home = _player_home()
+	_step_walkers(delta)
+	_notice_changes()
+	_place_people()
+	_update_order_mark()
+	_step_camera(delta)
+	_layout_people()
+	_update_hover()
+	_refresh_world()
+	_update_figures()
+	_place_animals()
+	_update_animals()
+	_update_pin()
+	_refresh(_layers[PAINT_SKY], [map_rect, snappedf(_golden, 0.02), snappedf(_night, 0.02)])
+	for what: int in [PAINT_BIRDS, PAINT_MARKS, PAINT_TOP]:
+		_layers[what].queue_redraw()
 
 
 # --- Things the main scene tells the view to show ---------------------------
 
-## Sets the bubble over a person. A changed text makes the bubble pop.
+## Sets what a person is said to be doing. A new text shows for a while.
 func show_activity(person_id: String, text: String) -> void:
 	if not _bubbles.has(person_id) or _bubbles[person_id]["text"] != text:
 		_bubbles[person_id] = {"text": text, "since": Time.get_ticks_msec()}
 
 
-## A short text that rises and fades from a point in the world.
+## A short text that rises and fades from a point of the area.
 func add_float(point: Array, lift: float, text: String, color: Color) -> void:
-	_floats.append({"text": text, "point": point, "lift": lift, "since": Time.get_ticks_msec(), "color": color})
+	_floats.append({"text": text, "point": _shown(point[0], point[1]), "lift": lift, "since": Time.get_ticks_msec(), "color": color})
 	while _floats.size() > MAX_FLOATS:
 		_floats.pop_front()
 
 
-## A note over a house about someone inside it.
-func add_house_note(building_id: String, text: String) -> void:
-	_house_notes[building_id] = {"text": text, "since": Time.get_ticks_msec()}
-
-
-## A notice across the top of the map.
+## A notice across the bottom of the map.
 func add_toast(text: String) -> void:
 	_toasts.append({"text": text, "since": Time.get_ticks_msec()})
 	while _toasts.size() > 3:
@@ -689,10 +852,11 @@ func add_toast(text: String) -> void:
 
 
 ## Where a person is on the map: their own spot outdoors, or the roof of the
-## building they are in. Returns {"point", "lift"}; empty if off the map.
+## building they are in. Returns {"point" (area coordinates), "lift" (pixels)};
+## empty if off the map.
 func anchor_of(person: Dictionary) -> Dictionary:
 	if person["at"] == Records.AT_OUTSIDE:
-		return {"point": [person["x"], person["y"]], "lift": 30.0}
+		return {"point": [person["x"], person["y"]], "lift": _figure_height * 1.15}
 	if person["at"] == Records.AT_INSIDE:
 		return building_anchor(person["place_id"])
 	return {}
@@ -700,15 +864,56 @@ func anchor_of(person: Dictionary) -> Dictionary:
 
 func building_anchor(building_id: String) -> Dictionary:
 	var building: Dictionary = area.buildings[building_id]
-	var top: float = _wall_height(building) + _roof_rise(building)
-	return {"point": building["door"], "lift": top * _scale + 22.0}
+	return {"point": simulation.area.buildings[building_id]["door"], "lift": (_wall_height(building) + _roof_rise(building)) * _scale + 22.0}
+
+
+## The "Show me" guide: a marker bounces over a person or a building (or,
+## for a "room", the home it is in) until clear_pointer(), with an arrow at
+## the edge of the screen while it is out of view; and the camera glances
+## there and back, unless the main character is close to it already.
+func point_at(kind: String, id: String) -> void:
+	_pointer_kind = "building" if kind == "room" else kind
+	_pointer_id = _home if kind == "room" else id
+	_glance = {}
+	var at: Vector2 = _pointer_place()
+	if at == Vector2.INF:
+		return
+	var me_at: Vector2 = _person_place(_me())
+	var in_view: bool = map_rect.grow(-90.0).has_point(_flat(at) * _scale + _offset)
+	if in_view and (me_at == Vector2.INF or me_at.distance_to(at) < GLANCE_NEAR_FEET * FOOT):
+		return
+	_focus = {}
+	_glance = {"from": _centre, "since": Time.get_ticks_msec()}
+
+
+func clear_pointer() -> void:
+	_pointer_kind = ""
+	_pointer_id = ""
+	_glance = {}
+
+
+## The place pointed at; Vector2.INF when it is nowhere on the map.
+func _pointer_place() -> Vector2:
+	match _pointer_kind:
+		"person":
+			return _person_place(_pointer_id)
+		"building":
+			if area.buildings.has(_pointer_id):
+				return _building_rect(area.buildings[_pointer_id]).get_center()
+	return Vector2.INF
 
 
 # --- Projection and camera ---------------------------------------------------
 
-## World inches to screen pixels. East runs down-right, north runs up-right.
+## A place, in inches, on the isometric plane: x runs down-right, y up-right.
+static func _flat(place: Vector2) -> Vector2:
+	return Vector2(place.x + place.y, (place.x - place.y) * 0.5)
+
+
+## A point of the area (inches) to the screen.
 func to_screen(point: Array) -> Vector2:
-	return _iso(float(point[0]), float(point[1]))
+	var place: Vector2 = _shown(point[0], point[1])
+	return _iso(place.x, place.y)
 
 
 func _iso(x: float, y: float) -> Vector2:
@@ -720,38 +925,32 @@ func _p3(x: float, y: float, z: float) -> Vector2:
 	return _iso(x, y) - Vector2(0, z * _scale)
 
 
-## Unscaled isometric coordinates of a screen point (inverse of the view).
+## The flat point under a screen point (inverse of the view).
 func _iso_of_screen(point: Vector2) -> Vector2:
 	return (point - _offset) / _scale
 
 
-func _fit_to_screen() -> void:
-	var corners: Array[Vector2] = []
+func _measure_area() -> void:
+	var bounds: Rect2 = Rect2()
+	var first: bool = true
+	var points: Array = []
 	for lot_id: String in area.lots:
-		for point: Array in area.lots[lot_id]["boundary"]:
-			corners.append(Vector2(float(point[0]) + float(point[1]), (float(point[0]) - float(point[1])) * 0.5))
+		points.append_array(area.lots[lot_id]["boundary"])
 	for street_id: String in area.streets:
-		for point: Array in area.streets[street_id]["centerline"]:
-			corners.append(Vector2(float(point[0]) + float(point[1]), (float(point[0]) - float(point[1])) * 0.5))
-	if corners.is_empty():
-		return
-	var bounds: Rect2 = Rect2(corners[0], Vector2.ZERO)
-	for corner: Vector2 in corners:
-		bounds = bounds.expand(corner)
+		points.append_array(area.streets[street_id]["centerline"])
+	for point: Array in points:
+		var flat: Vector2 = _flat(Vector2(point[0], point[1]))
+		bounds = Rect2(flat, Vector2.ZERO) if first else bounds.expand(flat)
+		first = false
 	_mini_bounds = bounds
-	_fit_base()
+	# At zoom 1 the whole area just fits the screen.
+	_base_scale = minf(MAP_RECT.size.x / maxf(bounds.size.x, 1.0), MAP_RECT.size.y / maxf(bounds.size.y, 1.0)) * 1.04
+	_centre = bounds.get_center()
 	_apply_view()
 
 
-## The scale and offset that show the whole area in the map's frame at zoom 1.
-func _fit_base() -> void:
-	var bounds: Rect2 = _mini_bounds
-	_base_scale = minf(map_rect.size.x / maxf(bounds.size.x, 1.0), map_rect.size.y / maxf(bounds.size.y, 1.0)) * 1.04
-	_base_offset = map_rect.get_center() - bounds.get_center() * _base_scale
-
-
-## Moves the map's frame on screen, easing the camera's framing there over
-## MAP_EASE_MS (or at once). The pan and zoom are kept.
+## Moves the map's frame on screen, easing there over MAP_EASE_MS (or at
+## once). What was in the middle stays in the middle.
 func set_map_rect(rect: Rect2, animate: bool = true) -> void:
 	_map_from = map_rect
 	_map_to = rect
@@ -779,179 +978,212 @@ func _map_step() -> void:
 
 func _set_map_now(rect: Rect2) -> void:
 	map_rect = rect
-	_label_area = Rect2(rect.position - Vector2(7, 0), rect.size + Vector2(12, 5)).intersection(Rect2(Vector2.ZERO, VIEW_SIZE))
-	# In the normal layout the card sits just inside the map's frame; at the
-	# screen's own edge it keeps a wider margin.
-	var margin: Vector2 = Vector2(10.0 if rect.end.x >= VIEW_SIZE.x - 1.0 else 2.0, 10.0 if rect.end.y >= VIEW_SIZE.y - 1.0 else 2.0)
-	_minimap_rect = Rect2(rect.end - MINIMAP_RECT.size - margin, MINIMAP_RECT.size)
+	_label_area = rect.grow(-4.0).intersection(Rect2(Vector2.ZERO, VIEW_SIZE))
+	_minimap_rect = Rect2(rect.end - MINIMAP_RECT.size - Vector2(10, 10), MINIMAP_RECT.size)
 	_mini_shift = _minimap_rect.position - MINIMAP_RECT.position
-	if area != null and _mini_bounds.has_area():
-		_fit_base()
-		_apply_view()
-	queue_redraw()
+	_apply_view()
 
 
 func _apply_view() -> void:
-	var centre: Vector2 = map_rect.get_center()
+	if _mini_bounds.has_area():
+		_centre = _centre.clamp(_mini_bounds.position, _mini_bounds.end)
 	_scale = _base_scale * _zoom
-	_offset = (_base_offset - centre) * _zoom + centre + _pan
-	var limit: Vector2 = Vector2(520, 360) * _zoom
-	_pan = _pan.clamp(-limit, limit)
-	_offset = (_base_offset - centre) * _zoom + centre + _pan
+	_offset = map_rect.get_center() - _centre * _scale
+	_figure_height = clampf(_scale * FOOT * FIGURE_FEET, FIGURE_MIN, FIGURE_MAX)
+	if _stage != null:
+		_stage.position = _offset
+		_stage.scale = Vector2(_scale, _scale)
 
 
-## Starts or stops keeping the selected person in the middle of the map.
-func toggle_follow() -> void:
-	_following = not _following and selected_id != ""
-	_follow_id = ""
-	follow_changed.emit(_following)
-
-
-## At once: close in on a person, and keep them in view.
+## At once: close in on a person with the houses round them in view, and
+## keep following them.
 func start_on(person_id: String) -> void:
-	set_zoom(ZOOM_MAX)
-	follow_person(person_id)
-	var at: Vector2 = _person_screen(person_id)
+	if simulation == null or not simulation.state.people.has(person_id):
+		return
+	_focus = {}
+	_glance = {}
+	_zoom = clampf(START_PIXELS_PER_FOOT / FOOT / _base_scale, ZOOM_MIN, ZOOM_MAX)
+	_zoom_target = _zoom
+	var at: Vector2 = _camera_target(person_id)
 	if at != Vector2.INF:
-		_pan += map_rect.get_center() - at
-		_apply_view()
-
-
-## The "Show me" guide: marks a "person" or a "building" and glances there.
-func point_at(kind: String, id: String) -> void:
-	if kind == "person":
-		focus_on_person(id)
-	elif kind == "building":
-		focus_on_building(id)
-
-
-func clear_pointer() -> void:
-	pass
+		_centre = at
+	_apply_view()
+	_bake_scale = _scale
+	_figure_baked = _figure_height
+	_follow_id = "" if person_id == _me() else person_id
+	_set_following(true)
 
 
 func is_following() -> bool:
 	return _following
 
 
-## Where the selected person is on screen: their figure outdoors, the door of
-## the building they are in, or nowhere (Vector2.INF) when off the map.
-func _follow_target() -> Vector2:
-	return _person_screen(_followed_id())
-
-
-func _followed_id() -> String:
-	return _follow_id if _follow_id != "" else selected_id
-
-
-## Starts following a person (double-click on the map).
+## Keeps a person in the middle of the map, or whoever they are talking with
+## and them both.
 func follow_person(person_id: String) -> void:
 	if simulation == null or not simulation.state.people.has(person_id):
 		return
-	_cancel_focus()
-	_following = true
-	_follow_id = "" if person_id == selected_id else person_id
-	follow_changed.emit(true)
+	_focus = {}
+	_glance = {}
+	_follow_id = "" if person_id == _me() else person_id
+	_set_following(true)
 
 
-func _person_screen(person_id: String) -> Vector2:
-	if simulation == null or not simulation.state.people.has(person_id):
+func _set_following(following: bool) -> void:
+	if _following != following:
+		_following = following
+		follow_changed.emit(following)
+
+
+## The player has taken hold of the view.
+func _let_go() -> void:
+	_focus = {}
+	_glance = {}
+	_set_following(false)
+
+
+## Where a person is drawn: their own place outdoors, the middle of the
+## building they are in, or Vector2.INF when off the map.
+func _person_place(person_id: String) -> Vector2:
+	if not simulation.state.people.has(person_id):
 		return Vector2.INF
 	var person: Dictionary = simulation.state.people[person_id]
-	if person["at"] == Records.AT_OUTSIDE or _is_walking(person_id):
-		return _animated_position(person)
-	if person["at"] == Records.AT_INSIDE:
-		return to_screen(area.buildings[person["place_id"]]["door"])
+	if _walkers.has(person_id):
+		return _places.get(person_id, Vector2.INF)
+	if person["at"] == Records.AT_OUTSIDE:
+		return _shown(person["x"], person["y"])
+	if person["at"] == Records.AT_INSIDE and area.buildings.has(person["place_id"]):
+		return _building_rect(area.buildings[person["place_id"]]).get_center()
 	return Vector2.INF
 
 
-func _follow_step(delta: float) -> void:
-	_ease_toward(_follow_target(), delta)
+## The flat point the camera wants in the middle to show a person well: a
+## little above their feet; between them and whoever they are talking with;
+## for a building, toward the street in front of it.
+func _camera_target(person_id: String) -> Vector2:
+	var at: Vector2 = _person_place(person_id)
+	if at == Vector2.INF:
+		return at
+	var person: Dictionary = simulation.state.people[person_id]
+	if not _walkers.has(person_id) and person["at"] == Records.AT_INSIDE:
+		var front: Array = area.buildings[person["place_id"]]["front"]
+		return _flat(at.lerp(Vector2(front[0], front[1]), 0.55)) - Vector2(0, 4.0 * FOOT)
+	var action: Dictionary = person["action"]
+	if not action.is_empty() and action["kind"] == "talk":
+		var other: Vector2 = _person_place(action["other_id"])
+		if other != Vector2.INF and other.distance_to(at) < 40.0 * FOOT:
+			at = (at + other) / 2.0
+	return _flat(at) - Vector2(0, 0.6 * _figure_height / _scale)
 
 
-## Moves the view part of the way so that a screen point nears the middle of
-## the map. Returns false once it is there (or cannot get closer).
-func _ease_toward(target: Vector2, delta: float) -> bool:
-	if target == Vector2.INF:
-		return false
-	var gap: Vector2 = map_rect.get_center() - target
-	if gap.length() < 0.5:
-		return false
-	var before: Vector2 = _pan
-	_pan += gap * clampf(delta * FOLLOW_EASE, 0.0, 1.0)
+func _step_camera(delta: float) -> void:
+	if absf(_zoom - _zoom_target) > 0.0005:
+		var next: float = lerpf(_zoom, _zoom_target, 1.0 - exp(-delta * 12.0))
+		if absf(next - _zoom_target) < 0.004:
+			next = _zoom_target
+		if _following:
+			_zoom = next
+		else:
+			# Keep the point under the cursor where it is.
+			var under: Vector2 = _iso_of_screen(_zoom_anchor)
+			_zoom = next
+			_centre = under - (_zoom_anchor - map_rect.get_center()) / (_base_scale * _zoom)
+	if not _glance.is_empty():
+		_step_glance()
+	elif not _focus.is_empty():
+		var target: Vector2 = _focus["point"]
+		if _focus["kind"] == "person":
+			target = _camera_target(_focus["id"])
+		if target == Vector2.INF or not _ease_to(target, delta, FOLLOW_EASE) or Time.get_ticks_msec() > int(_focus["until"]):
+			_focus = {}
+	elif _following:
+		var target: Vector2 = _camera_target(_follow_id if _follow_id != "" else _me())
+		if target != Vector2.INF:
+			_ease_to(target, delta, FOLLOW_EASE)
+			# Someone hurrying does not run off the screen.
+			var slack: Vector2 = map_rect.size * FOLLOW_SLACK / _scale
+			_centre = _centre.clamp(target - slack, target + slack)
 	_apply_view()
-	return _pan.distance_to(before) > 0.05
 
 
-## Glides the camera once so the person (their figure outdoors, their
-## building's door indoors) comes to the middle of the map. It does not keep
-## following; follow mode stops only if it was following someone else.
+## Moves the camera part of the way to a flat point. False once it is there.
+func _ease_to(target: Vector2, delta: float, rate: float) -> bool:
+	target = target.clamp(_mini_bounds.position, _mini_bounds.end)
+	if (target - _centre).length() * _scale < 0.4:
+		return false
+	_centre = _centre.lerp(target, 1.0 - exp(-delta * rate))
+	return true
+
+
+## There, a moment's look, and back to where it was, or to the main
+## character if the camera was following them.
+func _step_glance() -> void:
+	var at: Vector2 = _pointer_place()
+	var age: int = Time.get_ticks_msec() - int(_glance["since"])
+	var home_again: Vector2 = _glance["from"]
+	if _following:
+		var target: Vector2 = _camera_target(_follow_id if _follow_id != "" else _me())
+		if target != Vector2.INF:
+			home_again = target.clamp(_mini_bounds.position, _mini_bounds.end)
+	if at == Vector2.INF or age >= GLANCE_GO_MS + GLANCE_STAY_MS + GLANCE_BACK_MS:
+		_centre = home_again
+		_glance = {}
+		return
+	var there: Vector2 = (_flat(at) - Vector2(0, 6.0 * FOOT)).clamp(_mini_bounds.position, _mini_bounds.end)
+	if age < GLANCE_GO_MS:
+		_centre = (_glance["from"] as Vector2).lerp(there, smoothstep(0.0, 1.0, float(age) / float(GLANCE_GO_MS)))
+	elif age < GLANCE_GO_MS + GLANCE_STAY_MS:
+		_centre = there
+	else:
+		_centre = there.lerp(home_again, smoothstep(0.0, 1.0, float(age - GLANCE_GO_MS - GLANCE_STAY_MS) / float(GLANCE_BACK_MS)))
+
+
+## Glides the camera once so that a person comes to the middle of the map.
+## Following stops, unless it was that person who was followed.
 func focus_on_person(person_id: String) -> void:
 	if simulation == null or not simulation.state.people.has(person_id):
 		return
-	if _following and _followed_id() != person_id:
-		_following = false
-	_start_focus("person", person_id)
+	if person_id != (_follow_id if _follow_id != "" else _me()):
+		_set_following(false)
+	_start_focus("person", person_id, Vector2.INF)
 
 
-## Glides the camera once so the building's door comes to the middle of the map.
 func focus_on_building(building_id: String) -> void:
 	if area == null or not area.buildings.has(building_id):
 		return
-	_following = false
-	_start_focus("building", building_id)
+	_set_following(false)
+	_start_focus("building", building_id, _flat(_building_rect(area.buildings[building_id]).get_center()) - Vector2(0, 4.0 * FOOT))
 
 
-func _start_focus(kind: String, id: String) -> void:
-	_focus_kind = kind
-	_focus_id = id
-	_focus_until = Time.get_ticks_msec() + 3000
+func _start_focus(kind: String, id: String, point: Vector2) -> void:
+	_glance = {}
+	_focus = {"kind": kind, "id": id, "point": point, "until": Time.get_ticks_msec() + 3000}
 
 
-func _cancel_focus() -> void:
-	_focus_kind = ""
-	_focus_id = ""
-
-
-func _focus_step(delta: float) -> void:
-	var target: Vector2 = Vector2.INF
-	if _focus_kind == "person":
-		target = _person_screen(_focus_id)
-	elif _focus_kind == "building" and area.buildings.has(_focus_id):
-		target = to_screen(area.buildings[_focus_id]["door"])
-	elif _focus_kind == "point":
-		target = _focus_point * _scale + _offset
-	if not _ease_toward(target, delta) or Time.get_ticks_msec() > _focus_until:
-		_cancel_focus()
-
-
-func _draw_follow_pill() -> void:
-	if not _following or not simulation.state.people.has(_followed_id()):
-		return
-	var person: Dictionary = simulation.state.people[_followed_id()]
-	var away: bool = person["at"] != Records.AT_OUTSIDE and person["at"] != Records.AT_INSIDE
-	var text: String = "Following %s%s  (F to stop)" % [person["given_name"], ", who is away" if away else ""]
-	var size: Vector2 = _text_size(text, 12) + Vector2(26, 8)
-	# Top left of the map, where it is least likely to cover the person followed.
-	var at: Vector2 = map_rect.position + Vector2(6, 6)
-	_cv.draw_style_box(_home_pill, Rect2(at, size))
-	_cv.draw_circle(at + Vector2(11, size.y / 2.0), 3.5, MUSTARD)
-	_cv.draw_string(_font, at + Vector2(19, size.y - 8.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, PAPER)
-
-
+## Back to following the main character at the starting zoom (or, with no
+## main character, the whole street).
 func reset_view() -> void:
-	_following = false
-	_cancel_focus()
+	_focus = {}
+	_glance = {}
+	if _me() != "":
+		_zoom_target = clampf(START_PIXELS_PER_FOOT / FOOT / _base_scale, ZOOM_MIN, ZOOM_MAX)
+		_zoom_anchor = map_rect.get_center()
+		_follow_id = ""
+		_set_following(true)
+		return
+	_set_following(false)
 	_zoom = 1.0
 	_zoom_target = 1.0
-	_pan = Vector2.ZERO
+	_centre = _mini_bounds.get_center()
 	_apply_view()
 
 
-## Puts a building's door in the middle of the map at once (for screenshots).
+## Puts a building in the middle of the map at once (for pictures).
 func center_on_building(building_id: String) -> void:
 	if area == null or not area.buildings.has(building_id):
 		return
-	_pan += map_rect.get_center() - to_screen(area.buildings[building_id]["door"])
+	_let_go()
+	_centre = _flat(_building_rect(area.buildings[building_id]).get_center())
 	_apply_view()
 
 
@@ -960,6 +1192,8 @@ func set_zoom(zoom: float) -> void:
 	_zoom = clampf(zoom, ZOOM_MIN, ZOOM_MAX)
 	_zoom_target = _zoom
 	_apply_view()
+	_bake_scale = _scale
+	_figure_baked = _figure_height
 
 
 func _zoom_by(factor: float, at: Vector2) -> void:
@@ -967,7 +1201,12 @@ func _zoom_by(factor: float, at: Vector2) -> void:
 	_zoom_anchor = at
 
 
-# --- Decoration, chosen once and deterministically --------------------------
+## Slides the view by so many pixels, as the hand moves it.
+func _slide(by: Vector2) -> void:
+	_let_go()
+	_centre -= by / _scale
+	_apply_view()
+
 
 func _rng_for(key: String) -> RandomNumberGenerator:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -1270,7 +1509,14 @@ func _plan_decoration() -> void:
 			var b: Vector2 = Vector2(boundary[(index + 1) % boundary.size()][0], boundary[(index + 1) % boundary.size()][1])
 			# Never on a street or its sidewalk (a corner lot's side street).
 			for piece: PackedVector2Array in _clip_line(a, b, corridors):
-				_fences.append([piece[0], piece[1]])
+				# In short lengths, so that what stands near one is drawn
+				# before or behind it as it should be; none in a building.
+				var lengths: int = maxi(1, roundi(piece[0].distance_to(piece[1]) / (14.0 * FOOT)))
+				for part: int in lengths:
+					var from: Vector2 = piece[0].lerp(piece[1], float(part) / float(lengths))
+					var to: Vector2 = piece[0].lerp(piece[1], float(part + 1) / float(lengths))
+					if not footprints.any(func(box: Rect2) -> bool: return box.grow(1.5 * FOOT).intersects(Rect2(from, to - from).abs().grow(0.1))):
+						_fences.append([from, to])
 		# Two or three trees, clear of houses and front walks.
 		var tree_rng: RandomNumberGenerator = _rng_for(lot_id + ":trees")
 		var wanted: int = tree_rng.randi_range(2, 3)
@@ -1601,6 +1847,15 @@ func _plan_drawing_order() -> void:
 		var b: Vector2 = row["b"]
 		_add_static(KIND_TULIPS, row, (a + b) / 2.0, -1.0, a.distance_to(b) / 2.0 + FOOT, 2.0 * FOOT)
 	_statics.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
+	_static_depths.clear()
+	_static_rects.clear()
+	for entry: Array in _statics:
+		if int(entry[2]) == KIND_BUILDING:
+			_static_index[entry[3]] = _static_depths.size()
+		_static_depths.append(float(entry[0]) / _base_scale)
+		var flat: Vector2 = _flat(Vector2(entry[4], entry[5]))
+		var reach: float = float(entry[6]) * 1.5
+		_static_rects.append(Rect2(flat.x - reach, flat.y - reach * 0.5 - float(entry[7]), reach * 2.0, reach + float(entry[7])))
 
 
 ## "bias" is in screen pixels: it settles which of two things at the same
@@ -1804,58 +2059,129 @@ func _shadow_lean() -> Vector2:
 	var minute: float = float(simulation.clock.minute_of_day)
 	var t: float = clampf((minute - 750.0) / 420.0, -1.0, 1.0)
 	# Long shadows when the sun is low.
-	return Vector2(t * 0.9, 0.55) * (1.0 + 0.8 * _golden)
+	return Vector2(t * 0.9, 0.55) * (1.0 + 0.8 * _golden) * _turn
 
 
 # --- Noticing what changed since the last frame ---------------------------------
 
-## Compares where people are and whether they are talking with what was drawn
+## Compares where people are and whether they are talking with what was seen
 ## last, to start the door swings and waves. Reads the simulation only.
 func _notice_changes() -> void:
 	var now: int = Time.get_ticks_msec()
 	var first_look: bool = _seen_at.is_empty()
 	# People change only when the simulation has moved on.
-	var people: Dictionary = simulation.state.people if _people_changed or first_look else {}
-	_people_changed = false
-	if not people.is_empty():
+	if _people_changed or first_look:
+		_people_changed = false
 		_inside.clear()
-	for person_id: String in people:
-		var person: Dictionary = simulation.state.people[person_id]
-		var at: String = person["at"]
-		var place: String = person["place_id"]
-		if at == Records.AT_INSIDE:
-			# Who is in each building, and how many of them are asleep.
-			if not _inside.has(place):
-				_inside[place] = [0, 0]
-			_inside[place][0] += 1
-			var doing: Dictionary = person["action"]
-			if not doing.is_empty() and doing["started"] and doing["kind"] == "sleep":
-				_inside[place][1] += 1
-		if not first_look and _seen_at.has(person_id):
-			var before: Array = _seen_at[person_id]
-			if before[0] != at or before[1] != place:
-				if before[0] == Records.AT_INSIDE and area.buildings.has(before[1]):
-					_door_swings[before[1]] = now
-				if at == Records.AT_INSIDE and area.buildings.has(place):
-					_doors_due[person_id] = place
-		_seen_at[person_id] = [at, place]
-		var action: Dictionary = person["action"]
-		var talking: bool = not action.is_empty() and action["kind"] == "talk"
-		if talking and not first_look and not bool(_seen_talking.get(person_id, false)) and at == Records.AT_OUTSIDE:
-			_waves_due[person_id] = true
-		elif not talking:
-			_waves_due.erase(person_id)
-		_seen_talking[person_id] = talking
-	# The figure follows up to a minute behind the simulation, so the door
-	# opens as it reaches the step and the wave waits until it has stopped.
+		for person_id: String in simulation.state.people:
+			var person: Dictionary = simulation.state.people[person_id]
+			var at: String = person["at"]
+			var place: String = person["place_id"]
+			if at == Records.AT_INSIDE:
+				# Who is in each building, and how many of them are asleep.
+				if not _inside.has(place):
+					_inside[place] = [0, 0]
+				_inside[place][0] += 1
+				var doing: Dictionary = person["action"]
+				if not doing.is_empty() and doing["started"] and doing["kind"] == "sleep":
+					_inside[place][1] += 1
+			if not first_look and _seen_at.has(person_id):
+				var before: Array = _seen_at[person_id]
+				if before[0] != at or before[1] != place:
+					if before[0] == Records.AT_INSIDE and area.buildings.has(before[1]):
+						_door_swings[before[1]] = now
+					if at == Records.AT_INSIDE and area.buildings.has(place):
+						_doors_due[person_id] = place
+			_seen_at[person_id] = [at, place]
+			var action: Dictionary = person["action"]
+			var talking: bool = not action.is_empty() and action["kind"] == "talk"
+			if talking and not first_look and not bool(_seen_talking.get(person_id, false)) and at == Records.AT_OUTSIDE:
+				_waves_due[person_id] = true
+			elif not talking:
+				_waves_due.erase(person_id)
+			_seen_talking[person_id] = talking
+	# The figure follows a little behind the simulation, so the door opens as
+	# it reaches the step and the wave waits until it has stopped.
 	for person_id: String in _doors_due.keys():
-		if not _is_walking(person_id) or minute_fraction > 0.8:
+		if not _is_walking(person_id) or float(_walkers[person_id]["total"]) - float(_walkers[person_id]["done"]) < 5.0 * FOOT:
 			_door_swings[_doors_due[person_id]] = now
 			_doors_due.erase(person_id)
 	for person_id: String in _waves_due.keys():
 		if not _is_walking(person_id):
 			_waves[person_id] = now
 			_waves_due.erase(person_id)
+
+
+## Where everyone outdoors is. Someone the simulation moved without a trail
+## (it was hurrying) walks there too, if it is not far.
+func _place_people() -> void:
+	var before: Dictionary = _places.duplicate()
+	_places.clear()
+	for person_id: String in simulation.state.people:
+		if _walkers.has(person_id):
+			_places[person_id] = before[person_id]
+			continue
+		var person: Dictionary = simulation.state.people[person_id]
+		if person["at"] != Records.AT_OUTSIDE:
+			continue
+		var at: Vector2 = _shown(person["x"], person["y"])
+		if before.has(person_id) and (before[person_id] as Vector2).distance_to(_off_the_porch(at)) > 2.0 * FOOT:
+			_places[person_id] = before[person_id]
+			_walk_on(person_id, PackedVector2Array([before[person_id], _off_the_porch(at)]))
+			continue
+		_places[person_id] = _off_the_porch(at)
+
+
+## The building whose porch a place is on ("" if none).
+func _porch_at(place: Vector2) -> String:
+	for building_id: String in _porches:
+		if (_porches[building_id] as Rect2).has_point(place):
+			return building_id
+	return ""
+
+
+## Someone standing on a porch would be hidden by its roof: they are shown at
+## the foot of its steps.
+func _off_the_porch(place: Vector2) -> Vector2:
+	var building_id: String = _porch_at(place)
+	if building_id == "":
+		return place
+	var porch: Rect2 = _porches[building_id]
+	var out: Vector2 = _styles[building_id]["out"]
+	var edge: Vector2 = porch.get_center() + out * (PORCH_DEPTH / 2.0 + 2.5 * FOOT)
+	return Vector2(edge.x, place.y) if absf(out.x) > absf(out.y) else Vector2(place.x, edge.y)
+
+
+## Screen points of everyone's feet, those on one spot spread out a little.
+func _layout_people() -> void:
+	_screen_positions.clear()
+	var taken: Dictionary = {}
+	for person_id: String in _places:
+		var place: Vector2 = _places[person_id]
+		var at: Vector2 = _iso(place.x, place.y)
+		if not _walkers.has(person_id):
+			var spot: Vector2i = Vector2i((place / (1.5 * FOOT)).round())
+			var count: int = taken.get(spot, 0)
+			taken[spot] = count + 1
+			if count > 0:
+				var side: float = 1.0 if count % 2 == 1 else -1.0
+				@warning_ignore("integer_division")
+				at += Vector2(_figure_height * 0.42 * side * float((count + 1) / 2), 2.0 * float(count))
+		_screen_positions[person_id] = at
+	# Two people talking stand clear of one another, face to face.
+	var apart: float = _figure_height * 0.72
+	for person_id: String in _screen_positions:
+		var action: Dictionary = simulation.state.people[person_id]["action"]
+		if action.is_empty() or action["kind"] != "talk" or _walkers.has(person_id):
+			continue
+		var other_id: String = action["other_id"]
+		if person_id > other_id or not _screen_positions.has(other_id) or _walkers.has(other_id):
+			continue
+		var gap: Vector2 = _screen_positions[other_id] - _screen_positions[person_id]
+		if absf(gap.x) < apart:
+			var push: float = (apart - absf(gap.x)) / 2.0 * (1.0 if gap.x >= 0.0 else -1.0)
+			_screen_positions[person_id] -= Vector2(push, 0)
+			_screen_positions[other_id] += Vector2(push, 0)
 
 
 ## How far open a building's door is right now, 0 to 1.
@@ -1869,93 +2195,79 @@ func _door_open(building_id: String) -> float:
 	return clampf(float(age) / 180.0, 0.0, 1.0) * clampf(float(DOOR_SWING_MS - age) / 320.0, 0.0, 1.0)
 
 
-# --- Where the selected person has been sent -------------------------------------
+# --- Where the main character is going --------------------------------------------
 
 func _world_point(point: Array) -> Vector2:
 	return Vector2(float(point[0]), float(point[1]))
 
 
-## Where an order or a journey of this person ends: {"point" (world Vector2),
-## "flag" (building ID whose door gets a flag, or "")}; empty if there is
-## nowhere to show. Reads the person's waiting orders and current action.
-func _order_destination(person: Dictionary) -> Dictionary:
+## Where this person's order or journey ends: {"point" (place), "flag"
+## (building ID whose door it is, or ""), "way" (places on the way there, if
+## known)}; empty if there is nowhere to show.
+func _destination(person: Dictionary) -> Dictionary:
+	var action: Dictionary = person["action"]
 	var orders: Array = person["orders"]
+	var place: String = ""
 	if not orders.is_empty():
 		var order: Dictionary = orders[0]
-		var home: String = simulation.state.households[person["household_id"]]["home_id"]
 		match String(order.get("kind", "")):
 			"go_home", "use_room":
-				return _door_destination(person, home)
+				place = simulation.state.households[person["household_id"]]["home_id"]
 			"go_to", "enter":
-				return _door_destination(person, String(order.get("place_id", "")))
+				place = str(order.get("place_id", ""))
 			"talk_to":
-				var other_id: String = order.get("other_id", "")
-				if not simulation.state.people.has(other_id):
-					return {}
-				var other: Dictionary = simulation.state.people[other_id]
-				if other["at"] == Records.AT_OUTSIDE:
-					return {"point": Vector2(float(other["x"]), float(other["y"])), "flag": ""}
-				if other["at"] == Records.AT_INSIDE:
-					return _door_destination(person, other["place_id"])
+				var other: Vector2 = _person_place(str(order.get("other_id", "")))
+				return {} if other == Vector2.INF else {"point": other, "flag": "", "way": []}
+	elif action.is_empty() or bool(action["started"]):
 		return {}
+	elif action["where"] == Records.AT_OUTSIDE:
+		var kind: String = action["kind"]
+		if not kind in ["go_to", "walk_to", "visit", "call_on", "bring_meals"]:
+			return {}
+		var end: Vector2 = _shown(action["tx"], action["ty"])
+		return {"point": end, "flag": action["place_id"] if area.buildings.has(action["place_id"]) else "", "way": _way(person, "", [action["tx"], action["ty"]])}
+	elif action["where"] == Records.AT_INSIDE and action["source"] == "player":
+		place = action["place_id"]
+	if not area.buildings.has(place) or (person["at"] == Records.AT_INSIDE and person["place_id"] == place):
+		return {}
+	return {"point": _world_point(area.buildings[place]["door"]), "flag": place, "way": _way(person, place, [])}
+
+
+## The rest of the way: what the simulation has planned, or, before it has
+## (an order just given, the game perhaps paused), the way it will plan.
+func _way(person: Dictionary, to_building: String, to_point: Array) -> Array[Vector2]:
 	var action: Dictionary = person["action"]
-	if action.is_empty() or bool(action["started"]):
-		return {}
-	var kind: String = action["kind"]
-	var place: String = action["place_id"]
-	if action["where"] == Records.AT_OUTSIDE and (kind == "go_to" or kind == "walk_to" or kind == "visit" or kind == "call_on" or kind == "bring_meals"):
-		var path: Array = action["path"]
-		var end: Vector2 = Vector2(float(action["tx"]), float(action["ty"])) if path.is_empty() else _world_point(path[path.size() - 1])
-		return {"point": end, "flag": place if area.buildings.has(place) else ""}
-	if action["where"] == Records.AT_INSIDE and action["source"] == "player":
-		return _door_destination(person, place)
-	return {}
+	var way: Array[Vector2] = []
+	var path: Array = []
+	if not action.is_empty():
+		path = action["path"]
+		if path.is_empty() and not bool(action["routed"]) and person["at"] != Records.AT_OFFMAP and main_id != "":
+			var from: String = person["place_id"] if person["at"] == Records.AT_INSIDE else ""
+			var key: Array = [from, person["x"], person["y"], to_building, to_point]
+			if _planned.get("key", []) != key:
+				_planned = {"key": key, "path": Footpaths.route(simulation.area, from, to_building, to_point, [person["x"], person["y"]])}
+			path = _planned["path"]
+	for point: Array in path:
+		way.append(_shown(point[0], point[1]))
+	return way
+
+## The last way worked out ahead of the simulation: {"key", "path"}.
+var _planned: Dictionary = {}
 
 
-func _door_destination(person: Dictionary, building_id: String) -> Dictionary:
-	if not area.buildings.has(building_id):
-		return {}
-	if person["at"] == Records.AT_INSIDE and person["place_id"] == building_id:
-		return {}
-	return {"point": _world_point(area.buildings[building_id]["door"]), "flag": building_id}
-
-
-## The rest of the walk a figure is shown making this minute, as screen points.
-## The simulation moves a person a minute at a time and the figure follows
-## along behind, so someone who has "arrived" may still be seen walking.
-func _trail_ahead(person: Dictionary) -> Array[Vector2]:
-	var ahead: Array[Vector2] = []
-	var trail: Array = _trails.get(person["id"], [])
-	if trail.size() < 2 or minute_fraction >= 1.0:
-		return ahead
-	var total: float = 0.0
-	for index: int in trail.size() - 1:
-		total += to_screen(trail[index]).distance_to(to_screen(trail[index + 1]))
-	var remaining: float = total * minute_fraction
-	for index: int in trail.size() - 1:
-		var length: float = to_screen(trail[index]).distance_to(to_screen(trail[index + 1]))
-		if remaining <= length and length > 0.0:
-			for later: int in range(index + 1, trail.size()):
-				ahead.append(to_screen(trail[later]))
-			return ahead
-		remaining -= length
-	return ahead
-
-
-## Works out the mark for the selected person, if they are one of the
-## player's household, and keeps the last one a moment so it can fade out.
-## Points are kept as unscaled isometric points so they stay put on the ground.
+## Works out the mark for the main character and keeps the last one a moment
+## so it can fade. A new place to go brings the camera back to them.
 func _update_order_mark() -> void:
 	var now: int = Time.get_ticks_msec()
-	if not _order_mark.is_empty() and _order_mark["person_id"] != selected_id:
+	var id: String = _me()
+	if not _order_mark.is_empty() and _order_mark["person_id"] != id:
 		_order_mark = {}
-	var destination: Dictionary = {}
-	var person: Dictionary = simulation.state.people.get(selected_id, {})
-	var walking: bool = false
-	if not person.is_empty() and simulation.state.households[person["household_id"]]["player_controlled"]:
-		walking = _is_walking(selected_id)
-		if person["at"] != Records.AT_OFFMAP:
-			destination = _order_destination(person)
+	if id == "":
+		return
+	var person: Dictionary = simulation.state.people[id]
+	var ordered: bool = main_id != "" or bool(simulation.state.households[person["household_id"]]["player_controlled"])
+	var destination: Dictionary = _destination(person) if ordered and person["at"] != Records.AT_OFFMAP else {}
+	var walking: bool = _is_walking(id)
 	# Still good while the figure walks the last of the way there.
 	var finishing: bool = destination.is_empty() and walking and not _order_mark.is_empty() and bool(_order_mark["live"])
 	if destination.is_empty() and not finishing:
@@ -1964,30 +2276,42 @@ func _update_order_mark() -> void:
 			if now - int(_order_mark["seen"]) > ORDER_FADE_OUT_MS:
 				_order_mark = {}
 		return
-	var line: Array[Vector2] = []
-	if _screen_positions.has(selected_id):
-		line.append(_screen_positions[selected_id])
-		line.append_array(_trail_ahead(person))
+	var line: PackedVector2Array = PackedVector2Array()
+	if walking:
+		var walker: Dictionary = _walkers[id]
+		line.append(_places[id])
+		var left: float = walker["done"]
+		var steps: PackedVector2Array = walker["line"]
+		for index: int in steps.size() - 1:
+			left -= steps[index].distance_to(steps[index + 1])
+			if left < 0.0:
+				line.append(steps[index + 1])
 	elif person["at"] == Records.AT_INSIDE:
-		line.append(to_screen(area.buildings[person["place_id"]]["door"]))
+		line.append(_world_point(area.buildings[person["place_id"]]["door"]))
 	else:
-		line.append(to_screen([person["x"], person["y"]]))
-	var flag: String = _order_mark["flag"] if finishing else destination["flag"]
-	if not finishing:
-		var action: Dictionary = person["action"]
-		if person["orders"].is_empty() and not action.is_empty():
-			for waypoint: Array in action["path"]:
-				line.append(to_screen(waypoint))
-		var end: Vector2 = _iso((destination["point"] as Vector2).x, (destination["point"] as Vector2).y)
-		if line[line.size() - 1].distance_to(end) > 2.0:
-			line.append(end)
-	var points: Array[Vector2] = []
-	for point: Vector2 in line:
-		points.append(_iso_of_screen(point))
+		line.append(_shown(person["x"], person["y"]))
+	if finishing:
+		_order_mark["way"] = line
+		_order_mark["seen"] = now
+		return
+	for point: Vector2 in destination["way"]:
+		line.append(point)
+	var end: Vector2 = destination["point"]
+	if line[line.size() - 1].distance_to(end) > 6.0:
+		line.append(end)
+	var action: Dictionary = person["action"]
+	# Someone being walked over to moves about; that is not a new place to go.
+	var goal: Array = [destination["flag"], action.get("kind", ""), action.get("other_id", "")]
+	if action.get("other_id", "") == "":
+		goal.append(end)
 	var born: int = now
-	if not _order_mark.is_empty() and bool(_order_mark["live"]):
+	if not _order_mark.is_empty() and bool(_order_mark["live"]) and _order_mark["goal"] == goal:
 		born = _order_mark["born"]
-	_order_mark = {"person_id": selected_id, "points": points, "flag": flag, "born": born, "seen": now, "live": true}
+	elif not _following and _glance.is_empty() and not _dragging and action.get("source", "") == "player":
+		_follow_id = ""
+		_focus = {}
+		_set_following(true)
+	_order_mark = {"person_id": id, "goal": goal, "way": line, "flag": destination["flag"], "born": born, "seen": now, "live": true}
 
 
 ## 0 to 1: fades in when the order is given and out once the person arrives.
@@ -2000,32 +2324,29 @@ func _order_mark_alpha() -> float:
 	return fade_in * fade_out
 
 
-## On the ground: a soft dashed line from the person to where they are going,
-## the dashes drifting that way, and a pulsing ring at the end of it.
+## On the ground: a dashed line along the way the main character will walk,
+## the dashes drifting that way.
 func _draw_order_path() -> void:
 	var alpha: float = _order_mark_alpha()
 	if alpha <= 0.01:
 		return
 	var line: PackedVector2Array = PackedVector2Array()
-	for point: Vector2 in _order_mark["points"]:
-		line.append(point * _scale + _offset)
 	var total: float = 0.0
-	for index: int in line.size() - 1:
-		total += line[index].distance_to(line[index + 1])
-	var end: Vector2 = line[line.size() - 1]
-	var now: float = float(Time.get_ticks_msec())
-	var size: float = clampf(sqrt(_zoom), 0.9, 1.7)
-	_draw_order_ring(end, alpha)
+	for place: Vector2 in _order_mark["way"]:
+		line.append(_iso(place.x, place.y))
+		if line.size() > 1:
+			total += line[line.size() - 2].distance_to(line[line.size() - 1])
+	var size: float = clampf(_figure_height / 34.0, 0.8, 1.8)
 	var skip: float = 9.0 * size
 	if line.size() < 2 or total < skip * 2.0 + 4.0:
 		return
-	var dash: float = 6.0 * size
-	var period: float = 12.0 * size
+	var dash: float = 7.0 * size
+	var period: float = 14.0 * size
 	var dashes: PackedVector2Array = PackedVector2Array()
 	var segment: int = 0
 	var before: float = 0.0
-	var d: float = skip + fmod(now / 1000.0 * 16.0 * size, period) - period
-	while d < total - skip:
+	var d: float = skip + fmod(float(Time.get_ticks_msec()) / 1000.0 * 20.0 * size, period) - period
+	while d < total - skip and dashes.size() < 600:
 		var ends: Array[Vector2] = []
 		for s: float in [maxf(d, skip), minf(d + dash, total - skip)]:
 			while segment < line.size() - 2 and s > before + line[segment].distance_to(line[segment + 1]):
@@ -2038,217 +2359,210 @@ func _draw_order_path() -> void:
 			dashes.append(ends[1])
 		d += period
 	if dashes.size() >= 2:
-		_cv.draw_multiline(dashes, Color(TEAL_DARK, 0.30 * alpha), 4.0 * size, true)
-		_cv.draw_multiline(dashes, Color(1.0, 0.93, 0.70, 0.92 * alpha), 2.0 * size, true)
+		_cv.draw_multiline(dashes, Color(TEAL_DARK, 0.45 * alpha), 5.0 * size)
+		_cv.draw_multiline(dashes, Color(1.0, 0.93, 0.70, 0.95 * alpha), 2.6 * size)
 
 
-## The pulsing ring on the ground where the selected person is headed.
-func _draw_order_ring(at: Vector2, alpha: float) -> void:
-	var now: float = float(Time.get_ticks_msec())
-	var size: float = clampf(sqrt(_zoom), 0.9, 1.7)
-	var pulse: float = 0.5 + 0.5 * sin(now / 260.0)
-	_cv.draw_set_transform(at, 0.0, Vector2(1.0, 0.5))
-	_cv.draw_circle(Vector2.ZERO, (9.0 + 2.5 * pulse) * size, Color(MUSTARD, 0.22 * alpha))
-	_cv.draw_arc(Vector2.ZERO, (9.0 + 2.5 * pulse) * size, 0.0, TAU, 28, Color(1, 1, 1, 0.55 * alpha), 3.6, true)
-	_cv.draw_arc(Vector2.ZERO, (9.0 + 2.5 * pulse) * size, 0.0, TAU, 28, Color(MUSTARD, 0.95 * alpha), 2.0, true)
-	var spread: float = fmod(now / 1100.0, 1.0)
-	_cv.draw_arc(Vector2.ZERO, (9.0 + 12.0 * spread) * size, 0.0, TAU, 28, Color(MUSTARD, 0.5 * (1.0 - spread) * alpha), 1.4, true)
-	_cv.draw_circle(Vector2.ZERO, 2.2 * size, Color(MUSTARD, 0.9 * alpha))
-	_cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+## Two footprints in a ring, where the main character will walk to.
+func _draw_footprints(at: Vector2, alpha: float) -> void:
+	var size: float = clampf(_figure_height / 40.0, 0.8, 1.7)
+	var pulse: float = 0.5 + 0.5 * sin(float(Time.get_ticks_msec()) / 260.0)
+	_cv.draw_set_transform(at, 0.0, Vector2(size, size * 0.55))
+	_cv.draw_circle(Vector2.ZERO, 17.0, Color(MUSTARD, 0.30 * alpha))
+	_cv.draw_arc(Vector2.ZERO, 17.0 + 2.0 * pulse, 0.0, TAU, 32, Color(INK, 0.35 * alpha), 4.5, true)
+	_cv.draw_arc(Vector2.ZERO, 17.0 + 2.0 * pulse, 0.0, TAU, 32, Color("#FFF3C9", alpha), 2.6, true)
+	for side: float in [-1.0, 1.0]:
+		var foot: Vector2 = Vector2(5.2 * side, -2.5 * side)
+		for print_part: Array in [[Vector2(0, -3.0), Vector2(3.1, 5.4)], [Vector2(0, 6.2), Vector2(2.5, 3.0)]]:
+			_cv.draw_colored_polygon(FigureArt._oval(foot + print_part[0], print_part[1], 14), Color(INK, 0.92 * alpha))
+	_cv.draw_set_transform(Vector2.ZERO)
 
 
-## Over everything: a small flag above the door of the building they were
-## sent to; or, with no building, the ring again, faintly, so that it shows
-## through a tree or a house standing in front of it.
-func _draw_order_flag() -> void:
+## Over everything: the footprints; or, for a building, a flag at its door.
+func _draw_destination() -> void:
 	var alpha: float = _order_mark_alpha()
 	if alpha <= 0.01:
 		return
+	var way: PackedVector2Array = _order_mark["way"]
 	if String(_order_mark["flag"]) == "":
-		var points: Array[Vector2] = _order_mark["points"]
-		_draw_order_ring(points[points.size() - 1] * _scale + _offset, alpha * 0.3)
+		var end: Vector2 = way[way.size() - 1]
+		_draw_footprints(_iso(end.x, end.y), alpha)
 		return
-	var building: Dictionary = area.buildings[_order_mark["flag"]]
-	var door: Vector2 = _world_point(building["door"])
+	var door: Vector2 = _world_point(area.buildings[_order_mark["flag"]]["door"])
 	var now: float = float(Time.get_ticks_msec())
-	var size: float = clampf(sqrt(_zoom), 0.9, 1.6)
-	var foot: Vector2 = _pv(door, 9.6 * FOOT) - Vector2(0, 2.0 + 1.5 * sin(now / 300.0))
-	# Keep the whole flag (pole, pennant and foot) on the map, if its door is.
-	if not _label_area.grow(30.0).has_point(foot):
-		return
-	foot = _nudge_in(foot - Vector2(3.0 * size, 19.0 * size), Vector2(15.0 * size, 22.0 * size)) + Vector2(3.0 * size, 19.0 * size)
+	var size: float = clampf(_figure_height / 34.0, 0.9, 1.8)
+	var foot: Vector2 = _p3(door.x, door.y, 9.6 * FOOT) - Vector2(0, 2.0 + 1.5 * sin(now / 300.0))
 	var top: Vector2 = foot - Vector2(0, 17.0 * size)
 	var flutter: float = sin(now / 170.0) * 1.6 * size
-	_cv.draw_line(foot + Vector2(1, 1), top + Vector2(1, 1), Color(0, 0, 0, 0.25 * alpha), 2.0)
 	_cv.draw_line(foot, top, Color(INK, alpha), 2.0)
 	var pennant: PackedVector2Array = PackedVector2Array([top, top + Vector2(11.0 * size, 3.5 * size + flutter), top + Vector2(0, 8.0 * size)])
 	_fill(pennant, Color(MUSTARD, alpha))
 	_outline(pennant, Color(INK, alpha))
 	_cv.draw_circle(top, 1.6 * size, Color(CHERRY, alpha))
 	_cv.draw_circle(foot, 2.0 * size, Color(MUSTARD, alpha))
-	_cv.draw_arc(foot, 2.0 * size, 0.0, TAU, 12, Color(INK, alpha), 1.0, true)
 
 
-# --- Drawing -----------------------------------------------------------------
+## The outline of each building as seen from here, in flat points: its walls,
+## its roof with the eaves, and its porch.
+func _plan_outlines() -> void:
+	for building_id: String in _building_ids:
+		var building: Dictionary = area.buildings[building_id]
+		var rect: Rect2 = _building_rect(building)
+		var h: float = _wall_height(building)
+		var top: float = h + _roof_rise(building)
+		var points: PackedVector2Array = _block(rect, 0.0, h)
+		if _is_store(building) or is_garage(building):
+			points.append_array(_block(rect, h, top))
+		else:
+			points.append_array(_block(rect.grow(1.5 * FOOT), h - 0.6 * FOOT, h - 0.6 * FOOT))
+			var c: Vector2 = rect.get_center()
+			var half: Vector2 = Vector2(rect.size.x / 2.0 + 1.5 * FOOT, 0) if rect.size.x > rect.size.y else Vector2(0, rect.size.y / 2.0 + 1.5 * FOOT)
+			points.append(_flat(c - half) - Vector2(0, top))
+			points.append(_flat(c + half) - Vector2(0, top))
+		var outline: PackedVector2Array = Geometry2D.convex_hull(points)
+		outline.remove_at(outline.size() - 1)  # the hull repeats its first point
+		var porch: Rect2 = _porch_rect(building_id)
+		if porch.has_area():
+			_porches[building_id] = porch
+			var with_porch: Array[PackedVector2Array] = Geometry2D.merge_polygons(outline, Geometry2D.convex_hull(_block(porch, 0.0, 9.5 * FOOT)))
+			if with_porch.size() == 1:
+				outline = with_porch[0]
+		_outlines[building_id] = outline
+		_depths[building_id] = _flat(rect.get_center()).y
 
-func _draw() -> void:
-	if simulation == null:
-		return
-	_update_light()
-	_notice_changes()
-	_count_occupants()
-	_check_view_caches()
-	if selected_id != _selected_seen:
-		_selected_seen = selected_id
-		_selected_since = Time.get_ticks_msec()
-	_layout_people()
-	_update_order_mark()
-	_place_animals()
-	_frame_home = _player_home()
-	_frame_hovered = _hovered()
-	_frame_hovered_person = _frame_hovered.get("person", "")
-	_frame_hovered_building = _frame_hovered.get("building", "")
 
-	# A change of light or season redraws every still thing; a change of view
-	# is noticed by each layer through the view key.
-	# The light is compared at a step finer than the screen can show, so
-	# that a slowly changing sky does not redraw everything every frame.
-	var light: Array = [_view_key, Color(snappedf(_ambient.r, 0.002), snappedf(_ambient.g, 0.002), snappedf(_ambient.b, 0.002)), _night, _spring]
-	if light != _light_key:
+## The corners of a box standing on the ground, from one height to another.
+func _block(rect: Rect2, low: float, high: float) -> PackedVector2Array:
+	var points: PackedVector2Array = PackedVector2Array()
+	for corner: Vector2 in [rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)]:
+		points.append(_flat(corner) - Vector2(0, low))
+		points.append(_flat(corner) - Vector2(0, high))
+	return points
+
+
+## The ground a building's porch covers, if it has one.
+func _porch_rect(building_id: String) -> Rect2:
+	var style: Dictionary = _styles.get(building_id, {})
+	if not bool(style.get("porch", false)):
+		return Rect2()
+	var rect: Rect2 = _building_rect(area.buildings[building_id])
+	var out: Vector2 = style["out"]
+	return Rect2(rect.end.x if out.x > 0.5 else (rect.position.x - PORCH_DEPTH if out.x < -0.5 else rect.position.x),
+			rect.end.y if out.y > 0.5 else (rect.position.y - PORCH_DEPTH if out.y < -0.5 else rect.position.y),
+			PORCH_DEPTH if absf(out.x) > 0.5 else rect.size.x, PORCH_DEPTH if absf(out.y) > 0.5 else rect.size.y)
+
+
+func _refresh_world() -> void:
+	if Engine.get_process_frames() <= _reindex_until:
+		_set_draw_indices()
+	var minute: int = simulation.clock.minute_of_day
+	# The light is taken in steps, so that a slowly changing sky does not
+	# redraw everything every frame.
+	var light: Array = [snappedf(_ambient.r, LIGHT_STEP), snappedf(_ambient.g, LIGHT_STEP), snappedf(_ambient.b, LIGHT_STEP), snappedf(_night, 0.1), _spring]
+	if light != _light_now:
+		# A sudden change (a saved game loaded, time skipped) is not spread out.
+		_all_at_once = _light_now.is_empty() or absf(float(light[2]) - float(_light_now[2])) > LIGHT_STEP * 4.0
+		_light_now = light
 		_light_key = light
-		_light_version += 1
-	_refresh(_fixed_layers[PAINT_GROUND], _light_key)
-	_refresh(_fixed_layers[PAINT_SHADOWS], [_light_key, simulation.clock.minute_of_day])
-	_refresh(_fixed_layers[PAINT_BADGES], [_light_key, _frame_home, _inside.duplicate(true)])
-	_refresh(_fixed_layers[PAINT_INTERIOR], _interior_key())
-	for what: int in [PAINT_UNDER, PAINT_OVER, PAINT_MARKS, PAINT_TOP]:
-		_fixed_layers[what].queue_redraw()
+		_behind = true
+	# While the zoom is changing everything is only scaled; once it settles
+	# it is drawn again at its new size.
+	if _bake_scale <= 0.0 or (_zoom == _zoom_target and _bake_scale != _scale):
+		_bake_scale = _scale
+		_figure_baked = _figure_height
+		_behind = true
+	_refresh(_layers[PAINT_GROUND], [_light_now], _bake_scale)
+	@warning_ignore("integer_division")
+	_refresh(_layers[PAINT_SHADOWS], [minute / 10, snappedf(_night, 0.05)], _bake_scale)
+	_refresh(_layers[PAINT_SOFT], [_light_now], _bake_scale)
+	_redraw(_layers[PAINT_UNDER], [], _scale)
+	_redraw(_layers[PAINT_SMOKE], [], _scale)
 
-	# Everything that stands up, from the back of the view to the front: the
-	# things that stand still are already in order, and the few that move
-	# (people, the cat, the dog) are slipped in where they belong.
-	var moving: Array = []  # [depth on screen, kind, person ID]
-	for person_id: String in _screen_positions:
-		moving.append([(_screen_positions[person_id] as Vector2).y + 0.5, KIND_PERSON, person_id])
-	if not _cat_now.is_empty():
-		moving.append([_iso((_cat_now["at"] as Vector3).x, (_cat_now["at"] as Vector3).y).y + 0.3, KIND_CAT, ""])
-	if not _dog_now.is_empty():
-		moving.append([_iso((_dog_now["at"] as Vector3).x, (_dog_now["at"] as Vector3).y).y + 0.3, KIND_DOG, ""])
-	moving.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
-	while _moving_layers.size() < moving.size():
-		_moving_layers.append(_make_layer(PAINT_MOVING, _moving_layers.size()))
-		_reindex_until = Engine.get_process_frames() + 3
-	if not _indices_set or Engine.get_process_frames() <= _reindex_until:
-		_set_static_indices()
-	_moving_entries = moving
-
-	# Which still things are on screen, and the depth each stands at, change
-	# only with the view: worked out then, not every frame.
-	if _statics_view != _view_key:
-		_statics_view = _view_key
-		_plan_visible_statics()
+	var camera: Vector3 = Vector3(_offset.x, _offset.y, _scale)
+	if camera != _swept or _behind:
+		_swept = camera
+		_sweep_statics()
+		_all_at_once = false
+	# What changes by itself on a house: a door, a lit window, a shop sign.
 	for index: int in _visible_statics:
-		var entry: Array = _statics[index]
+		var kind: int = _statics[index][2]
 		var layer: Layer = _static_layers[index]
-		var kind: int = int(entry[2])
-		if kind == KIND_BUILDING or kind == KIND_CLOTHESLINE:
-			_refresh(layer, _static_key(entry))
-		elif layer.version != _light_version:
-			layer.version = _light_version
-			_refresh(layer, _light_key)
+		if kind == KIND_CLOTHESLINE:
+			layer.queue_redraw()  # the washing sways
+		elif kind == KIND_BUILDING and layer.key.size() > 1:
+			var state: Array = _building_state(_statics[index][3])
+			if state != layer.key[1]:
+				_redraw(layer, [layer.key[0], state], _bake_scale)
 		if _drift_layers.has(index):
 			var drifting: bool = (_night > 0.25) if kind == KIND_LAMP else (_spring and _night < 0.5)
-			_show_layer(_drift_layers[index], drifting)
+			_show(_drift_layers[index], drifting)
 			if drifting:
-				_drift_layers[index].queue_redraw()
-	# Each figure goes just in front of the last still thing that stands
-	# behind it (the statics are in depth order).
-	var slot_used: Dictionary = {}
-	for index: int in moving.size():
-		var slot: int = _static_depths.bsearch(float(moving[index][0]), false)
-		var used: int = int(slot_used.get(slot, 0))
-		slot_used[slot] = used + 1
-		_place_moving(index, _static_slot(slot) + mini(used, 31))
-	for index: int in range(moving.size(), _moving_layers.size()):
-		_show_layer(_moving_layers[index], false)
+				_redraw(_drift_layers[index], [], _scale)
 
 
-## For the view now: each still thing's depth on screen (with its bias),
-## which of them are on screen (the others' layers are hidden), and the
-## shapes of hidden buildings forgotten for clicking.
-func _plan_visible_statics() -> void:
-	var half: float = 0.5 * _scale
-	_visible_statics.clear()
-	_static_depths.resize(_statics.size())
-	for index: int in _statics.size():
-		var entry: Array = _statics[index]
-		var x: float = entry[4]
-		var y: float = entry[5]
-		var depth: float = (x - y) * half + _offset.y
-		_static_depths[index] = depth + float(entry[1])
-		var layer: Layer = _static_layers[index]
-		# Skip what is wholly off the screen.
-		var reach: float = float(entry[6]) * _scale
-		var across: float = (x + y) * _scale + _offset.x
-		if across + reach * 1.5 + 40.0 < 0.0 or across - reach * 1.5 - 40.0 > VIEW_SIZE.x \
-				or depth + reach * 0.75 + 40.0 < 0.0 or depth - reach * 0.75 - float(entry[7]) * _scale - 40.0 > VIEW_SIZE.y:
-			if layer.shown and int(entry[2]) == KIND_BUILDING:
-				_building_shapes.erase(entry[3])
-			_show_layer(layer, false)
-			if _drift_layers.has(index):
-				_show_layer(_drift_layers[index], false)
+## The cat and the dog, slipped in where they belong among the still things.
+func _update_animals() -> void:
+	for animal: Array in [[_cat_layer, _cat_now], [_dog_layer, _dog_now]]:
+		var layer: Layer = animal[0]
+		var now: Dictionary = animal[1]
+		var at: Vector2 = Vector2.INF
+		if not now.is_empty():
+			var where: Vector3 = now["at"]
+			at = _flat(Vector2(where.x, where.y))
+		if at == Vector2.INF or not Rect2(Vector2.ZERO, VIEW_SIZE).grow(60.0).has_point(at * _scale + _offset):
+			_show(layer, false)
 			continue
-		_show_layer(layer, true)
-		_visible_statics.append(index)
+		_show(layer, true)
+		_set_draw_index(layer, _static_slot(_static_depths.bsearch(at.y, false)) + 31)
+		_redraw(layer, [], _scale)
 
 
-func _place_moving(index: int, draw_index: int) -> void:
-	var layer: Layer = _moving_layers[index]
-	_show_layer(layer, true)
-	_set_draw_index(layer, draw_index)
-	layer.queue_redraw()
+## Goes through the things that stand still: those on the screen are drawn if
+## they never were, and a few a frame of those that are out of date, or are
+## about to come into view.
+func _sweep_statics() -> void:
+	var view: Rect2 = Rect2(-_offset / _scale, VIEW_SIZE / _scale)
+	var ahead: Rect2 = view.grow(DRAW_AHEAD / _scale)
+	_visible_statics.clear()
+	_behind = false
+	var redraws: int = 0
+	for index: int in _statics.size():
+		var rect: Rect2 = _static_rects[index]
+		if not ahead.intersects(rect):
+			if _drift_layers.has(index):
+				_show(_drift_layers[index], false)
+			continue
+		var layer: Layer = _static_layers[index]
+		var on_screen: bool = view.intersects(rect)
+		if on_screen:
+			_visible_statics.append(index)
+		elif _drift_layers.has(index):
+			_show(_drift_layers[index], false)
+		var fresh: bool = layer.shown and layer.baked == _bake_scale and is_same(layer.key[0], _light_key)
+		if fresh:
+			continue
+		if (layer.shown or not on_screen) and redraws >= REDRAWS_A_FRAME and not _all_at_once:
+			_behind = true
+			continue
+		redraws += 1
+		layer.shown = true
+		_show(layer, true)
+		var key: Array = [_light_key]
+		if int(_statics[index][2]) == KIND_BUILDING:
+			key.append(_building_state(_statics[index][3]))
+		_redraw(layer, key, _bake_scale)
 
 
-## What a still thing's picture depends on besides the view and the light.
-## An empty key means it moves and is drawn every frame.
-func _static_key(entry: Array) -> Array:
-	match int(entry[2]):
-		KIND_BUILDING:
-			var id: String = entry[3]
-			var lit: bool = _night > 0.2 and _anyone_awake(id)
-			# Lit windows flicker slowly. A change that small needs only a few
-			# steps a second, and each house takes its step at its own moment,
-			# so a long street at night does not redraw every house at once.
-			var flicker: int = (Time.get_ticks_msec() + absi(id.hash()) % FLICKER_STEP_MS) / FLICKER_STEP_MS if lit else -1
-			var open: bool = _is_store(area.buildings[id]) and area.is_open(id, simulation.clock.weekday(), simulation.clock.minute_of_day)
-			return [_light_key, flicker, _door_open(id), id == _frame_home, id == _frame_hovered_building, open]
-		KIND_CLOTHESLINE:
-			return []  # the washing sways
-	return _light_key
-
-
-func _notification(what: int) -> void:
-	if what == NOTIFICATION_EXIT_TREE:
-		_indices_set = false
-	elif what == NOTIFICATION_ENTER_TREE:
-		_reindex_until = Engine.get_process_frames() + 3
-
-
-## What the cutaway of the home shows: who is in which room doing what,
-## who is selected, and where the pointer is over it.
-func _interior_key() -> Array:
-	var home: String = _interior_home()
-	if home == "":
-		return [""]
-	var key: Array = [home, selected_id, _hover if INTERIOR_RECT.grow(40.0).has_point(_hover) else Vector2.INF]
-	for person: Dictionary in _occupants(home):
-		key.append(person["id"])
-		key.append(person["spot"])
-		key.append(_bubbles.get(person["id"], {}).get("text", ""))
-		key.append(_is_asleep(person))
-	# The lamps come on by steps fine enough to look smooth.
-	key.append(snappedf(_night, 0.02))
-	return key
+## What a house's picture depends on besides the light: lit windows (which
+## flicker now and then, each house at its own moment), the door, the sign.
+func _building_state(id: String) -> Array:
+	var lit: bool = _night > 0.2 and _anyone_awake(id)
+	var flicker: int = -1
+	if lit:
+		@warning_ignore("integer_division")
+		flicker = (Time.get_ticks_msec() + _id_hash(id) % FLICKER_STEP_MS) / FLICKER_STEP_MS
+	var open: bool = _is_store(area.buildings[id]) and area.is_open(id, simulation.clock.weekday(), simulation.clock.minute_of_day)
+	return [flicker, _door_open(id), open]
 
 
 ## Draws one layer. Every layer's drawing comes through here.
@@ -2256,52 +2570,78 @@ func _paint(canvas: CanvasItem, what: int, index: int) -> void:
 	if simulation == null:
 		return
 	_cv = canvas
+	var layer: Layer = canvas
+	if layer.baked <= 0.0:
+		_paint_layer(what, index)
+		return
+	var scale_before: float = _scale
+	var offset_before: Vector2 = _offset
+	var zoom_before: float = _zoom
+	_clip = Rect2(-_offset / _scale * layer.baked, VIEW_SIZE / _scale * layer.baked)
+	_scale = layer.baked
+	_offset = Vector2.ZERO
+	_zoom = layer.baked / _base_scale
+	_paint_layer(what, index)
+	_scale = scale_before
+	_offset = offset_before
+	_zoom = zoom_before
+
+
+func _paint_layer(what: int, index: int) -> void:
 	match what:
 		PAINT_GROUND:
 			_paint_ground()
 		PAINT_SHADOWS:
-			_draw_shadows(false)
+			_draw_shadows()
+		PAINT_SOFT:
+			_draw_lamp_pools()
+			_draw_haze()
 		PAINT_UNDER:
-			_paint_under()
+			_draw_cloud_shadows()
+			_draw_glints()
+			_draw_mist()
+			_draw_order_path()
 		PAINT_STATIC:
 			_paint_static(_statics[index])
-		PAINT_MOVING:
-			if index < _moving_entries.size():
-				_draw_moving(_moving_entries[index], _frame_hovered_person)
 		PAINT_DRIFT:
 			var entry: Array = _statics[index]
 			if int(entry[2]) == KIND_LAMP:
 				_draw_moths(entry[3])
 			else:
 				_draw_petals(entry[3])
-		PAINT_OVER:
+		PAINT_CAT:
+			if not _cat_now.is_empty():
+				_draw_cat()
+		PAINT_DOG:
+			if not _dog_now.is_empty():
+				_draw_dog()
+		PAINT_SMOKE:
 			_draw_smoke()
-			_draw_birds()
+		PAINT_SKY:
 			_draw_golden_light()
 			_draw_vignette()
-			_draw_street_names()
-		PAINT_BADGES:
-			_draw_building_badges(_frame_home)
+		PAINT_BIRDS:
+			_draw_birds()
 		PAINT_MARKS:
-			_draw_order_flag()
+			_draw_hover_outline()
+			_draw_destination()
 			_draw_ripples()
-			_draw_emotes()
-			_draw_bubbles()
-			_draw_hover_label(_frame_hovered)
-		PAINT_INTERIOR:
-			_draw_interior()
+			_draw_home_pill()
+			_draw_conversation()
+			_draw_labels()
+			_draw_you()
+			_draw_pointer()
+		PAINT_PIN:
+			_draw_pin()
 		PAINT_TOP:
-			_draw_house_notes()
 			_draw_floats()
 			_draw_minimap()
 			_draw_toasts()
-			_draw_follow_pill()
-			_draw_person_menu()
-	_cv = self
+			_draw_hover_label()
 
 
 func _paint_ground() -> void:
-	_cv.draw_rect(Rect2(Vector2.ZERO, VIEW_SIZE), _tint(COLOR_GRASS))
+	_cv.draw_rect(Rect2(-60000, -60000, 120000, 120000), _tint(COLOR_GRASS))
 	_draw_tufts()
 	for lot_id: String in area.lots:
 		var lot: PackedVector2Array = _polygon(area.lots[lot_id]["boundary"])
@@ -2320,23 +2660,13 @@ func _paint_ground() -> void:
 		_ellipse(_iso((walk[1] as Vector2).x, (walk[1] as Vector2).y), 4.0 * FOOT * _scale * 1.4, 0.5, worn)
 		_draw_strip(walk[0], walk[1], 3.5 * FOOT, _tint(COLOR_PATH))
 		_draw_strip(walk[0], walk[1], 3.5 * FOOT * 0.18, _tint(Color(COLOR_PATH.lightened(0.12), 0.6)))
-
-
-func _paint_under() -> void:
-	_draw_shadows(true)
-	_draw_cloud_shadows()
-	_draw_lamp_pools()
-	_draw_glints()
-	_draw_haze()
-	_draw_mist()
-	_draw_order_path()
-	_draw_talk_lines()
+	_draw_street_names()
 
 
 func _paint_static(entry: Array) -> void:
 	match int(entry[2]):
 		KIND_BUILDING:
-			_draw_building(area.buildings[entry[3]], entry[3] == _frame_home, _frame_hovered_building == entry[3])
+			_draw_building(area.buildings[entry[3]])
 		KIND_TREE:
 			_draw_tree(entry[3])
 		KIND_SHRUB:
@@ -2370,36 +2700,10 @@ func _paint_static(entry: Array) -> void:
 				_draw_tulips(entry[3])
 
 
-func _draw_moving(entry: Array, hovered_person: String) -> void:
-	match int(entry[1]):
-		KIND_PERSON:
-			_draw_person(simulation.state.people[entry[2]], hovered_person == entry[2])
-		KIND_CAT:
-			_draw_cat()
-		KIND_DOG:
-			_draw_dog()
-
-
-## Forgets the screen geometry that was worked out for another zoom or pan.
-func _check_view_caches() -> void:
-	var key: Vector3 = Vector3(_scale, _offset.x, _offset.y)
-	if key == _view_key:
-		return
-	_view_key = key
-	# Outlines kept for clicking were drawn for the old view.
-	_building_shapes.clear()
-	_tuft_lines.clear()
-	_stripe_shapes.clear()
-	_fence_lines.clear()
-	_fence_lines.resize(_fences.size())
-	_wire_lines.clear()
-	_wire_lines.resize(_wires.size())
-
-
 func _polygon(points: Array, lift: float = 0.0) -> PackedVector2Array:
 	var result: PackedVector2Array = PackedVector2Array()
 	for point: Array in points:
-		result.append(to_screen(point) - Vector2(0, lift))
+		result.append(_iso(point[0], point[1]) - Vector2(0, lift))
 	return result
 
 
@@ -2459,27 +2763,17 @@ func _draw_strip(a: Vector2, b: Vector2, width: float, color: Color) -> void:
 
 
 func _draw_tufts() -> void:
-	if _tuft_lines.is_empty():
-		# One batch of little strokes for the light tufts and one for the dark.
-		var length: float = clampf(2.0 * _zoom, 1.5, 4.0)
-		var stroke: Vector2 = Vector2(0.6, -length)
-		var light_lines: PackedVector2Array = PackedVector2Array()
-		var dark_lines: PackedVector2Array = PackedVector2Array()
-		for tuft: Dictionary in _tufts:
-			var at: Vector2 = _iso(tuft["x"], tuft["y"])
-			if at.x < -5.0 or at.y < -5.0 or at.x > VIEW_SIZE.x + 5.0 or at.y > VIEW_SIZE.y + 5.0:
-				continue
-			if tuft["light"]:
-				light_lines.append(at)
-				light_lines.append(at + stroke)
-			else:
-				dark_lines.append(at)
-				dark_lines.append(at + stroke)
-		_tuft_lines = [light_lines, dark_lines]
-	if _tuft_lines[0].size() >= 2:
-		_cv.draw_multiline(_tuft_lines[0], _tint(COLOR_GRASS_LIGHT), 1.0)
-	if _tuft_lines[1].size() >= 2:
-		_cv.draw_multiline(_tuft_lines[1], _tint(COLOR_GRASS_DARK), 1.0)
+	# One batch of little strokes for the light tufts and one for the dark.
+	var stroke: Vector2 = Vector2(0.6, -clampf(2.0 * _zoom, 1.5, 5.0))
+	var lines: Array[PackedVector2Array] = [PackedVector2Array(), PackedVector2Array()]
+	for tuft: Dictionary in _tufts:
+		var at: Vector2 = _iso(tuft["x"], tuft["y"])
+		var kind: int = int(not tuft["light"])
+		lines[kind].append(at)
+		lines[kind].append(at + stroke)
+	for kind: int in 2:
+		if lines[kind].size() >= 2:
+			_cv.draw_multiline(lines[kind], _tint([COLOR_GRASS_LIGHT, COLOR_GRASS_DARK][kind]), 1.0)
 
 
 ## All the streets, in three passes so that where two meet the roadway of
@@ -2521,31 +2815,31 @@ func _draw_streets() -> void:
 
 
 func _draw_street_names() -> void:
-	for street_id: String in area.streets:
-		var street: Dictionary = area.streets[street_id]
-		var line: Array = street["centerline"]
-		var a: Vector2 = to_screen(line[0])
-		var b: Vector2 = to_screen(line[line.size() - 1])
-		var size: int = clampi(int(14.0 * sqrt(_zoom)), 12, 24)
-		var text: String = (street["name"] as String).to_upper()
-		var width: float = _text_size(text, size).x
-		var middle: Vector2 = a.lerp(b, 0.28)
-		_cv.draw_set_transform(middle, (b - a).angle(), Vector2.ONE)
-		_cv.draw_string(_font, Vector2(-width / 2.0, size * 0.35), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, _tint(Color(0.92, 0.90, 0.82, 0.55)))
-		_cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	var named: Dictionary = {}
+	for run: Dictionary in _runs:
+		var a: Vector2 = _iso((run["a"] as Vector2).x, (run["a"] as Vector2).y)
+		var b: Vector2 = _iso((run["b"] as Vector2).x, (run["b"] as Vector2).y)
+		if named.has(run["street_id"]) or a.distance_to(b) < 1.0:
+			continue
+		named[run["street_id"]] = true
+		if b.x < a.x:
+			var swap: Vector2 = a
+			a = b
+			b = swap
+		var size: int = clampi(int(14.0 * sqrt(_zoom)), 12, 28)
+		var text: String = (area.streets[run["street_id"]]["name"] as String).to_upper()
+		_cv.draw_set_transform(a.lerp(b, 0.42), (b - a).angle(), Vector2.ONE)
+		_cv.draw_string(_font, Vector2(-_text_size(text, size).x / 2.0, size * 0.35), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, _tint(Color(0.92, 0.90, 0.82, 0.55)))
+		_cv.draw_set_transform(Vector2.ZERO)
 
 
-## The shadows of what stands still (drawn when the light moves), or of the
-## people (every frame). All are one colour, so their order does not matter.
-func _draw_shadows(people: bool) -> void:
+## The shadows of what stands still, drawn again as the sun moves. All are
+## one colour, so their order does not matter.
+func _draw_shadows() -> void:
 	var strength: float = 0.20 * (1.0 - _night)
 	if strength <= 0.01:
 		return
 	var shade: Color = Color(0.10, 0.12, 0.08, strength)
-	if people:
-		for person_id: String in _screen_positions:
-			_ellipse(_screen_positions[person_id], 5.0 * float(_figure_scales.get(person_id, 1.0)), 0.4, shade)
-		return
 	var lean: Vector2 = _shadow_lean()
 	for building_id: String in _building_ids:
 		var building: Dictionary = area.buildings[building_id]
@@ -2648,21 +2942,6 @@ func _player_home() -> String:
 	return simulation.state.households[household_id]["home_id"]
 
 
-func _occupants(building_id: String) -> Array:
-	return _occupants_now.get(building_id, [])
-
-
-## Who is inside each building, in the simulation's order of people.
-func _count_occupants() -> void:
-	_occupants_now.clear()
-	for person_id: String in simulation.state.sorted_person_ids():
-		var person: Dictionary = simulation.state.people[person_id]
-		if person["at"] == Records.AT_INSIDE:
-			if not _occupants_now.has(person["place_id"]):
-				_occupants_now[person["place_id"]] = []
-			(_occupants_now[person["place_id"]] as Array).append(person)
-
-
 ## The size of a line of text in the map's font, measured once.
 func _text_size(text: String, size: int) -> Vector2:
 	var key: String = "%d|%s" % [size, text]
@@ -2681,7 +2960,7 @@ func _anyone_awake(building_id: String) -> bool:
 	return int(counts[0]) > int(counts[1])
 
 
-func _draw_building(building: Dictionary, is_home: bool, hovered: bool) -> void:
+func _draw_building(building: Dictionary) -> void:
 	var id: String = building["id"]
 	var rect: Rect2 = _building_rect(building)
 	var x0: float = rect.position.x
@@ -2690,14 +2969,13 @@ func _draw_building(building: Dictionary, is_home: bool, hovered: bool) -> void:
 	var y1: float = rect.end.y
 	var h: float = _wall_height(building)
 	if is_garage(building):
-		_draw_garage(building, rect, h, is_home, hovered)
+		_draw_garage(building, rect, h)
 		return
 	var store: bool = _is_store(building)
 	var siding: Color = store_wall(building) if store else _pick(SIDING, id)
 	var roof: Color = Color(0.40, 0.38, 0.36) if store else _pick(ROOFS, id + "roof")
 	var edge: Color = _tint(COLOR_OUTLINE.lerp(siding, 0.35))
 	var lit: bool = _night > 0.2 and _anyone_awake(id)
-	var shapes: Array = []
 	var style: Dictionary = _styles.get(id, {})
 	var porch: bool = style.get("porch", false)
 	var door_seen: bool = _faces_viewer(style.get("out", Vector2(0, 1)))
@@ -2710,8 +2988,6 @@ func _draw_building(building: Dictionary, is_home: bool, hovered: bool) -> void:
 	var east: PackedVector2Array = PackedVector2Array([_p3(x1, y0, 0), _p3(x1, y1, 0), _p3(x1, y1, h), _p3(x1, y0, h)])
 	_face(south, _tint(siding), edge)
 	_face(east, _tint(siding.darkened(0.16)), edge)
-	shapes.append(south)
-	shapes.append(east)
 	if not store or is_frame(building):
 		_draw_clapboard(Vector2(x0, y0), Vector2(x1, y0), h, _tint(siding.darkened(0.10)))
 		_draw_clapboard(Vector2(x1, y0), Vector2(x1, y1), h, _tint(siding.darkened(0.24)))
@@ -2733,7 +3009,6 @@ func _draw_building(building: Dictionary, is_home: bool, hovered: bool) -> void:
 		_face(PackedVector2Array([_p3(x1, y0, h), _p3(x1, y1, h), _p3(x1, y1, h + lip), _p3(x1, y0, h + lip)]), _tint(siding.darkened(0.2)), edge)
 		# A coping of light stone along the top of the parapet.
 		_cv.draw_polyline(PackedVector2Array([_p3(x0, y0, h + lip), _p3(x1, y0, h + lip), _p3(x1, y1, h + lip)]), _tint(Color(0.90, 0.86, 0.78)), maxf(1.5, 0.4 * FOOT * _scale))
-		shapes.append(top)
 		_draw_store_sign(building, h + lip)
 	else:
 		if porch and door_seen:
@@ -2742,19 +3017,13 @@ func _draw_building(building: Dictionary, is_home: bool, hovered: bool) -> void:
 			_draw_stoop(building, style)
 		if style.get("bay", false):
 			_draw_bay(id, style, siding, roof, lit)
-		shapes.append_array(_draw_gable_roof(building, rect, h, siding, roof, edge))
-
-	if is_home or hovered:
-		var outline: Color = MUSTARD if is_home else Color(1, 1, 1, 0.9)
-		for shape: PackedVector2Array in shapes:
-			_cv.draw_polyline(_closed(shape), Color(outline, 0.9), 2.0 if hovered else 1.5, true)
-	_building_shapes[id] = shapes
+		_draw_gable_roof(building, rect, h, siding, roof, edge)
 
 
 ## An outbuilding: one low story under a flat roof with a slight lip, in
 ## the colour of its mapped construction, and a wide door on the wall toward
 ## the street when that wall faces the viewer. No windows, no chimney.
-func _draw_garage(building: Dictionary, rect: Rect2, h: float, is_home: bool, hovered: bool) -> void:
+func _draw_garage(building: Dictionary, rect: Rect2, h: float) -> void:
 	var x0: float = rect.position.x
 	var x1: float = rect.end.x
 	var y0: float = rect.position.y
@@ -2791,13 +3060,6 @@ func _draw_garage(building: Dictionary, rect: Rect2, h: float, is_home: bool, ho
 	_face(PackedVector2Array([_p3(x0, y0, h), _p3(x1, y0, h), _p3(x1, y0, h + lip), _p3(x0, y0, h + lip)]), _tint(wall.darkened(0.3)), edge)
 	_face(PackedVector2Array([_p3(x1, y0, h), _p3(x1, y1, h), _p3(x1, y1, h + lip), _p3(x1, y0, h + lip)]), _tint(wall.darkened(0.38)), edge)
 	_face(top, _tint(Color(0.36, 0.35, 0.34)), edge)
-	var shapes: Array = [south, east, top]
-	if is_home or hovered:
-		var outline: Color = MUSTARD if is_home else Color(1, 1, 1, 0.9)
-		for shape: PackedVector2Array in shapes:
-			_cv.draw_polyline(_closed(shape), Color(outline, 0.9), 2.0 if hovered else 1.5, true)
-	_building_shapes[building["id"]] = shapes
-
 
 func _draw_clapboard(a: Vector2, b: Vector2, h: float, color: Color) -> void:
 	if _scale * 2.0 * FOOT < 3.0:
@@ -2911,14 +3173,13 @@ func _draw_wall_openings(building: Dictionary, a: Vector2, b: Vector2, lit: bool
 
 
 ## A gabled roof, ridge along the longer side. Returns the roof faces drawn.
-func _draw_gable_roof(building: Dictionary, rect: Rect2, h: float, siding: Color, roof: Color, edge: Color) -> Array:
+func _draw_gable_roof(building: Dictionary, rect: Rect2, h: float, siding: Color, roof: Color, edge: Color) -> void:
 	var o: float = 1.5 * FOOT
 	var rise: float = _roof_rise(building)
 	var x0: float = rect.position.x
 	var x1: float = rect.end.x
 	var y0: float = rect.position.y
 	var y1: float = rect.end.y
-	var faces: Array = []
 	var roof_edge: Color = _tint(roof.darkened(0.35))
 	if rect.size.y >= rect.size.x:
 		var xm: float = (x0 + x1) / 2.0
@@ -2935,7 +3196,6 @@ func _draw_gable_roof(building: Dictionary, rect: Rect2, h: float, siding: Color
 		_draw_chimney(_chimneys.get(building["id"], Vector3.ZERO), h + rise * 0.6)
 		if _styles.get(building["id"], {}).get("dormer", false):
 			_draw_dormer(building, rect, h, rise, siding, roof)
-		faces.append_array([gable, back, front])
 	else:
 		var ym: float = (y0 + y1) / 2.0
 		var gable: PackedVector2Array = PackedVector2Array([_p3(x1, y0, h), _p3(x1, y1, h), _p3(x1, ym, h + rise)])
@@ -2950,8 +3210,6 @@ func _draw_gable_roof(building: Dictionary, rect: Rect2, h: float, siding: Color
 		_draw_roof_trim(front, [front[1], front[2]], [back[1], back[2]], roof)
 		if _styles.get(building["id"], {}).get("dormer", false):
 			_draw_dormer(building, rect, h, rise, siding, roof)
-		faces.append_array([gable, back, front])
-	return faces
 
 
 func _draw_gable_window(a: Vector2, b: Vector2, h: float, rise: float) -> void:
@@ -3027,69 +3285,6 @@ func _draw_store_sign(building: Dictionary, top: float) -> void:
 	_cv.draw_style_box(_tag_box, tag_rect)
 	_cv.draw_string(_font, tag_rect.position + Vector2(5, tag_size + 1.0), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, tag_size, Color.WHITE)
 
-
-## Small pills over houses: how many are inside, and which house is yours.
-func _draw_building_badges(home_id: String) -> void:
-	# The home's pills first; where houses stand close (zoomed out on a long
-	# street) a count that would cover another building's pill is left out.
-	var taken: Array[Rect2] = []
-	_home_pill_rect = Rect2()
-	var order: Array = _building_ids.duplicate()
-	if order.has(home_id):
-		order.erase(home_id)
-		order.push_front(home_id)
-	for building_id: String in order:
-		var building: Dictionary = area.buildings[building_id]
-		var rect: Rect2 = _building_rect(building)
-		var top: Vector2 = _p3(rect.get_center().x, rect.get_center().y, _wall_height(building) + _roof_rise(building))
-		var lines: Array[String] = []
-		var counts: Array = _inside.get(building_id, [0, 0])
-		var inside: int = counts[0]
-		var asleep: int = counts[1]
-		if inside > 0:
-			if asleep == inside:
-				lines.append("%d asleep" % asleep)
-			elif asleep > 0:
-				lines.append("%d in, %d asleep" % [inside, asleep])
-			else:
-				lines.append("%d inside" % inside)
-		var lift: float = 38.0 * sqrt(_zoom) if _is_store(building) else 10.0
-		# Pills for a building off the map are not pushed onto it.
-		if not _label_area.grow(10.0).has_point(top - Vector2(0, lift + 9.0)):
-			continue
-		# When the map's edge pushes the pills down, they stack downward
-		# instead of covering one another.
-		var previous: Rect2 = Rect2()
-		if building_id == home_id:
-			var text: String = "Your home"
-			var width: float = _text_size(text, 12).x + 14.0
-			var pill: Rect2 = Rect2(top - Vector2(width / 2.0, lift + 22.0), Vector2(width, 18))
-			pill.position = _nudge_in(pill.position, pill.size)
-			previous = pill
-			taken.append(pill)
-			_home_pill_rect = pill
-			_cv.draw_style_box(_home_pill, pill)
-			_cv.draw_string(_font, pill.position + Vector2(7, 13), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, PAPER)
-			lift += 22.0
-		for text: String in lines:
-			var width: float = _text_size(text, 11).x + 12.0
-			var pill: Rect2 = Rect2(top - Vector2(width / 2.0, lift + 18.0), Vector2(width, 16))
-			pill.position = _nudge_in(pill.position, pill.size)
-			if previous.has_area() and pill.intersects(previous):
-				pill.position.y = previous.end.y + 2.0
-			var covers: bool = false
-			for other: Rect2 in taken:
-				if other != previous and other.intersects(pill.grow(1.0)):
-					covers = true
-			if covers:
-				continue
-			previous = pill
-			taken.append(pill)
-			_cv.draw_style_box(_pill_box, pill)
-			_cv.draw_string(_font, pill.position + Vector2(6, 12), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(1, 1, 1, 0.95))
-
-
-# --- Building details ----------------------------------------------------------
 
 ## A world point (inches) at a height above the ground.
 func _pv(point: Vector2, z: float) -> Vector2:
@@ -3468,26 +3663,17 @@ func _draw_pole(pole: Dictionary) -> void:
 ## One piece of the wires between two poles: three power lines on the
 ## crossarm and a telephone line lower down, each sagging between the poles.
 func _draw_wire(index: int) -> void:
-	if _wire_lines[index] == null:
-		var wire: Dictionary = _wires[index]
-		var a: Vector2 = wire["a"]
-		var b: Vector2 = wire["b"]
-		var across: Vector2 = wire["across"]
-		var t0: float = wire["t0"]
-		var t1: float = wire["t1"]
-		var runs: Array[PackedVector2Array] = []
-		for spec: Array in [[-2.7, 24.0, 1.8], [0.0, 24.0, 1.8], [2.7, 24.0, 1.8], [0.0, 19.6, 2.4]]:
-			var off: Vector2 = across * float(spec[0]) * FOOT
-			var points: PackedVector2Array = PackedVector2Array()
-			for step: int in 4:
-				var t: float = lerpf(t0, t1, float(step) / 3.0)
-				points.append(_pv(a.lerp(b, t) + off, (float(spec[1]) - float(spec[2]) * sin(t * PI)) * FOOT))
-			runs.append(points)
-		_wire_lines[index] = runs
-	var color: Color = Color(_tint(COLOR_WIRE), 0.5)
-	for points: PackedVector2Array in _wire_lines[index]:
-		for step: int in points.size() - 1:
-			_cv.draw_line(points[step], points[step + 1], color, 1.0, true)
+	var wire: Dictionary = _wires[index]
+	var a: Vector2 = wire["a"]
+	var b: Vector2 = wire["b"]
+	var color: Color = Color(_tint(COLOR_WIRE), 0.26)
+	for spec: Array in [[-2.7, 24.0, 1.8], [0.0, 24.0, 1.8], [2.7, 24.0, 1.8], [0.0, 19.6, 2.4]]:
+		var off: Vector2 = (wire["across"] as Vector2) * float(spec[0]) * FOOT
+		var points: PackedVector2Array = PackedVector2Array()
+		for step: int in 4:
+			var t: float = lerpf(wire["t0"], wire["t1"], float(step) / 3.0)
+			points.append(_pv(a.lerp(b, t) + off, (float(spec[1]) - float(spec[2]) * sin(t * PI)) * FOOT))
+		_cv.draw_polyline(points, color, 1.0, true)
 
 
 func _draw_hydrant(hydrant: Dictionary) -> void:
@@ -3611,18 +3797,13 @@ func _draw_tulips(row: Dictionary) -> void:
 
 func _draw_lawn_texture() -> void:
 	var stripe: Color = _tint(Color(0.86, 0.95, 0.66, 0.08))
-	if _stripe_shapes.is_empty():
-		for band: Array in _stripes:
-			var p: Vector2 = band[0]
-			var q: Vector2 = band[1]
-			_stripe_shapes.append(PackedVector2Array([_iso(p.x, p.y), _iso(q.x, p.y), _iso(q.x, q.y), _iso(p.x, q.y)]))
-	for shape: PackedVector2Array in _stripe_shapes:
-		_fill(shape, stripe)
+	for band: Array in _stripes:
+		var p: Vector2 = band[0]
+		var q: Vector2 = band[1]
+		_fill(PackedVector2Array([_iso(p.x, p.y), _iso(q.x, p.y), _iso(q.x, q.y), _iso(p.x, q.y)]), stripe)
 	for patch: Dictionary in _patches:
 		var at: Vector2 = _iso(patch["x"], patch["y"])
 		var radius: float = float(patch["r"]) * _scale * 1.4
-		if at.x < -radius or at.x > VIEW_SIZE.x + radius or at.y < -radius or at.y > VIEW_SIZE.y + radius:
-			continue
 		_cv.draw_texture_rect(_blotch, Rect2(at.x - radius, at.y - radius * 0.5, radius * 2.0, radius), false, _tint(Color(patch["color"], 1.0)))
 
 
@@ -3655,7 +3836,7 @@ func _draw_mist() -> void:
 		var at: Vector2 = _iso(float(mist["x"]) + drift, float(mist["y"]) + drift * 0.4)
 		var radius: float = float(mist["r"]) * _scale * 1.4
 		var width: float = radius * float(mist["stretch"])
-		if at.x < -width or at.x > VIEW_SIZE.x + width or at.y < -radius or at.y > VIEW_SIZE.y + radius:
+		if not _clip.grow(width).has_point(at):
 			continue
 		var breathe: float = 0.75 + 0.25 * sin(now * 0.17 * speed + phase * 2.0)
 		_cv.draw_texture_rect(_mist_puff, Rect2(at.x - width, at.y - radius * 0.45, width * 2.0, radius * 0.9), false,
@@ -3707,7 +3888,7 @@ func _draw_golden_light() -> void:
 	var strength: float = _golden * (1.0 - _night)
 	if strength < 0.02:
 		return
-	var sun: Vector2 = Vector2(-1.0, -0.5).normalized() if simulation.clock.minute_of_day > 750 else Vector2(1.0, 0.5).normalized()
+	var sun: Vector2 = Vector2(-1.0, -0.5).normalized() * _turn * (1.0 if simulation.clock.minute_of_day > 750 else -1.0)
 	var centre: Vector2 = map_rect.get_center()
 	var corners: PackedVector2Array = PackedVector2Array([Vector2.ZERO, Vector2(VIEW_SIZE.x, 0), VIEW_SIZE, Vector2(0, VIEW_SIZE.y)])
 	var colors: PackedColorArray = PackedColorArray()
@@ -3876,22 +4057,19 @@ func _draw_fence(index: int) -> void:
 	var a: Vector2 = fence[0]
 	var b: Vector2 = fence[1]
 	var height: float = 3.0 * FOOT
-	if _fence_lines[index] == null:
-		# The pickets, as one batch of lines.
-		var pickets: PackedVector2Array = PackedVector2Array()
-		var step: float = 2.0 * FOOT if _zoom >= 1.4 else 4.0 * FOOT
-		var length: float = a.distance_to(b)
-		var at: float = 0.0
-		while at <= length:
-			var p: Vector2 = a.lerp(b, at / length)
-			pickets.append(_p3(p.x, p.y, 0.0))
-			pickets.append(_p3(p.x, p.y, height))
-			at += step
-		_fence_lines[index] = pickets
-	_cv.draw_line(_p3(a.x, a.y, height * 0.7), _p3(b.x, b.y, height * 0.7), _tint(COLOR_FENCE.darkened(0.25)), 1.0)
-	var lines: PackedVector2Array = _fence_lines[index]
-	if lines.size() >= 2:
-		_cv.draw_multiline(lines, _tint(COLOR_FENCE), 1.0)
+	# The pickets, as one batch of lines.
+	var pickets: PackedVector2Array = PackedVector2Array()
+	var step: float = (1.0 if _zoom >= 2.2 else (2.0 if _zoom >= 1.4 else 4.0)) * FOOT
+	var length: float = a.distance_to(b)
+	var at: float = 0.0
+	while at <= length:
+		var p: Vector2 = a.lerp(b, at / length)
+		pickets.append(_p3(p.x, p.y, 0.0))
+		pickets.append(_p3(p.x, p.y, height))
+		at += step
+	_cv.draw_line(_p3(a.x, a.y, height * 0.7), _p3(b.x, b.y, height * 0.7), _tint(COLOR_FENCE.darkened(0.25)), maxf(1.0, 0.25 * FOOT * _scale))
+	if pickets.size() >= 2:
+		_cv.draw_multiline(pickets, _tint(COLOR_FENCE), maxf(1.0, 0.3 * FOOT * _scale))
 
 
 func _draw_flowers(bed: Dictionary) -> void:
@@ -4021,6 +4199,7 @@ func _draw_birds() -> void:
 
 # --- A cat and a dog ---------------------------------------------------------------
 
+
 ## Where the cat and the dog are this frame. They keep wall-clock time, not
 ## the game's, so they go about their business while the game is paused;
 ## after dark both are curled up asleep.
@@ -4106,7 +4285,7 @@ func _draw_zzz(at: Vector2, k: float) -> void:
 func _draw_cat() -> void:
 	var at: Vector3 = _cat_now["at"]
 	var feet: Vector2 = _p3(at.x, at.y, at.z)
-	var k: float = clampf(1.1 * sqrt(_zoom), 0.9, 1.9)
+	var k: float = _figure_height / 26.0
 	var f: float = _cat_now["face"]
 	var coat: Color = _animal_light(_cat["coat"])
 	var dark: Color = _animal_light((_cat["coat"] as Color).darkened(0.35))
@@ -4148,7 +4327,7 @@ func _draw_cat() -> void:
 func _draw_dog() -> void:
 	var at: Vector3 = _dog_now["at"]
 	var feet: Vector2 = _p3(at.x, at.y, 0.0)
-	var k: float = clampf(1.3 * sqrt(_zoom), 1.1, 2.3)
+	var k: float = _figure_height / 22.0
 	var f: float = _dog_now["face"]
 	var coat: Color = _animal_light(_dog["coat"])
 	var ear: Color = _animal_light(_dog["ear"])
@@ -4185,313 +4364,473 @@ func _draw_dog() -> void:
 	_fill(PackedVector2Array([head + Vector2(-1.9 * f * k, -1.6 * k), head + Vector2(0.2 * f * k, -1.9 * k), head + Vector2(-1.5 * f * k, 1.9 * k)]), ear)
 
 
-# --- People ------------------------------------------------------------------
-
-## Where to draw a person this frame: along the path walked in the latest minute.
-func _animated_position(person: Dictionary) -> Vector2:
-	var trail: Array = _trails.get(person["id"], [])
-	if trail.size() < 2 or minute_fraction >= 1.0:
-		return to_screen([person["x"], person["y"]])
-	var total: float = 0.0
-	for index: int in trail.size() - 1:
-		total += to_screen(trail[index]).distance_to(to_screen(trail[index + 1]))
-	var remaining: float = total * minute_fraction
-	for index: int in trail.size() - 1:
-		var a: Vector2 = to_screen(trail[index])
-		var b: Vector2 = to_screen(trail[index + 1])
-		var length: float = a.distance_to(b)
-		if remaining <= length and length > 0.0:
-			return a.lerp(b, remaining / length)
-		remaining -= length
-	return to_screen(trail[trail.size() - 1])
-
-
-func _is_walking(person_id: String) -> bool:
-	var trail: Array = _trails.get(person_id, [])
-	return trail.size() >= 2 and minute_fraction < 1.0
-
-
-func _is_child(person: Dictionary) -> bool:
-	return SimDate.age_on(person["birth_day"], simulation.clock.day_index) < CHILD_AGE
-
-
-func _layout_people() -> void:
-	_screen_positions.clear()
-	_figure_scales.clear()
-	var visible: Array = []
-	var base: float = clampf(1.2 * sqrt(_zoom), 1.0, 2.0)
-	for person_id: String in simulation.state.sorted_person_ids():
-		var person: Dictionary = simulation.state.people[person_id]
-		if person["at"] == Records.AT_OUTSIDE or _is_walking(person_id):
-			_screen_positions[person_id] = _animated_position(person)
-			_figure_scales[person_id] = base * (0.72 if _is_child(person) else 1.0)
-			visible.append(person)
-	# People standing on the same spot are spread out so each can be seen.
-	var taken: Dictionary = {}
-	for person: Dictionary in visible:
-		var spot: Vector2i = Vector2i((_screen_positions[person["id"]] as Vector2).round())
-		var count: int = taken.get(spot, 0)
-		taken[spot] = count + 1
-		if count > 0:
-			var side: float = 1.0 if count % 2 == 1 else -1.0
-			_screen_positions[person["id"]] += Vector2(FAN_SPACING * side * float((count + 1) / 2), 2.0 * float(count))
-
-
-## Where a figure's chest is, for lines and clicks.
-func _chest(person_id: String) -> Vector2:
-	return (_screen_positions[person_id] as Vector2) - Vector2(0, 11.0 * float(_figure_scales[person_id]))
-
-
-func _draw_talk_lines() -> void:
-	for person_id: String in _screen_positions:
-		var action: Dictionary = simulation.state.people[person_id]["action"]
-		if not action.is_empty() and action["kind"] == "talk" and _screen_positions.has(action["other_id"]) and person_id < String(action["other_id"]):
-			var a: Vector2 = _chest(person_id)
-			var b: Vector2 = _chest(action["other_id"])
-			var length: float = a.distance_to(b)
-			var dots: int = maxi(2, int(length / 7.0))
-			var phase: float = fmod(float(Time.get_ticks_msec()) / 400.0, 1.0)
-			for index: int in dots:
-				var t: float = (float(index) + phase) / float(dots)
-				_cv.draw_circle(a.lerp(b, t) - Vector2(0, sin(t * PI) * 6.0), 1.6, Color(COLOR_TALK, 0.9))
-
-
-func _draw_person(person: Dictionary, hovered: bool) -> void:
-	var id: String = person["id"]
-	var feet: Vector2 = _screen_positions[id]
-	var k: float = _figure_scales[id]
-	var players: bool = simulation.state.households[person["household_id"]]["player_controlled"]
-	var now: float = float(Time.get_ticks_msec())
-	var talking: bool = not person["action"].is_empty() and person["action"]["kind"] == "talk"
-	var walking: bool = _is_walking(id)
-	var body: Color = _pick(PLAYER_CLOTHES, id) if players else _pick(CLOTHES, id)
-	var person_light: Color = Color.WHITE.lerp(_ambient, 0.6)
-
-	if id == selected_id:
-		_ellipse(feet, 9.0 * k, 0.45, Color(1, 1, 1, 0.95))
-		_ellipse(feet, 7.0 * k, 0.45, Color(MUSTARD, 0.9))
-	elif hovered:
-		_ellipse(feet, 8.0 * k, 0.45, Color(1, 1, 1, 0.7))
-	if talking:
-		var pulse: float = 0.5 + 0.5 * sin(now / 180.0)
-		_cv.draw_arc(feet - Vector2(0, 1), (9.0 + 2.0 * pulse) * k, 0.0, TAU, 24, Color(COLOR_TALK, 0.9), 2.0)
-
-	var swing: float = sin(now / 85.0) * 2.4 * k if walking else 0.0
-	var bob: float = absf(sin(now / 85.0)) * 1.0 * k if walking else 0.0
-	var hip: Vector2 = feet - Vector2(0, 6.5 * k + bob)
-	var legs: Color = _lit_by(person_light, Color(0.25, 0.22, 0.22))
-	_cv.draw_line(hip + Vector2(-1.2 * k, 0), feet + Vector2(-1.5 * k + swing, 0), legs, 2.0 * k)
-	_cv.draw_line(hip + Vector2(1.2 * k, 0), feet + Vector2(1.5 * k - swing, 0), legs, 2.0 * k)
-	var shoulders: Vector2 = hip - Vector2(0, 7.5 * k)
-	var torso: PackedVector2Array = PackedVector2Array([
-		hip + Vector2(-3.4 * k, 0.5), hip + Vector2(3.4 * k, 0.5),
-		shoulders + Vector2(3.0 * k, 0), shoulders + Vector2(-3.0 * k, 0)])
-	_fill(torso, _lit_by(person_light, body))
-	_outline(torso, _lit_by(person_light, body.darkened(0.45)))
-	var sleeve: Color = _lit_by(person_light, body.darkened(0.15))
-	# A short wave hello when a conversation starts: the arm on the side of
-	# the other person goes up and wags.
-	var wave_side: float = 0.0
-	if _waves.has(id):
-		var wave_age: int = int(now) - int(_waves[id])
-		if wave_age >= WAVE_MS:
-			_waves.erase(id)
-		else:
-			var other_id: String = person["action"].get("other_id", "") if talking else ""
-			wave_side = -1.0 if _screen_positions.has(other_id) and (_screen_positions[other_id] as Vector2).x < feet.x else 1.0
-			var raise: float = clampf(float(wave_age) / 140.0, 0.0, 1.0) * clampf(float(WAVE_MS - wave_age) / 200.0, 0.0, 1.0)
-			var wag: float = sin(float(wave_age) / 70.0) * 1.6 * k
-			var shoulder: Vector2 = shoulders + Vector2(3.0 * k * wave_side, 0.5)
-			var rest: Vector2 = hip + Vector2(3.8 * k * wave_side, -1.0)
-			var hand: Vector2 = rest.lerp(shoulders + Vector2(6.2 * k * wave_side + wag, -6.5 * k), raise)
-			_cv.draw_line(shoulder, hand, sleeve, 1.6 * k)
-			_cv.draw_circle(hand, 1.3 * k, _lit_by(person_light, COLOR_SKIN))
-	if wave_side >= 0.0:
-		_cv.draw_line(shoulders + Vector2(-3.0 * k, 0.5), hip + Vector2(-3.8 * k, -1.0 - swing * 0.4), sleeve, 1.6 * k)
-	if wave_side <= 0.0:
-		_cv.draw_line(shoulders + Vector2(3.0 * k, 0.5), hip + Vector2(3.8 * k, -1.0 + swing * 0.4), sleeve, 1.6 * k)
-	var head: Vector2 = shoulders - Vector2(0, 3.4 * k)
-	_cv.draw_circle(head, 3.2 * k, _lit_by(person_light, COLOR_SKIN))
-	_cv.draw_arc(head, 3.2 * k, PI * 1.05, PI * 1.95, 10, _lit_by(person_light, _pick(HAIR, id + "hair")), 2.2 * k)
-	_cv.draw_arc(head, 3.2 * k, 0.0, TAU, 16, _lit_by(person_light, COLOR_SKIN.darkened(0.4)), 1.0)
-	if id == selected_id:
-		var bounce: float = sin(now / 220.0) * 2.0
-		var tip: Vector2 = head - Vector2(0, 9.0 * k + bounce)
-		_fill(PackedVector2Array([tip, tip + Vector2(-4.5, -6), tip + Vector2(4.5, -6)]), MUSTARD)
-		_cv.draw_polyline(PackedVector2Array([tip, tip + Vector2(-4.5, -6), tip + Vector2(4.5, -6), tip]), INK, 1.0, true)
-
-
 func _lit_by(light: Color, color: Color) -> Color:
 	return Color(color.r * light.r, color.g * light.g, color.b * light.b, color.a)
 
 
-func _draw_bubbles() -> void:
+# --- People ------------------------------------------------------------------
+
+enum {POSE_STAND, POSE_WALK, POSE_SIT, POSE_WAVE}
+const POSE_WORDS: Array[String] = ["stand", "walk", "sit", "wave"]
+const MOODS: Array[String] = ["happy", "fine", "low"]
+
+
+## Puts each figure where its person is, in the right pose, at the right
+## depth among the houses and trees. Nothing is drawn but a pose not seen
+## before at this size.
+func _update_figures() -> void:
 	var now: int = Time.get_ticks_msec()
-	var placed: Array[Rect2] = []
-	# The household's bubbles and fresh news first; on a crowded street a
-	# neighbor's older bubble that would have to stack far from its figure is
-	# left out (hover still shows it), so the map stays readable.
-	var first: Array[String] = []
-	var fresh: Array[String] = []
-	var rest: Array[String] = []
-	for person_id: String in _screen_positions:
-		var bubble: Dictionary = _bubbles.get(person_id, {})
-		var person: Dictionary = simulation.state.people[person_id]
-		if person_id == selected_id or person_id == _frame_hovered_person or _is_players_person(person):
-			first.append(person_id)
-		elif not bubble.is_empty() and now - int(bubble["since"]) < BUBBLE_FRESH_MS:
-			fresh.append(person_id)
-		else:
-			rest.append(person_id)
-	var minor_from: int = first.size()
-	first.append_array(fresh)
-	first.append_array(rest)
-	for order: int in first.size():
-		var person_id: String = first[order]
-		var person: Dictionary = simulation.state.people[person_id]
-		var bubble: Dictionary = _bubbles.get(person_id, {})
-		var text: String = person["given_name"]
-		var since: int = 0
-		if not bubble.is_empty():
-			var activity: String = bubble["text"]
-			text = "%s: %s%s" % [person["given_name"], activity.left(1).to_lower(), activity.substr(1)]
-			since = bubble["since"]
-		var k: float = _figure_scales[person_id]
-		# Off the map (or under a panel): no bubble, rather than one pushed
-		# to the edge away from its figure.
-		if not _label_area.grow(4.0).has_point(_screen_positions[person_id]):
+	var light: Color = Color.WHITE.lerp(_ambient, 0.6)
+	var me: String = _me()
+	var view: Rect2 = Rect2(Vector2.ZERO, VIEW_SIZE).grow(_figure_height * 1.6)
+	var size: float = _figure_height / _figure_baked / _scale
+	var used: Dictionary = {}
+	for person_id: String in _figures:
+		var figure: Figure = _figures[person_id]
+		if not _screen_positions.has(person_id) or not view.has_point(_screen_positions[person_id]):
+			_show(figure, false)
 			continue
-		var head_top: Vector2 = (_screen_positions[person_id] as Vector2) - Vector2(0, 21.0 * k)
-		var shown: int = _bubble_shown(person_id, person)
-		if shown == 0:
-			continue
-		if shown == 1:
-			_draw_name_tag(head_top, person["given_name"])
-			continue
-		# The bubble sits to the right unless that would cover someone else.
-		var size: Vector2 = _text_size(text, 12) + Vector2(14, 8)
-		var right: Rect2 = Rect2(head_top + Vector2(6, -size.y), size).grow(4.0)
-		var covered: bool = false
-		for other_id: String in _screen_positions:
-			if other_id != person_id and right.has_point(_chest(other_id)):
-				covered = true
-		var anchor: Vector2 = head_top + (Vector2(-6 - size.x, 0) if covered else Vector2(6, 0))
-		# Stack upward past bubbles already drawn rather than cover them.
-		var moved: bool = true
-		while moved:
-			moved = false
-			var box: Rect2 = Rect2(anchor - Vector2(0, size.y), size).grow(1.0)
-			for other: Rect2 in placed:
-				if other.intersects(box):
-					anchor.y = other.position.y - 1.0
-					moved = true
-		var natural: Vector2 = head_top + (Vector2(-6 - size.x, 0) if covered else Vector2(6, 0))
-		# A stack that would rise past the top of the label area flips below the figure.
-		var below: bool = anchor.y - size.y < _label_area.position.y + 5.0
-		if below:
-			# Near the top of the map the stack would leave it: hang the
-			# bubble under the figure's feet instead, stacking downward.
-			anchor.y = (_screen_positions[person_id] as Vector2).y + 6.0 + size.y
-			moved = true
-			while moved:
-				moved = false
-				var box: Rect2 = Rect2(anchor - Vector2(0, size.y), size).grow(1.0)
-				for other: Rect2 in placed:
-					if other.intersects(box):
-						anchor.y = other.end.y + 1.0 + size.y
-						moved = true
-		if order >= minor_from and (absf(anchor.y - natural.y) > size.y * CROWD_STACK
-				or _home_pill_rect.intersects(Rect2(anchor - Vector2(0, size.y), size))):
-			continue
-		anchor = _nudge_in(anchor - Vector2(0, size.y), size) + Vector2(0, size.y)
-		if order >= minor_from:
-			# Pushed back inside the map, it may now cover one already drawn.
-			var nudged: Rect2 = Rect2(anchor - Vector2(0, size.y), size)
-			var overlaps: bool = false
-			for other: Rect2 in placed:
-				if other.intersects(nudged):
-					overlaps = true
-			if overlaps:
-				continue
-		placed.append(Rect2(anchor - Vector2(0, size.y), size))
-		var tail: bool = not below and is_equal_approx(anchor.y, natural.y) and absf(anchor.x - natural.x) < size.x - 16.0
-		_draw_bubble(anchor, text, now - since, head_top if tail else Vector2.INF)
+		_show(figure, true)
+		var at: Vector2 = (_screen_positions[person_id] - _offset) / _scale
+		figure.position = at
+		figure.scale = Vector2(size, size)
+		var mine: bool = person_id == me
+		var porch: String = _porch_at(_places[person_id]) if _walkers.has(person_id) else ""
+		var hidden_now: bool = mine and (porch != "" or _stands_behind(at))
+		# In front of the last still thing that stands behind them; the main
+		# character, when something hides them, is shown over it as a shape.
+		var index: int = TOP_INDEX
+		if not hidden_now:
+			var slot: int = _static_depths.bsearch(at.y + 1.0, false)
+			var count: int = used.get(slot, 0)
+			used[slot] = count + 1
+			index = _static_slot(slot) + mini(count, 31)
+			if porch != "":
+				# Under the porch roof, on the way in or out.
+				index = _static_slot(_static_index[porch])
+		if index != figure.draw_index:
+			figure.draw_index = index
+			_set_draw_index(figure, index)
+		if hidden_now != figure.hidden_behind:
+			figure.hidden_behind = hidden_now
+			figure.material = _silhouette if hidden_now else null
+		figure.self_modulate = light
+		_show_pose(figure, _pose_of(simulation.state.people[person_id], now), mine, light)
 
 
-## Whether a person outdoors gets their bubble under the label mode:
-## 2 the full bubble, 1 a small name tag, 0 nothing.
-func _bubble_shown(person_id: String, person: Dictionary) -> int:
-	var hovered: bool = person_id == _frame_hovered_person
-	if label_mode == LABELS_ALL or person_id == selected_id:
-		return 2
-	if label_mode == LABELS_NONE:
-		return 2 if hovered else 0
-	if _is_players_person(person):
-		return 2
+## The pose, step, way of facing and mood a person is drawn in, as one number.
+func _pose_of(person: Dictionary, now: int) -> int:
+	var id: String = person["id"]
+	var pose: int = POSE_STAND
+	var step: int = 0
+	var facing: int = 1 if float(_faces_to.get(id, 1.0)) < 0.0 else 2   # half turned, left or right
 	var action: Dictionary = person["action"]
-	if not action.is_empty() and action["kind"] == "talk" and simulation.state.people.has(action["other_id"]) \
-			and _is_players_person(simulation.state.people[action["other_id"]]):
-		return 2
-	return 1 if hovered else 0
+	var kind: String = action["kind"] if not action.is_empty() else ""
+	if _walkers.has(id):
+		pose = POSE_WALK
+		step = int(float(_walkers[id]["step"]) / TAU * float(WALK_FRAMES)) % WALK_FRAMES
+		facing = 0 if facing == 1 else 3
+	elif kind == "talk" and _screen_positions.has(action["other_id"]):
+		facing = 0 if (_screen_positions[action["other_id"]] as Vector2).x < (_screen_positions[id] as Vector2).x else 3
+		_faces_to[id] = -1.0 if facing == 0 else 1.0
+	elif kind == "sit_out" and bool(action["started"]):
+		pose = POSE_SIT
+	elif (kind == "play" or kind == "play_together") and bool(action["started"]):
+		# Skipping about on the spot, turning now and then.
+		var beat: int = now + _id_hash(id) % 5000
+		@warning_ignore("integer_division")
+		if beat / 2600 % 3 != 0:
+			pose = POSE_WALK
+			@warning_ignore("integer_division")
+			step = beat / 90 % WALK_FRAMES
+			@warning_ignore("integer_division")
+			facing = 0 if beat / 5200 % 2 == 0 else 3
+	if _waves.has(id):
+		var age: int = now - int(_waves[id])
+		if age >= WAVE_MS:
+			_waves.erase(id)
+		elif pose == POSE_STAND:
+			pose = POSE_WAVE
+			@warning_ignore("integer_division")
+			step = age / 110 % 4
+	var needs: Dictionary = person["needs"]
+	var least: int = mini(mini(int(needs["hunger"]), int(needs["rest"])), mini(int(needs["company"]), int(needs["fun"])))
+	var mood: int = 2 if least < Records.NEED_MAX / 5 else (1 if least < Records.NEED_MAX / 2 else 0)
+	return ((mood * 4 + facing) * 4 + pose) * 16 + step
 
 
-func _is_players_person(person: Dictionary) -> bool:
-	return bool(simulation.state.households[person["household_id"]]["player_controlled"])
+func _show_pose(figure: Figure, pose: int, mine: bool, light: Color) -> void:
+	if figure.baked != _figure_baked:
+		# The zoom has settled on another size: draw the poses again as they
+		# come up.
+		figure.baked = _figure_baked
+		for old: Layer in figure.poses.values() + figure.edges.values():
+			old.queue_free()
+		figure.poses.clear()
+		figure.edges.clear()
+		figure.current = -1
+	if mine != (figure.ring != null):
+		if mine:
+			figure.ring = _figure_layer(figure, _paint_ring)
+			figure.ring.material = null
+			figure.move_child(figure.ring, 0)
+		else:
+			figure.ring.queue_free()
+			figure.ring = null
+	if pose != figure.current or mine == figure.edges.is_empty():
+		if figure.poses.has(figure.current):
+			(figure.poses[figure.current] as Layer).visible = false
+		if figure.edges.has(figure.current):
+			(figure.edges[figure.current] as Layer).visible = false
+		figure.current = pose
+		if mine and not figure.edges.has(pose):
+			var edge: Layer = _figure_layer(figure, _paint_edge.bind(figure.person_id, pose))
+			edge.material = _edge_material
+			figure.move_child(edge, 1 if figure.ring != null else 0)
+			figure.edges[pose] = edge
+		elif not mine and not figure.edges.is_empty():
+			for edge: Layer in figure.edges.values():
+				edge.queue_free()
+			figure.edges.clear()
+		if not figure.poses.has(pose):
+			var picture: Layer = _figure_layer(figure, _paint_pose.bind(figure.person_id, pose))
+			picture.use_parent_material = true
+			figure.poses[pose] = picture
+		(figure.poses[pose] as Layer).visible = true
+		if figure.edges.has(pose):
+			(figure.edges[pose] as Layer).visible = true
+	(figure.poses[pose] as Layer).modulate = light if not figure.hidden_behind else Color.WHITE
 
 
-## A small dark tag with a first name, just over the head.
+func _figure_layer(figure: Figure, painter: Callable) -> Layer:
+	var layer: Layer = Layer.new()
+	layer.painter = painter
+	figure.add_child(layer)
+	return layer
+
+
+func _draw_pose(canvas: CanvasItem, person_id: String, pose: int, feet: Vector2, with_ground: bool) -> void:
+	var step: int = pose % 16
+	@warning_ignore("integer_division")
+	var kind: int = pose / 16 % 4
+	@warning_ignore("integer_division")
+	var facing: float = [-0.9, -0.3, 0.3, 0.9][pose / 64 % 4]
+	@warning_ignore("integer_division")
+	var mood: String = MOODS[pose / 256]
+	var who: Dictionary = _subjects[person_id]
+	var h: float = _figure_baked
+	if with_ground:
+		var reach: float = h * 0.17 * FigureArt.height_factor(who["sex"], who["age"])
+		canvas.draw_colored_polygon(FigureArt._oval(feet, Vector2(reach, reach * 0.42), 18), Color(0.08, 0.10, 0.06, 0.26))
+	if kind == POSE_SIT:
+		_draw_porch_chair(canvas, feet, h * FigureArt.height_factor(who["sex"], who["age"]))
+	var phase: float = 0.0
+	if kind == POSE_WALK:
+		phase = TAU * float(step) / float(WALK_FRAMES)
+	elif kind == POSE_WAVE:
+		phase = PI * 0.5 * float(step)
+	FigureArt.figure(canvas, feet, h, who, POSE_WORDS[kind], phase, facing, mood)
+
+
+func _paint_pose(canvas: CanvasItem, person_id: String, pose: int) -> void:
+	_draw_pose(canvas, person_id, pose, Vector2.ZERO, true)
+
+
+## The main character's pale edge: the same shape, a little to every side.
+func _paint_edge(canvas: CanvasItem, person_id: String, pose: int) -> void:
+	var reach: float = clampf(_figure_baked * 0.045, 1.5, 3.2)
+	for side: int in 6:
+		_draw_pose(canvas, person_id, pose, Vector2.from_angle(TAU * float(side) / 6.0) * reach, false)
+
+
+## The soft ring at the main character's feet.
+func _paint_ring(canvas: CanvasItem) -> void:
+	var r: float = _figure_baked * 0.36
+	canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.45))
+	for glow: int in 3:
+		canvas.draw_circle(Vector2.ZERO, r * (1.0 + 0.16 * float(glow)), Color(1.0, 0.84, 0.36, 0.22))
+	canvas.draw_arc(Vector2.ZERO, r, 0.0, TAU, 40, Color(INK, 0.55), maxf(4.0, r * 0.22), true)
+	canvas.draw_arc(Vector2.ZERO, r, 0.0, TAU, 40, MUSTARD.lightened(0.15), maxf(2.6, r * 0.14), true)
+	canvas.draw_set_transform(Vector2.ZERO)
+
+
+## A plain wooden chair for someone sitting out in front of their home.
+func _draw_porch_chair(canvas: CanvasItem, feet: Vector2, h: float) -> void:
+	var wood: Color = Color(0.62, 0.42, 0.26)
+	var dark: Color = wood.darkened(0.35)
+	var w: float = h * 0.17
+	var seat: float = h * 0.27
+	canvas.draw_rect(Rect2(feet + Vector2(-w, -h * 0.62), Vector2(w * 2.0, h * 0.36)), wood)
+	for slat: int in 3:
+		canvas.draw_rect(Rect2(feet + Vector2(-w * 0.72 + w * 0.56 * float(slat), -h * 0.58), Vector2(w * 0.32, h * 0.28)), wood.lightened(0.18))
+	canvas.draw_rect(Rect2(feet + Vector2(-w, -h * 0.62), Vector2(w * 2.0, h * 0.36)), dark, false, 1.0)
+	for side: float in [-1.0, 1.0]:
+		canvas.draw_line(feet + Vector2(side * w * 0.9, -seat), feet + Vector2(side * w * 0.9, 0), dark, maxf(1.5, h * 0.035))
+	canvas.draw_rect(Rect2(feet + Vector2(-w * 1.05, -seat - h * 0.03), Vector2(w * 2.1, h * 0.05)), wood)
+
+
+## Whether something taller stands between the viewer and this flat point:
+## most of a figure there would be covered by a house, or a tree's crown.
+func _stands_behind(at: Vector2) -> bool:
+	var tall: float = _figure_height / _scale
+	var covered: int = 0
+	var spots: Array[Vector2] = [at - Vector2(0, tall * 0.12), at - Vector2(0, tall * 0.4), at - Vector2(0, tall * 0.65), at - Vector2(0, tall * 0.9)]
+	for spot: Vector2 in spots:
+		var hit: bool = false
+		for building_id: String in _outlines:
+			if float(_depths[building_id]) > at.y and Geometry2D.is_point_in_polygon(spot, _outlines[building_id]):
+				hit = true
+				break
+		if not hit:
+			for tree: Dictionary in _trees:
+				var foot: Vector2 = _flat(Vector2(tree["x"], tree["y"]))
+				var size: float = tree["size"]
+				if foot.y > at.y and spot.distance_to(foot - Vector2(0, size * 1.45)) < size * 1.05:
+					hit = true
+					break
+		covered += int(hit)
+	return covered >= 2
+
+
+## The top of a person's head on the screen.
+func _head_top(person_id: String) -> Vector2:
+	var who: Dictionary = _subjects[person_id]
+	var tall: float = FigureArt.height_factor(who["sex"], who["age"])
+	var action: Dictionary = simulation.state.people[person_id]["action"]
+	if not action.is_empty() and action["kind"] == "sit_out" and not _walkers.has(person_id):
+		tall *= 0.84
+	return (_screen_positions[person_id] as Vector2) - Vector2(0, _figure_height * tall * 1.04)
+
+
+# --- The main character's marks ----------------------------------------------
+
+## Where the pin goes, if one is needed: over the building the main character
+## is in, or at the edge of the view on the side they are when out of it.
+func _update_pin() -> void:
+	var me: String = _me()
+	var place: Vector2 = _person_place(me) if me != "" else Vector2.INF
+	if place == Vector2.INF:
+		_show(_pin, false)
+		return
+	var tip: Vector2 = _iso(place.x, place.y)
+	var indoors: bool = not _screen_positions.has(me)
+	if indoors:
+		tip = _roof_top(simulation.state.people[me]["place_id"]) - Vector2(0, 2)
+	else:
+		tip = _head_top(me)
+	var frame: Rect2 = map_rect.grow(-34.0)
+	var inside: Rect2 = map_rect.grow(-8.0)
+	var out_of_view: bool = not inside.has_point(tip) or tip.y < map_rect.position.y + 58.0
+	if not indoors and not out_of_view:
+		_show(_pin, false)
+		return
+	_show(_pin, true)
+	var direction: Vector2 = Vector2.DOWN
+	if out_of_view:
+		var held: Vector2 = tip.clamp(frame.position, frame.end)
+		direction = (tip - held).normalized() if tip.distance_to(held) > 1.0 else Vector2.UP
+		tip = held + direction * 26.0
+	_pin.position = tip.round()
+	var angle: float = snappedf(direction.angle(), 0.05)
+	_pin_direction = Vector2.from_angle(angle)
+	_refresh(_pin, [me, angle])
+
+
+## Where the middle of a building's roof is on the screen.
+func _roof_top(building_id: String) -> Vector2:
+	var building: Dictionary = area.buildings[building_id]
+	var c: Vector2 = _building_rect(building).get_center()
+	return _p3(c.x, c.y, _wall_height(building) + _roof_rise(building))
+
+
+## A round pin with the main character's face in it, its point at the origin.
+func _draw_pin() -> void:
+	var r: float = 22.0
+	var c: Vector2 = -_pin_direction * (r + 11.0)
+	var across: Vector2 = _pin_direction.orthogonal()
+	_cv.draw_circle(c + Vector2(0, 2), r + 5.0, Color(0, 0, 0, 0.22), true, -1.0, true)
+	_fill(PackedVector2Array([c + across * 14.0, Vector2.ZERO, c - across * 14.0]), INK)
+	_cv.draw_circle(c, r + 4.5, INK, true, -1.0, true)
+	_fill(PackedVector2Array([c + across * 11.5, -_pin_direction * 3.5, c - across * 11.5]), MUSTARD)
+	_cv.draw_circle(c, r + 2.5, MUSTARD, true, -1.0, true)
+	FigureArt.portrait(_cv, Rect2(c - Vector2(r, r), Vector2(r, r) * 2.0), _subjects[_me()], "happy", PAPER, INK)
+
+
+## The steady marker over the main character's head: their name on a gold
+## tag that points down at them. Nobody else has one.
+func _draw_you() -> void:
+	var me: String = _me()
+	if me == "" or _pin.visible or not _screen_positions.has(me):
+		return
+	var tip: Vector2 = _head_top(me) - Vector2(0, 5)
+	var text: String = simulation.state.people[me]["given_name"]
+	var size: Vector2 = Vector2(_text_size(text, 15).x + 18.0, 22.0)
+	var at: Vector2 = tip - Vector2(size.x / 2.0, size.y + 8.0)
+	_fill(PackedVector2Array([tip + Vector2(-9, -9), tip + Vector2(9, -9), tip + Vector2(0, 2)]), INK)
+	_cv.draw_style_box(_you_box, Rect2(at, size))
+	_fill(PackedVector2Array([tip + Vector2(-6.5, -10.5), tip + Vector2(6.5, -10.5), tip + Vector2(0, -2)]), MUSTARD)
+	_cv.draw_string(_font, at + Vector2(9, 16.5), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, INK)
+
+
+## Which house is home, while the main character is somewhere else.
+func _draw_home_pill() -> void:
+	if _home == "" or (_pin.visible and simulation.state.people[_me()]["place_id"] == _home):
+		return
+	var top: Vector2 = _roof_top(_home)
+	if not _label_area.has_point(top):
+		return
+	var text: String = "Home"
+	var size: Vector2 = Vector2(_text_size(text, 13).x + 32.0, 20)
+	var at: Vector2 = _nudge_in(top - Vector2(size.x / 2.0, size.y + 6.0), size).round()
+	var me: String = _me()
+	if me != "" and _screen_positions.has(me) and Rect2(at, size).grow(4.0).intersects(Rect2(_head_top(me) - Vector2(45, 36), Vector2(90, 36))):
+		return
+	_cv.draw_style_box(_home_pill, Rect2(at, size))
+	var roof: Vector2 = at + Vector2(13, 10)
+	_fill(PackedVector2Array([roof + Vector2(-6, 0), roof + Vector2(0, -5.5), roof + Vector2(6, 0)]), PAPER)
+	_cv.draw_rect(Rect2(roof + Vector2(-4, 0), Vector2(8, 5)), PAPER)
+	_cv.draw_string(_font, at + Vector2(24, 14.5), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, PAPER)
+
+
+## The "Show me" marker: a big red arrow bouncing over what is pointed at,
+## or at the edge of the view, pointing that way, while it is out of it.
+func _draw_pointer() -> void:
+	if _pointer_kind == "":
+		return
+	var place: Vector2 = _pointer_place()
+	if place == Vector2.INF:
+		return
+	var tip: Vector2
+	if _pointer_kind == "person" and _screen_positions.has(_pointer_id):
+		tip = _head_top(_pointer_id) - Vector2(0, 6)
+		var feet: Vector2 = _screen_positions[_pointer_id]
+		var spread: float = fmod(float(Time.get_ticks_msec()) / 1200.0, 1.0)
+		_cv.draw_set_transform(feet, 0.0, Vector2(1.0, 0.45))
+		_cv.draw_arc(Vector2.ZERO, _figure_height * (0.3 + 0.4 * spread), 0.0, TAU, 36, Color(CHERRY, 1.0 - spread), 3.0, true)
+		_cv.draw_set_transform(Vector2.ZERO)
+	else:
+		var building_id: String = _pointer_id if _pointer_kind == "building" else str(simulation.state.people[_pointer_id]["place_id"])
+		tip = _roof_top(building_id) - Vector2(0, 8)
+		if _pin.visible and building_id == str(simulation.state.people[_me()]["place_id"]):
+			tip.x += 52.0
+		var line: PackedVector2Array = _outline_on_screen(building_id)
+		_cv.draw_polyline(_closed(line), Color(PAPER, 0.8), 5.0, true)
+		_cv.draw_polyline(_closed(line), CHERRY, 2.5, true)
+	var beat: float = absf(sin(float(Time.get_ticks_msec()) / 260.0))
+	var frame: Rect2 = map_rect.grow(-46.0)
+	if frame.grow(24.0).has_point(tip - Vector2(0, 24)):
+		_draw_arrow(tip - Vector2(0, 14.0 * beat), Vector2.DOWN, 1.0)
+		return
+	var held: Vector2 = tip.clamp(frame.position, frame.end)
+	var direction: Vector2 = (tip - held).normalized() if tip.distance_to(held) > 1.0 else Vector2.UP
+	# Beside the main character's own pin if both are at the same edge.
+	if _pin.visible and _pin.position.distance_to(held) < 70.0:
+		held += direction.orthogonal() * 70.0
+	_draw_arrow(held + direction * (30.0 - 12.0 * beat), direction, 1.15)
+
+
+func _draw_arrow(tip: Vector2, direction: Vector2, size: float) -> void:
+	var across: Vector2 = direction.orthogonal()
+	var shape: PackedVector2Array = PackedVector2Array()
+	for corner: Vector2 in [Vector2(0, 0), Vector2(17, 19), Vector2(8, 19), Vector2(8, 40), Vector2(-8, 40), Vector2(-8, 19), Vector2(-17, 19)]:
+		shape.append(tip + (across * corner.x - direction * corner.y) * size)
+	var line: PackedVector2Array = _closed(shape)
+	_cv.draw_polyline(line, Color(0.15, 0.08, 0.05, 0.45), 8.0, true)
+	_cv.draw_polyline(line, PAPER, 5.0, true)
+	_cv.draw_colored_polygon(shape, CHERRY)
+
+
+# --- Names and what people are doing -------------------------------------------
+
+## Whether the player has a name for someone: the family, and anyone the main
+## character has met. With no main character everybody is known.
+func _knows(person_id: String) -> bool:
+	if main_id == "" or person_id == main_id:
+		return true
+	var people: Dictionary = simulation.state.people
+	return people[person_id]["household_id"] == people[main_id]["household_id"] or simulation.state.have_met(main_id, person_id)
+
+
+## Who the main character is talking with outdoors ("" if nobody).
+func _partner() -> String:
+	var me: String = _me()
+	if me == "":
+		return ""
+	var action: Dictionary = simulation.state.people[me]["action"]
+	if not action.is_empty() and action["kind"] == "talk" and _screen_positions.has(action["other_id"]) and _screen_positions.has(me):
+		return action["other_id"]
+	return ""
+
+
+func _draw_labels() -> void:
+	var me: String = _me()
+	var partner: String = _partner()
+	for person_id: String in _screen_positions:
+		if person_id == me or person_id == _hovered_person or not _label_area.has_point(_screen_positions[person_id]):
+			continue
+		if person_id == partner or (label_mode == LABELS_ALL and _knows(person_id)) or (label_mode == LABELS_HOUSEHOLD and me != "" \
+				and simulation.state.people[person_id]["household_id"] == simulation.state.people[me]["household_id"]):
+			_draw_name_tag(_head_top(person_id), _name_of(person_id))
+	# What the main character has just begun to do, for a few seconds, beside
+	# their marker; the panel says it the rest of the time.
+	if me == "" or label_mode == LABELS_NONE or partner != "" or not _screen_positions.has(me) or not _bubbles.has(me):
+		return
+	var age: int = Time.get_ticks_msec() - int(_bubbles[me]["since"])
+	if age < BUBBLE_FRESH_MS:
+		_draw_bubble(_head_top(me) + Vector2(_text_size(simulation.state.people[me]["given_name"], 15).x / 2.0 + 16.0, -14.0), _bubbles[me]["text"], age)
+
+
+func _name_of(person_id: String) -> String:
+	return simulation.state.people[person_id]["given_name"] if _knows(person_id) else "Someone you haven't met"
+
+
+## A small dark tag with a name, just over the head.
 func _draw_name_tag(head_top: Vector2, text: String) -> void:
-	var size: Vector2 = _text_size(text, 11) + Vector2(10, 4)
+	var size: Vector2 = _text_size(text, 13) + Vector2(14, 3)
 	var at: Vector2 = _nudge_in(head_top - Vector2(size.x / 2.0, size.y + 4.0), size).round()
 	_cv.draw_style_box(_pill_box, Rect2(at, size))
-	_cv.draw_string(_font, at + Vector2(5, size.y - 5.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color.WHITE)
+	_cv.draw_string(_font, at + Vector2(7, size.y - 6.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color.WHITE)
 
 
-## A rounded label with a little tail. A new one pops out and is highlighted
-## for a few seconds.
-func _draw_bubble(anchor: Vector2, text: String, age_ms: int, tail_to: Vector2 = Vector2.INF) -> void:
-	var size: Vector2 = _text_size(text, 12) + Vector2(14, 8)
+## A rounded label whose lower left corner is at anchor. It pops out and
+## fades at the end of its time.
+func _draw_bubble(anchor: Vector2, text: String, age_ms: int) -> void:
+	var size: Vector2 = _text_size(text, 13) + Vector2(16, 7)
+	anchor = _nudge_in(anchor - Vector2(0, size.y), size) + Vector2(0, size.y)
 	var grow: float = 1.0
 	if age_ms < BUBBLE_POP_MS:
 		grow = 0.5 + 0.65 * float(age_ms) / float(BUBBLE_POP_MS)   # overshoots slightly, then settles
 	elif age_ms < BUBBLE_POP_MS * 2:
 		grow = 1.15 - 0.15 * float(age_ms - BUBBLE_POP_MS) / float(BUBBLE_POP_MS)
-	var fresh: bool = age_ms < BUBBLE_FRESH_MS
-	var box: StyleBoxFlat = _bubble_box_fresh if fresh else _bubble_box
-	if tail_to != Vector2.INF:
-		var base_x: float = clampf(tail_to.x, anchor.x + 8.0, anchor.x + size.x - 8.0)
-		_fill(PackedVector2Array([
-			Vector2(base_x - 4.0, anchor.y - 2.0), Vector2(base_x + 4.0, anchor.y - 2.0), tail_to + Vector2(0, -1)]), box.border_color)
-	# Grow from the middle of the bubble so it pops in place.
-	var middle: Vector2 = anchor + Vector2(size.x / 2.0, -size.y / 2.0)
-	_cv.draw_set_transform(middle - Vector2(size.x / 2.0, -size.y / 2.0) * grow, 0.0, Vector2(grow, grow))
-	var rect: Rect2 = Rect2(Vector2(0, -size.y), size)
-	_cv.draw_style_box(box, rect)
-	_cv.draw_string(_font, Vector2(7, -8), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, INK)
-	_cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	var fade: float = clampf(float(BUBBLE_FRESH_MS - age_ms) / 500.0, 0.0, 1.0)
+	_cv.draw_set_transform(anchor, 0.0, Vector2(grow, grow))
+	_bubble_box.bg_color.a = 0.97 * fade
+	_bubble_box.border_color.a = fade
+	_cv.draw_style_box(_bubble_box, Rect2(Vector2(0, -size.y), size))
+	_cv.draw_string(_font, Vector2(8, -8), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(INK, fade))
+	_cv.draw_set_transform(Vector2.ZERO)
 
 
-# --- Mood emotes and conversation pictures -----------------------------------
-# Small drawn pictures over people outdoors, read from their needs and what
-# they are doing. Flavour only: the timing comes from the wall clock and a
-# hash of IDs, never from the simulation's generators or state (D-058), and
-# the conversation pictures are invented everyday subjects, not claims about
-# what anyone said.
+## The top-left corner that keeps a box of this size where labels may sit,
+## moving it no further than it must.
+func _nudge_in(at: Vector2, size: Vector2) -> Vector2:
+	var x: float = clampf(at.x, _label_area.position.x, maxf(_label_area.position.x, _label_area.end.x - size.x))
+	var y: float = clampf(at.y, _label_area.position.y, maxf(_label_area.position.y, _label_area.end.y - size.y))
+	return Vector2(x, y)
 
-enum {EMOTE_NONE, EMOTE_HUNGRY, EMOTE_TIRED, EMOTE_LONELY, EMOTE_HAPPY, EMOTE_MUSIC}
+
+# --- Conversation pictures ----------------------------------------------------
+# Invented everyday subjects, not claims about what anyone said. The timing
+# comes from the wall clock and a hash of IDs, never from the simulation.
+
 enum {TOPIC_WEATHER, TOPIC_GARDEN, TOPIC_CHILDREN, TOPIC_FOOD, TOPIC_WORK, TOPIC_RADIO, TOPIC_STORE}
 const TOPIC_COUNT: int = 7
-const EMOTE_SHOW_MS: int = 2800
-const EMOTE_MAX: int = 4
-const TOPIC_MAX: int = 4
 ## How long one person speaks before the other takes a turn (ms).
 const TOPIC_TURN_MS: int = 3400
 ## id -> its hash, so each frame does not hash every name again.
 var _id_hashes: Dictionary = {}
-## The emote's disc and the thought bubble's outline, worked out once.
-var _disc_shape: PackedVector2Array = PackedVector2Array()
+## The thought bubble's outline, worked out once.
 var _thought_shape: PackedVector2Array = PackedVector2Array()
-var _disc_line: PackedVector2Array = PackedVector2Array()
 var _thought_line: PackedVector2Array = PackedVector2Array()
 
 
@@ -4519,45 +4858,6 @@ func _id_hash(id: String) -> int:
 	return _id_hashes[id]
 
 
-## Whether a label-like picture may show over this person under the label mode.
-func _emote_allowed(person_id: String) -> bool:
-	if label_mode != LABELS_NONE:
-		return true
-	return person_id == selected_id or person_id == _frame_hovered_person
-
-
-## The picture a person's needs call for now, or EMOTE_NONE.
-func _emote_for(person: Dictionary) -> int:
-	var needs: Dictionary = person["needs"]
-	var top: float = float(Records.NEED_MAX)
-	var hunger: float = float(needs.get("hunger", top)) / top
-	var rest: float = float(needs.get("rest", top)) / top
-	var company: float = float(needs.get("company", top)) / top
-	var fun: float = float(needs.get("fun", top)) / top
-	if hunger < 0.3:
-		return EMOTE_HUNGRY
-	if rest < 0.25:
-		return EMOTE_TIRED
-	if company < 0.3:
-		return EMOTE_LONELY
-	var kind: String = person["action"].get("kind", "") if not person["action"].is_empty() else ""
-	if minf(minf(hunger, rest), minf(company, fun)) > 0.7:
-		if kind == "talk":
-			return EMOTE_HAPPY
-		if kind == "play" or kind == "play_together" or kind == "sit_out":
-			return EMOTE_MUSIC
-	return EMOTE_NONE
-
-
-## How far into its showing a person's picture is (0..1), or -1 when it is
-## not showing now. Each person has their own period and moment.
-func _emote_phase(person_id: String, now: int) -> float:
-	var h: int = _id_hash(person_id)
-	var period: int = 11000 + h % 7000
-	var t: int = (now + h % 9973) % period
-	return float(t) / float(EMOTE_SHOW_MS) if t < EMOTE_SHOW_MS else -1.0
-
-
 ## Who is speaking in a pair now and about what: [speaker_id, topic, phase 0..1].
 func _topic_now(a: String, b: String, now: int) -> Array:
 	var h: int = _id_hash(a + "|" + b)
@@ -4566,53 +4866,6 @@ func _topic_now(a: String, b: String, now: int) -> Array:
 	var speaker: String = a if (turn + h) % 2 == 0 else b
 	var topic: int = absi(hash(Vector2i(h, turn))) % TOPIC_COUNT
 	return [speaker, topic, float(t % TOPIC_TURN_MS) / float(TOPIC_TURN_MS)]
-
-
-func _draw_emotes() -> void:
-	var now: int = Time.get_ticks_msec()
-	var speaking: Dictionary = {}  # speaker_id -> [topic, phase]
-	var pairs: int = 0
-	for person_id: String in _screen_positions:
-		if pairs >= TOPIC_MAX:
-			break
-		var person: Dictionary = simulation.state.people[person_id]
-		var action: Dictionary = person["action"]
-		if action.is_empty() or action["kind"] != "talk" or person["at"] != Records.AT_OUTSIDE:
-			continue
-		var other_id: String = action.get("other_id", "")
-		if person_id > other_id or not _screen_positions.has(other_id) \
-				or simulation.state.people[other_id]["at"] != Records.AT_OUTSIDE:
-			continue
-		if not (_emote_allowed(person_id) or _emote_allowed(other_id)):
-			continue
-		var turn: Array = _topic_now(person_id, other_id, now)
-		speaking[turn[0]] = [turn[1], turn[2]]
-		pairs += 1
-	var shown: int = 0
-	for person_id: String in _screen_positions:
-		var feet: Vector2 = _screen_positions[person_id]
-		if not _label_area.grow(-4.0).has_point(feet):
-			continue
-		var k: float = _figure_scales[person_id]
-		var head_top: Vector2 = feet - Vector2(0, 21.0 * k)
-		var s: float = clampf(0.75 + 0.25 * k, 0.9, 1.35)
-		if speaking.has(person_id):
-			var said: Array = speaking[person_id]
-			_draw_thought(head_top, s, int(said[0]), float(said[1]))
-			continue
-		if shown >= EMOTE_MAX:
-			continue
-		var person: Dictionary = simulation.state.people[person_id]
-		if person["at"] != Records.AT_OUTSIDE or not _emote_allowed(person_id):
-			continue
-		var phase: float = _emote_phase(person_id, now)
-		if phase < 0.0:
-			continue
-		var emote: int = _emote_for(person)
-		if emote == EMOTE_NONE:
-			continue
-		_draw_emote(head_top, s, emote, phase)
-		shown += 1
 
 
 ## Pops in with a small overshoot and fades at the end; returns [scale, alpha].
@@ -4627,50 +4880,6 @@ func _pop(phase: float, length_ms: float) -> Array:
 	return [grow, alpha]
 
 
-## A paper disc to the upper left of the head (clear of the selection arrow
-## and of the activity bubble, which sits to the right), with the picture in it.
-func _draw_emote(head_top: Vector2, s: float, emote: int, phase: float) -> void:
-	var pop: Array = _pop(phase, float(EMOTE_SHOW_MS))
-	var g: float = float(pop[0]) * s
-	var a: float = pop[1]
-	var centre: Vector2 = head_top + Vector2(-11.0, -6.0) * s
-	_cv.draw_set_transform(centre, 0.0, Vector2(g, g))
-	var paper: Color = Color(PAPER.lightened(0.3), 0.95 * a)
-	var edge: Color = Color(INK, 0.55 * a)
-	if _disc_shape.is_empty():
-		_disc_shape = _round_shape([Vector3(0, 0, 7.0)], 16)
-		_disc_line = _closed(_disc_shape)
-	_fill(PackedVector2Array([Vector2(3.0, 4.0), Vector2(6.5, 2.0), Vector2(8.5, 6.5)]), paper)
-	_cv.draw_colored_polygon(_disc_shape, paper)
-	_cv.draw_polyline(_disc_line, edge, 1.0, true)
-	match emote:
-		EMOTE_HUNGRY:
-			_draw_icon_plate(a)
-		EMOTE_TIRED:
-			var ink: Color = Color(TEAL_DARK, a)
-			_cv.draw_polyline(PackedVector2Array([Vector2(-4.5, -2.5), Vector2(-0.5, -2.5), Vector2(-4.5, 2.5), Vector2(-0.5, 2.5)]), ink, 1.3, true)
-			_cv.draw_polyline(PackedVector2Array([Vector2(1.0, -4.5), Vector2(4.0, -4.5), Vector2(1.0, -1.0), Vector2(4.0, -1.0)]), ink, 1.0, true)
-		EMOTE_LONELY:
-			var grey: Color = Color(0.58, 0.60, 0.63, a)
-			_cv.draw_circle(Vector2(-2.4, 0.8), 2.4, grey)
-			_cv.draw_circle(Vector2(0.6, -1.0), 3.0, grey)
-			_cv.draw_circle(Vector2(3.2, 1.0), 2.1, grey)
-			_cv.draw_rect(Rect2(-2.4, 0.8, 5.6, 2.3), grey)
-			_cv.draw_line(Vector2(-1.5, 4.2), Vector2(-2.0, 5.4), Color(0.45, 0.55, 0.70, a), 0.9)
-			_cv.draw_line(Vector2(1.5, 4.2), Vector2(1.0, 5.4), Color(0.45, 0.55, 0.70, a), 0.9)
-		EMOTE_HAPPY:
-			var red: Color = Color(CHERRY, a)
-			_cv.draw_circle(Vector2(-1.7, -1.2), 2.0, red)
-			_cv.draw_circle(Vector2(1.7, -1.2), 2.0, red)
-			_fill(PackedVector2Array([Vector2(-3.6, -0.6), Vector2(3.6, -0.6), Vector2(0, 3.8)]), red)
-		EMOTE_MUSIC:
-			var ink: Color = Color(TEAL_DARK, a)
-			_cv.draw_line(Vector2(1.6, -4.2), Vector2(1.6, 2.2), ink, 1.1)
-			_cv.draw_line(Vector2(1.6, -4.2), Vector2(4.0, -2.8), ink, 1.1)
-			_oval(Vector2(-0.2, 2.4), 2.0, 2.0 * 0.7, ink)
-	_cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-
-
 ## A filled oval drawn as a polygon, so it keeps the transform in force
 ## (_ellipse sets its own).
 func _oval(centre: Vector2, rx: float, ry: float, color: Color) -> void:
@@ -4679,17 +4888,6 @@ func _oval(centre: Vector2, rx: float, ry: float, color: Color) -> void:
 		var d: Vector2 = Vector2.from_angle(float(i) * TAU / 12.0)
 		points.append(centre + Vector2(d.x * rx, d.y * ry))
 	_cv.draw_colored_polygon(points, color)
-
-
-## A plate seen from above, with a fork beside it.
-func _draw_icon_plate(a: float) -> void:
-	_oval(Vector2(0.8, 0.6), 4.2, 4.2 * 0.7, Color(0.36, 0.55, 0.70, a))
-	_oval(Vector2(0.8, 0.6), 3.4, 3.4 * 0.7, Color(0.99, 0.98, 0.95, a))
-	_oval(Vector2(0.8, 0.6), 2.0, 2.0 * 0.7, Color(0.86, 0.84, 0.80, a))
-	var steel: Color = Color(0.45, 0.45, 0.48, a)
-	_cv.draw_line(Vector2(-4.6, -3.0), Vector2(-4.6, 3.6), steel, 0.9)
-	_cv.draw_line(Vector2(-5.4, -3.0), Vector2(-5.4, -1.2), steel, 0.7)
-	_cv.draw_line(Vector2(-3.8, -3.0), Vector2(-3.8, -1.2), steel, 0.7)
 
 
 ## A thought bubble over someone speaking, with a small picture of an
@@ -4757,141 +4955,133 @@ func _draw_thought(head_top: Vector2, s: float, topic: int, phase: float) -> voi
 	_cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
-# --- Hover -------------------------------------------------------------------
+## The main character's conversation: dots passing between the two, and a
+## small picture of an everyday subject over whoever is speaking.
+func _draw_conversation() -> void:
+	var partner: String = _partner()
+	if partner == "":
+		return
+	var me: String = _me()
+	var now: int = Time.get_ticks_msec()
+	var a: Vector2 = _screen_positions[me] - Vector2(0, _figure_height * 0.62)
+	var b: Vector2 = _screen_positions[partner] - Vector2(0, _figure_height * 0.62)
+	var dots: int = maxi(3, int(a.distance_to(b) / 10.0))
+	for index: int in dots:
+		var t: float = (float(index) + fmod(float(now) / 500.0, 1.0)) / float(dots)
+		_cv.draw_circle(a.lerp(b, t) - Vector2(0, sin(t * PI) * 8.0), 2.0, Color(COLOR_TALK, 0.9))
+	var turn: Array = _topic_now(me if me < partner else partner, partner if me < partner else me, now)
+	var size: float = clampf(_figure_height / 36.0, 1.1, 2.0)
+	_draw_thought(_head_top(turn[0]) + Vector2(12.0 * size, -28.0), size, int(turn[1]), float(turn[2]))
 
+
+# --- The pointer -------------------------------------------------------------
+
+## Whether the pointer is over a panel or a button rather than the street.
+func _over_a_panel() -> bool:
+	if not is_inside_tree():
+		return false
+	var control: Control = get_viewport().gui_get_hovered_control()
+	return control != null and control.mouse_filter == Control.MOUSE_FILTER_STOP
+
+
+func _update_hover() -> void:
+	_hovered_person = ""
+	_hovered_building = ""
+	if _dragging or _mini_dragging or _minimap_has(_hover) or not Rect2(Vector2.ZERO, VIEW_SIZE).has_point(_hover) or _over_a_panel():
+		return
+	_hovered_person = _person_at(_hover)
+	if _hovered_person == "":
+		_hovered_building = _building_at(_hover)
+
+
+## The person at a point on the screen. The whole figure can be clicked and a
+## margin round it; the nearest wins, and somebody else before the main
+## character. A person a house hides cannot be clicked through it.
 func _person_at(point: Vector2) -> String:
 	var best_id: String = ""
-	var best: float = CLICK_RADIUS
+	var best: float = INF
+	var me: String = _me()
 	for person_id: String in _screen_positions:
-		var distance: float = minf(_chest(person_id).distance_to(point), (_screen_positions[person_id] as Vector2).distance_to(point))
-		if distance < best:
+		var feet: Vector2 = _screen_positions[person_id]
+		var head: Vector2 = _head_top(person_id)
+		var on: Vector2 = Geometry2D.get_closest_point_to_segment(point, feet, head)
+		var distance: float = on.distance_to(point)
+		if distance > maxf(15.0, _figure_height * 0.32):
+			continue
+		if person_id == me:
+			distance += 10.0
+		if distance < best and (person_id == me or not _stands_behind((feet - _offset) / _scale)):
 			best = distance
 			best_id = person_id
 	return best_id
 
 
-func _hovered() -> Dictionary:
-	if _dragging or _mini_dragging or _in_interior(_hover) or _minimap_has(_hover) \
-			or not Rect2(Vector2.ZERO, VIEW_SIZE).has_point(_hover):
-		return {}
-	if not _menu.is_empty() and _menu_rect().grow(2.0).has_point(_hover):
-		return {}
-	var person_id: String = _person_at(_hover)
-	if person_id != "":
-		# The menu already speaks for its person; no card over it.
-		if not _menu.is_empty() and person_id == _menu["person_id"]:
-			return {}
-		return {"person": person_id}
-	var building_id: String = _building_at(_hover)
-	if building_id != "":
-		return {"building": building_id}
-	return {}
+## The building drawn at a point on the screen ("" if none), the frontmost
+## where two overlap.
+func _building_at(point: Vector2) -> String:
+	var flat: Vector2 = _iso_of_screen(point)
+	var found: String = ""
+	for building_id: String in _building_ids:
+		if (found == "" or float(_depths[building_id]) > float(_depths[found])) and Geometry2D.is_point_in_polygon(flat, _outlines[building_id]):
+			found = building_id
+	return found
 
 
-## A small paper card about the person under the pointer: who they are, whose
-## household, what they are doing and, for a neighbor while one of the
-## player's household is selected, how the two regard each other. Read only:
-## a pair who have never met has no record, and none is made here.
-func _draw_person_card(person_id: String) -> void:
-	var person: Dictionary = simulation.state.people[person_id]
-	var household: Dictionary = simulation.state.households[person["household_id"]]
-	var players: bool = household["player_controlled"]
-	var title: String = "%s %s" % [person["given_name"], person["family_name"]]
-	var home_line: String = "%s%s" % [household["name"], "  (your household)" if players else ""]
-	var doing: String = _bubbles.get(person_id, {}).get("text", "")
-	# Each row: [text, size, color].
-	var rows: Array = [[home_line, 11, Color(0.45, 0.38, 0.32)]]
-	if doing != "":
-		rows.append([doing, 12, INK])
-	var regard: Array = []  # [text, color] pieces of the regard line
-	var viewer: Dictionary = simulation.state.people.get(selected_id, {})
-	if not players and not viewer.is_empty() and selected_id != person_id \
-			and simulation.state.households[viewer["household_id"]]["player_controlled"]:
-		if simulation.state.relationships.has(Records.relationship_key(selected_id, person_id)):
-			var mine: int = simulation.state.regard(selected_id, person_id)
-			var theirs: int = simulation.state.regard(person_id, selected_id)
-			regard = [
-				["Regard:  %s → %s " % [viewer["given_name"], person["given_name"]], INK], ["%+d" % mine, _regard_color(mine)],
-				["   %s → %s " % [person["given_name"], viewer["given_name"]], INK], ["%+d" % theirs, _regard_color(theirs)]]
-		else:
-			regard = [["%s has not met %s yet" % [viewer["given_name"], person["given_name"]], Color(0.45, 0.38, 0.32)]]
-	var width: float = _text_size(title, 14).x + 30.0
-	for row: Array in rows:
-		width = maxf(width, _text_size(row[0], row[1]).x)
-	var regard_width: float = 0.0
-	for piece: Array in regard:
-		regard_width += _text_size(piece[0], 11).x
-	width = maxf(width, regard_width) + 22.0
-	var height: float = 26.0 + 8.0 + 16.0 * float(rows.size()) + (22.0 if not regard.is_empty() else 0.0) + 4.0
-	var at: Vector2 = _hover + Vector2(16, 20)
-	if at.x + width > _label_area.end.x:
-		at.x = _hover.x - 16.0 - width
-	if at.y + height > _label_area.end.y:
-		at.y = _hover.y - 12.0 - height
-	at = _nudge_in(at, Vector2(width, height)).round()
-	_cv.draw_style_box(_card_box, Rect2(at, Vector2(width, height)))
-	_cv.draw_style_box(_card_head, Rect2(at, Vector2(width, 26)))
-	_cv.draw_circle(at + Vector2(14, 13), 5.5, PAPER)
-	_cv.draw_circle(at + Vector2(14, 13), 4.2, _pick(PLAYER_CLOTHES, person_id) if players else _pick(CLOTHES, person_id))
-	_cv.draw_string(_font, at + Vector2(25, 18), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, PAPER)
-	var y: float = at.y + 26.0 + 17.0
-	for row: Array in rows:
-		_cv.draw_string(_font, Vector2(at.x + 11.0, y), row[0], HORIZONTAL_ALIGNMENT_LEFT, -1, row[1], row[2])
-		y += 16.0
-	if not regard.is_empty():
-		_cv.draw_line(Vector2(at.x + 10.0, y - 9.0), Vector2(at.x + width - 10.0, y - 9.0), Color(MUSTARD, 0.7), 1.0)
-		y += 6.0
-		var x: float = at.x + 11.0
-		for piece: Array in regard:
-			_cv.draw_string(_font, Vector2(x, y), piece[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 11, piece[1])
-			x += _text_size(piece[0], 11).x
+func _outline_on_screen(building_id: String) -> PackedVector2Array:
+	return Transform2D(0.0, Vector2(_scale, _scale), 0.0, _offset) * (_outlines[building_id] as PackedVector2Array)
 
 
-func _regard_color(value: int) -> Color:
-	if value > 0:
-		return TEAL
-	return CHERRY if value < 0 else INK
+## Lights up what the pointer is on, so that it plainly can be clicked.
+func _draw_hover_outline() -> void:
+	if _hovered_building != "":
+		var line: PackedVector2Array = _outline_on_screen(_hovered_building)
+		_cv.draw_colored_polygon(line, Color(1.0, 0.96, 0.80, 0.13))
+		_cv.draw_polyline(_closed(line), Color(INK, 0.35), 5.5, true)
+		_cv.draw_polyline(_closed(line), Color("#FFF3C9"), 3.0, true)
+	elif _hovered_person != "" and _hovered_person != _me():
+		_cv.draw_set_transform(_screen_positions[_hovered_person], 0.0, Vector2(1.0, 0.45))
+		_cv.draw_arc(Vector2.ZERO, _figure_height * 0.33, 0.0, TAU, 36, Color(INK, 0.4), 5.5, true)
+		_cv.draw_arc(Vector2.ZERO, _figure_height * 0.33, 0.0, TAU, 36, Color("#FFF3C9"), 3.0, true)
+		_cv.draw_set_transform(Vector2.ZERO)
 
 
-func _draw_hover_label(hovered: Dictionary) -> void:
-	var text: String = ""
-	if hovered.has("person"):
-		_draw_person_card(hovered["person"])
+## By the pointer: who somebody is and what they are doing, if the main
+## character knows them; or which house it is and how many are in it.
+func _draw_hover_label() -> void:
+	var title: String = ""
+	var line: String = ""
+	if _hovered_person != "":
+		var person: Dictionary = simulation.state.people[_hovered_person]
+		title = _name_of(_hovered_person)
+		if _knows(_hovered_person):
+			if _hovered_person == main_id:
+				title += " (you)"
+			elif main_id == "" or person["household_id"] != simulation.state.people[main_id]["household_id"]:
+				title += " " + str(person["family_name"])
+			line = _bubbles.get(_hovered_person, {}).get("text", "")
+	elif _hovered_building != "":
+		title = area.buildings[_hovered_building]["label"]
+		if _hovered_building == _home:
+			title += " (home)"
+		var counts: Array = _inside.get(_hovered_building, [0, 0])
+		if int(counts[0]) > 0:
+			line = "%d inside" % int(counts[0]) if int(counts[1]) == 0 else ("%d inside, asleep" % int(counts[0]) if counts[0] == counts[1] else "%d inside, %d asleep" % counts)
+	if title == "":
 		return
-	elif hovered.has("building"):
-		var building: Dictionary = area.buildings[hovered["building"]]
-		text = "%s  (right-click for details)" % building["label"]
-	if text == "":
-		return
-	var size: Vector2 = _text_size(text, 12) + Vector2(14, 8)
-	var at: Vector2 = _hover + Vector2(14, 22)
+	var size: Vector2 = Vector2(maxf(_text_size(title, 14).x, _text_size(line, 12).x) + 18.0, 26.0 if line == "" else 43.0)
+	var at: Vector2 = _hover + Vector2(16, 22)
 	if at.x + size.x > _label_area.end.x:
-		at.x = _hover.x - 14.0 - size.x
+		at.x = _hover.x - 12.0 - size.x
 	if at.y + size.y > _label_area.end.y:
 		at.y = _hover.y - 12.0 - size.y
 	at = _nudge_in(at, size).round()
 	_cv.draw_style_box(_pill_box, Rect2(at, size))
-	_cv.draw_string(_font, at + Vector2(7, size.y - 8.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color.WHITE)
+	_cv.draw_string(_font, at + Vector2(9, 18), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color.WHITE)
+	if line != "":
+		_cv.draw_string(_font, at + Vector2(9, 35), line, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(PAPER, 0.85))
 
 
-# --- Notes, floats and toasts ------------------------------------------------
-
-func _draw_house_notes() -> void:
-	var now: int = Time.get_ticks_msec()
-	for building_id: String in _house_notes.keys():
-		var note: Dictionary = _house_notes[building_id]
-		var age: int = now - int(note["since"])
-		if age > HOUSE_NOTE_MS:
-			_house_notes.erase(building_id)
-			continue
-		var anchor: Dictionary = building_anchor(building_id)
-		var text: String = note["text"]
-		var size: Vector2 = _text_size(text, 12) + Vector2(14, 8)
-		var at: Vector2 = to_screen(anchor["point"]) - Vector2(size.x / 2.0, float(anchor["lift"]))
-		if not _label_area.has_point(to_screen(anchor["point"])):
-			continue
-		_draw_bubble(_nudge_in(at - Vector2(0, size.y), size) + Vector2(0, size.y), text, age)
-
+# --- Floats and toasts -------------------------------------------------------
 
 func _draw_floats() -> void:
 	var now: int = Time.get_ticks_msec()
@@ -4902,7 +5092,7 @@ func _draw_floats() -> void:
 			continue
 		kept.append(item)
 		var progress: float = float(age) / float(FLOAT_MS)
-		var at: Vector2 = to_screen(item["point"]) - Vector2(0, float(item["lift"]) + 34.0 * progress)
+		var at: Vector2 = _iso((item["point"] as Vector2).x, (item["point"] as Vector2).y) - Vector2(0, float(item["lift"]) + 34.0 * progress)
 		var color: Color = item["color"]
 		var alpha: float = 1.0 - progress * progress
 		var text: String = item["text"]
@@ -4969,437 +5159,7 @@ func modulate_box(box: StyleBoxFlat, alpha: float) -> void:
 	box.border_color.a = alpha
 
 
-# --- The player's home, seen from above ---------------------------------------
-
-## The home of the player's household, if it has an interior ("" otherwise).
-## The home whose cutaway is drawn; empty when there is none or it is hidden.
-func _interior_home() -> String:
-	if not interior_visible:
-		return ""
-	var home: String = _player_home()
-	return home if home != "" and area.has_interior(home) else ""
-
-
-func _in_interior(point: Vector2) -> bool:
-	return interior_visible and INTERIOR_RECT.has_point(point)
-
-
-## Screen rectangle of each room in the cutaway: {room_id: Rect2}.
-func _room_rects() -> Dictionary:
-	var result: Dictionary = {}
-	var home: String = _interior_home()
-	if home == "":
-		return result
-	var rooms: Dictionary = area.interiors[home]["rooms"]
-	var bounds: Rect2 = Rect2()
-	var first: bool = true
-	for room_id: String in rooms:
-		var r: Array = rooms[room_id]["rect"]
-		var rect: Rect2 = Rect2(r[0], r[1], r[2], r[3])
-		bounds = rect if first else bounds.merge(rect)
-		first = false
-	var inner: Rect2 = Rect2(INTERIOR_RECT.position + Vector2(12, 50), INTERIOR_RECT.size - Vector2(24, 72))
-	var fit: float = minf(inner.size.x / bounds.size.x, inner.size.y / bounds.size.y)
-	var origin: Vector2 = inner.get_center() - bounds.size * fit / 2.0
-	for room_id: String in rooms:
-		var r: Array = rooms[room_id]["rect"]
-		# North is up: the world's y grows northward, the screen's downward.
-		var x: float = origin.x + (float(r[0]) - bounds.position.x) * fit
-		var y: float = origin.y + (bounds.end.y - float(r[1]) - float(r[3])) * fit
-		result[room_id] = Rect2(x, y, float(r[2]) * fit, float(r[3]) * fit)
-	return result
-
-
-## Quilts and rugs in the cutaway, chosen from the home's ID (invented, D-058).
-const QUILTS: Array[Color] = [
-	Color(0.55, 0.62, 0.80), Color(0.78, 0.48, 0.46), Color(0.50, 0.66, 0.52), Color(0.86, 0.72, 0.42),
-]
-const RUGS: Array[Color] = [Color(0.62, 0.30, 0.28), Color(0.30, 0.42, 0.55), Color(0.50, 0.40, 0.25)]
-const WOOD: Color = Color(0.50, 0.34, 0.22)
-const WOOD_DARK: Color = Color(0.36, 0.24, 0.16)
-const ENAMEL: Color = Color(0.97, 0.96, 0.92)
-const LAMP_LIGHT: Color = Color(1.0, 0.82, 0.45)
-const ROOM_NIGHT: Color = Color(0.10, 0.12, 0.26)
-
-
-## What a room is for, as the cutaway draws it: its kind from the floor
-## plan, or failing that a guess from its name.
-func _room_kind(room: Dictionary) -> String:
-	var kind: String = room.get("kind", "")
-	var lower: String = (room.get("name", "") as String).to_lower()
-	if kind == "":
-		for guess: String in ["kitchen", "bath", "living", "bed"]:
-			if lower.contains(guess):
-				kind = "bedroom" if guess == "bed" else guess
-	return kind
-
-
-func _draw_floor(rect: Rect2, kind: String) -> void:
-	if kind == "kitchen" or kind == "bath":
-		var light: Color = Color(0.95, 0.94, 0.90) if kind == "kitchen" else Color(0.86, 0.92, 0.94)
-		var dark: Color = Color(0.80, 0.30, 0.26, 0.45) if kind == "kitchen" else Color(0.55, 0.70, 0.75, 0.6)
-		_cv.draw_rect(rect, light)
-		var tile: float = 9.0
-		var row: int = 0
-		var y: float = rect.position.y
-		while y < rect.end.y:
-			var x: float = rect.position.x + float(row % 2) * tile
-			while x < rect.end.x:
-				_cv.draw_rect(Rect2(Vector2(x, y), Vector2(tile, tile)).intersection(rect), dark)
-				x += tile * 2.0
-			y += tile
-			row += 1
-	elif kind.begins_with("bedroom"):
-		_cv.draw_rect(rect, Color(0.88, 0.80, 0.76))
-		# Faint wallpaper sprigs read as a carpeted, papered room.
-		var y: float = rect.position.y + 6.0
-		var row: int = 0
-		while y < rect.end.y:
-			var x: float = rect.position.x + 6.0 + float(row % 2) * 7.0
-			while x < rect.end.x:
-				_cv.draw_circle(Vector2(x, y), 0.9, Color(0.72, 0.58, 0.58, 0.5))
-				x += 14.0
-			y += 9.0
-			row += 1
-	elif kind == "living":
-		_cv.draw_rect(rect, Color(0.84, 0.72, 0.56))
-		var plank: float = rect.position.y + 7.0
-		var row: int = 0
-		while plank < rect.end.y:
-			_cv.draw_line(Vector2(rect.position.x, plank), Vector2(rect.end.x, plank), Color(0.72, 0.60, 0.45, 0.6), 1.0)
-			# Board ends, staggered row by row.
-			var joint: float = rect.position.x + fmod(float(row) * 23.0, 46.0) + 10.0
-			while joint < rect.end.x:
-				_cv.draw_line(Vector2(joint, plank - 7.0), Vector2(joint, plank), Color(0.72, 0.60, 0.45, 0.5), 1.0)
-				joint += 46.0
-			plank += 7.0
-			row += 1
-	else:
-		_cv.draw_rect(rect, Color(0.90, 0.86, 0.76))
-
-
-## A rectangle with a darker edge, the cutaway's way of drawing furniture.
-func _piece(rect: Rect2, fill: Color, edge: Color = Color(0.30, 0.22, 0.17)) -> void:
-	_cv.draw_rect(rect, fill)
-	_cv.draw_rect(rect, edge, false, 1.0)
-
-
-## A small lamp seen from above: a pale shade with the bulb's glow in it.
-func _lamp_shade(at: Vector2, radius: float, lit: float) -> void:
-	_cv.draw_circle(at, radius, Color(0.96, 0.90, 0.72).lerp(LAMP_LIGHT, lit))
-	_cv.draw_arc(at, radius, 0.0, TAU, 16, Color(0.55, 0.45, 0.30), 1.0, true)
-	_cv.draw_circle(at, radius * 0.35, Color(0.80, 0.66, 0.40).lerp(Color(1.0, 0.97, 0.80), lit))
-
-
-## Draws a room's furniture (invented, D-032) and returns where its lamp
-## stands, the middle of its light at night. sleepers: the people asleep in
-## the room; up to two lie in a double bed, one in a single, heads on the
-## pillow under the quilt. Returns {"lamp": Vector2, "in_bed": count}.
-func _draw_furniture(rect: Rect2, kind: String, home: String, sleepers: Array, lit: float) -> Dictionary:
-	var p: Vector2 = rect.position
-	var e: Vector2 = rect.end
-	var lamp: Vector2 = rect.get_center()
-	var in_bed: int = 0
-	if kind.begins_with("bedroom"):
-		# The bed lies along the bottom wall with its head to the right.
-		var double: bool = kind == "bedroom"
-		var length: float = minf(46.0 if double else 36.0, rect.size.x * 0.5)
-		var width: float = minf(26.0 if double else 16.0, rect.size.y - 28.0)
-		var bed: Rect2 = Rect2(Vector2(e.x - length - 4.0, e.y - width - 5.0), Vector2(length, width))
-		var quilt: Color = _pick(QUILTS, home + kind)
-		_piece(bed.grow(1.5), WOOD)
-		_cv.draw_rect(Rect2(Vector2(bed.end.x - 3.0, bed.position.y - 1.5), Vector2(4.5, bed.size.y + 3.0)), WOOD_DARK)
-		_cv.draw_rect(bed, ENAMEL)
-		var slots: int = 2 if double else 1
-		var pillow_h: float = (bed.size.y - 4.0) / float(slots)
-		var heads: Array[Vector2] = []
-		for slot: int in slots:
-			var pillow: Rect2 = Rect2(Vector2(bed.end.x - 12.0, bed.position.y + 2.0 + pillow_h * float(slot)), Vector2(8.0, pillow_h - 1.0))
-			_cv.draw_rect(pillow, Color.WHITE)
-			_cv.draw_rect(pillow, Color(0.70, 0.68, 0.64), false, 1.0)
-			heads.append(pillow.get_center())
-		in_bed = mini(slots, sleepers.size())
-		for slot: int in in_bed:
-			var id: String = sleepers[slot]["id"]
-			_cv.draw_circle(heads[slot], 3.0, COLOR_SKIN)
-			_cv.draw_arc(heads[slot], 3.0, -PI * 0.45, PI * 0.45, 8, _pick(HAIR, id + "hair"), 2.0)
-		# The quilt, turned back under the pillows, with a patchwork of squares.
-		var cover: Rect2 = Rect2(bed.position, Vector2(bed.size.x - 12.0 - (0.0 if in_bed == 0 else -3.0), bed.size.y))
-		cover.size.x = minf(cover.size.x, bed.size.x - 10.0)
-		_cv.draw_rect(cover, quilt)
-		var square: float = 5.0
-		var x: float = cover.position.x + 1.0
-		var column: int = 0
-		while x + square <= cover.end.x - 1.0:
-			var y: float = cover.position.y + 1.0 + float(column % 2) * square
-			while y + square <= cover.end.y - 1.0:
-				_cv.draw_rect(Rect2(Vector2(x, y), Vector2(square - 1.0, square - 1.0)), quilt.lightened(0.25))
-				y += square * 2.0
-			x += square
-			column += 1
-		_cv.draw_rect(Rect2(Vector2(cover.end.x - 3.0, cover.position.y), Vector2(3.0, cover.size.y)), Color(0.96, 0.95, 0.92))
-		if in_bed > 0:
-			# The sleepers' shapes under the quilt.
-			for slot: int in in_bed:
-				var y: float = heads[slot].y
-				_cv.draw_line(Vector2(cover.position.x + 6.0, y), Vector2(cover.end.x - 4.0, y), quilt.darkened(0.25), 3.0)
-		_cv.draw_rect(cover, quilt.darkened(0.35), false, 1.0)
-		# A night table with a lamp at the head of the bed, and a rag rug.
-		var table: Rect2 = Rect2(Vector2(e.x - 13.0, bed.position.y - 12.0), Vector2(9.0, 8.0))
-		_piece(table, WOOD)
-		lamp = table.get_center()
-		_lamp_shade(lamp, 3.6, lit)
-		var rug: Vector2 = Vector2(bed.position.x - 9.0, bed.get_center().y)
-		if rug.x - 7.0 > p.x + 40.0:
-			_ellipse(rug, 7.0, 1.4, Color(_pick(RUGS, home + "bedrug"), 0.7))
-		if double and bed.position.x - 30.0 > p.x + 60.0:
-			# A dresser against the bottom wall, if there is room.
-			var dresser: Rect2 = Rect2(Vector2(bed.position.x - 34.0, e.y - 9.0), Vector2(18.0, 7.0))
-			_piece(dresser, WOOD)
-			_cv.draw_line(dresser.position + Vector2(9, 1), dresser.position + Vector2(9, 6), WOOD_DARK, 1.0)
-	elif kind == "kitchen":
-		# Stove and icebox along the right wall, a table with chairs below.
-		var stove: Rect2 = Rect2(Vector2(e.x - 17.0, p.y + 4.0), Vector2(13.0, 13.0))
-		_piece(stove, ENAMEL)
-		for burner: Vector2 in [Vector2(3.5, 3.5), Vector2(9.5, 3.5), Vector2(3.5, 9.5), Vector2(9.5, 9.5)]:
-			_cv.draw_arc(stove.position + burner, 2.0, 0.0, TAU, 10, Color(0.25, 0.22, 0.20), 1.2, true)
-		var icebox: Rect2 = Rect2(Vector2(e.x - 15.0, stove.end.y + 4.0), Vector2(11.0, minf(16.0, e.y - stove.end.y - 28.0)))
-		if icebox.size.y > 8.0:
-			_piece(icebox, Color(0.93, 0.92, 0.86))
-			_cv.draw_line(icebox.position + Vector2(1, icebox.size.y * 0.4), Vector2(icebox.end.x - 1.0, icebox.position.y + icebox.size.y * 0.4), Color(0.55, 0.52, 0.48), 1.0)
-			_cv.draw_line(icebox.position + Vector2(2, 2), icebox.position + Vector2(2, 5), Color(0.55, 0.50, 0.40), 1.5)
-		var middle: Vector2 = Vector2(rect.get_center().x - 2.0, e.y - 16.0)
-		for side: Vector2 in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1)]:
-			var chair: Vector2 = middle + side * 10.0
-			if rect.grow(-2.0).has_point(chair):
-				_piece(Rect2(chair - Vector2(3, 3), Vector2(6, 6)), Color(0.66, 0.24, 0.20))
-		_cv.draw_circle(middle, 7.5, Color(0.30, 0.22, 0.17))
-		_cv.draw_circle(middle, 6.5, Color(0.92, 0.90, 0.84))
-		_cv.draw_arc(middle, 4.8, 0.0, TAU, 14, Color(0.70, 0.30, 0.26, 0.6), 1.0, true)
-		lamp = middle
-		_lamp_shade(middle, 2.6, lit)
-	elif kind == "living":
-		var rug: Rect2 = Rect2(rect.get_center() + Vector2(4, -12), Vector2(minf(56.0, rect.size.x * 0.36), minf(30.0, rect.size.y * 0.4)))
-		var rug_color: Color = _pick(RUGS, home + "rug")
-		_cv.draw_rect(rug, rug_color)
-		_cv.draw_rect(rug.grow(-3.0), rug_color.lightened(0.2), false, 1.0)
-		_cv.draw_rect(rug.grow(-6.0), rug_color.darkened(0.15))
-		# Sofa against the bottom wall, facing the radio across the rug.
-		var sofa: Rect2 = Rect2(Vector2(rug.get_center().x - 23.0, e.y - 12.0), Vector2(46.0, 9.0))
-		_piece(sofa, Color(0.30, 0.48, 0.48))
-		_cv.draw_rect(Rect2(sofa.position, Vector2(sofa.size.x, 3.0)), Color(0.24, 0.40, 0.40))
-		for arm: float in [0.0, sofa.size.x - 4.0]:
-			_cv.draw_rect(Rect2(sofa.position + Vector2(arm, 0), Vector2(4.0, sofa.size.y)), Color(0.24, 0.40, 0.40))
-		for seam: float in [sofa.size.x / 3.0, sofa.size.x * 2.0 / 3.0]:
-			_cv.draw_line(sofa.position + Vector2(seam, 3), sofa.position + Vector2(seam, sofa.size.y), Color(0.20, 0.33, 0.33), 1.0)
-		# The radio cabinet against the top wall, with its dial.
-		var radio: Rect2 = Rect2(Vector2(rug.get_center().x - 11.0, p.y + 4.0), Vector2(22.0, 8.0))
-		_piece(radio, WOOD)
-		_cv.draw_rect(Rect2(radio.position + Vector2(2, 2), Vector2(9, 4)), Color(0.86, 0.78, 0.55))
-		_cv.draw_circle(radio.position + Vector2(16, 4), 2.0, Color(0.86, 0.78, 0.55))
-		# Armchair by the right wall, a floor lamp beside it.
-		var chair: Rect2 = Rect2(Vector2(e.x - 16.0, rect.get_center().y - 4.0), Vector2(12.0, 12.0))
-		_piece(chair, Color(0.72, 0.52, 0.30))
-		_cv.draw_rect(Rect2(Vector2(chair.end.x - 3.0, chair.position.y), Vector2(3.0, chair.size.y)), Color(0.58, 0.40, 0.22))
-		lamp = Vector2(e.x - 9.0, chair.position.y - 8.0)
-		_lamp_shade(lamp, 4.0, lit)
-	elif kind == "bath":
-		var tub: Rect2 = Rect2(Vector2(e.x - 16.0, p.y + 20.0), Vector2(12.0, minf(28.0, rect.size.y - 26.0)))
-		_piece(tub, ENAMEL)
-		_cv.draw_rect(tub.grow(-2.0), Color(0.80, 0.88, 0.92))
-	return {"lamp": lamp, "in_bed": in_bed}
-
-
-## Warm lamplight spreading from a point, kept inside its room: a few
-## discs, each a little fainter, cut to the room's walls.
-func _draw_room_glow(rect: Rect2, at: Vector2, strength: float) -> void:
-	var walls: PackedVector2Array = PackedVector2Array([rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)])
-	var reach: float = maxf(rect.size.x, rect.size.y) * 0.75
-	for step: int in 5:
-		var radius: float = reach * (1.0 - float(step) * 0.18)
-		var disc: PackedVector2Array = PackedVector2Array()
-		for corner: int in 20:
-			disc.append(at + Vector2.from_angle(TAU * float(corner) / 20.0) * radius)
-		for piece: PackedVector2Array in Geometry2D.intersect_polygons(disc, walls):
-			_cv.draw_colored_polygon(piece, Color(LAMP_LIGHT, 0.11 * strength))
-
-
-## One person in the cutaway, seen as on the street: legs, a body in their
-## clothes' colour, a head with hair. feet is where they stand.
-func _draw_room_figure(person: Dictionary, feet: Vector2, light: Color) -> void:
-	var id: String = person["id"]
-	var body: Color = _pick(PLAYER_CLOTHES, id) if _is_players_person(person) else _pick(CLOTHES, id)
-	if id == selected_id:
-		_ellipse(feet, 7.5, 0.45, Color(1, 1, 1, 0.95))
-		_ellipse(feet, 6.0, 0.45, Color(MUSTARD, 0.95))
-	var hip: Vector2 = feet - Vector2(0, 4.0)
-	var legs: Color = _lit_by(light, Color(0.25, 0.22, 0.22))
-	_cv.draw_line(hip + Vector2(-1.1, 0), feet + Vector2(-1.4, 0), legs, 1.6)
-	_cv.draw_line(hip + Vector2(1.1, 0), feet + Vector2(1.4, 0), legs, 1.6)
-	var shoulders: Vector2 = hip - Vector2(0, 5.5)
-	var torso: PackedVector2Array = PackedVector2Array([
-		hip + Vector2(-2.9, 0.4), hip + Vector2(2.9, 0.4), shoulders + Vector2(2.5, 0), shoulders + Vector2(-2.5, 0)])
-	_fill(torso, _lit_by(light, body))
-	_outline(torso, _lit_by(light, body.darkened(0.45)))
-	var head: Vector2 = shoulders - Vector2(0, 2.8)
-	_cv.draw_circle(head, 2.7, _lit_by(light, COLOR_SKIN))
-	_cv.draw_arc(head, 2.7, PI * 1.05, PI * 1.95, 8, _lit_by(light, _pick(HAIR, id + "hair")), 1.9)
-	_cv.draw_arc(head, 2.7, 0.0, TAU, 14, _lit_by(light, COLOR_SKIN.darkened(0.4)), 0.8)
-
-
-## Someone asleep with no bed to show them in: lying down, with a small "z".
-func _draw_room_sleeper(person: Dictionary, at: Vector2, light: Color) -> void:
-	var id: String = person["id"]
-	var body: Color = _pick(PLAYER_CLOTHES, id) if _is_players_person(person) else _pick(CLOTHES, id)
-	if id == selected_id:
-		_ellipse(at, 8.0, 0.5, Color(MUSTARD, 0.9))
-	_cv.draw_line(at + Vector2(-4, 0), at + Vector2(4, 0), _lit_by(light, body), 4.0)
-	_cv.draw_circle(at + Vector2(-6, 0), 2.6, _lit_by(light, COLOR_SKIN))
-	_cv.draw_string(_font, at + Vector2(-3, -3), "z", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(0.35, 0.40, 0.60))
-
-
-func _is_asleep(person: Dictionary) -> bool:
-	var doing: Dictionary = person["action"]
-	return not doing.is_empty() and doing["started"] and doing["kind"] == "sleep"
-
-
-func _draw_interior() -> void:
-	var home: String = _interior_home()
-	if home == "":
-		return
-	_cv.draw_style_box(_card_box, INTERIOR_RECT)
-	_cv.draw_style_box(_card_head, Rect2(INTERIOR_RECT.position, Vector2(INTERIOR_RECT.size.x, 42)))
-	_cv.draw_string(_font, INTERIOR_RECT.position + Vector2(12, 19), "Inside your home", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, PAPER)
-	_cv.draw_string(_font, INTERIOR_RECT.position + Vector2(12, 35), "FICTIONAL INTERIOR (invented layout)", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, MUSTARD)
-	var rooms: Dictionary = area.interiors[home]["rooms"]
-	var rects: Dictionary = _room_rects()
-	var occupants: Dictionary = {}
-	var anyone_awake: bool = false
-	for person: Dictionary in _occupants(home):
-		var spot: String = person["spot"] if rects.has(person["spot"]) else ""
-		if not occupants.has(spot):
-			occupants[spot] = []
-		occupants[spot].append(person)
-		anyone_awake = anyone_awake or not _is_asleep(person)
-	var hovered_room: String = ""
-	var hovered_label: Array = []
-	for room_id: String in rects:
-		if (rects[room_id] as Rect2).has_point(_hover):
-			hovered_room = room_id
-	# Night: a room is lamp-lit while someone in it is awake; the others go
-	# dark, and the whole house darker still once everyone is asleep.
-	var dusk: float = clampf((_night - 0.15) / 0.6, 0.0, 1.0)
-	for room_id: String in rects:
-		var rect: Rect2 = rects[room_id]
-		var kind: String = _room_kind(rooms[room_id])
-		var here: Array = occupants.get(room_id, [])
-		var sleepers: Array = []
-		var awake_here: bool = false
-		for person: Dictionary in here:
-			if _is_asleep(person):
-				sleepers.append(person)
-			else:
-				awake_here = true
-		var lit: float = dusk if awake_here else 0.0
-		_draw_floor(rect, kind)
-		var furniture: Dictionary = _draw_furniture(rect, kind, home, sleepers, lit)
-		var shade: float = 0.0
-		if awake_here:
-			shade = 0.12 * dusk
-		elif anyone_awake:
-			shade = 0.40 * dusk
-		else:
-			shade = 0.55 * dusk
-		if shade > 0.0:
-			_cv.draw_rect(rect, Color(ROOM_NIGHT, shade))
-		if lit > 0.0:
-			_draw_room_glow(rect, furniture["lamp"], lit)
-			_lamp_shade(furniture["lamp"], 2.0, lit)
-		if room_id == hovered_room:
-			_cv.draw_rect(rect, Color(1.0, 0.95, 0.70, 0.18))
-			_cv.draw_rect(rect.grow(-2.5), Color(MUSTARD, 0.9), false, 2.0)
-		occupants[room_id] = [here, int(furniture["in_bed"]), sleepers, 1.0 - shade]
-	for room_id: String in rects:
-		var rect: Rect2 = rects[room_id]
-		_cv.draw_rect(rect, Color(0.32, 0.25, 0.21), false, 3.0)
-		var label: String = rooms[room_id]["name"]
-		var label_width: float = _text_size(label, 11).x
-		var name_box: Color = Color(MUSTARD.lightened(0.55), 0.95) if room_id == hovered_room else Color(PAPER, 0.88)
-		_cv.draw_rect(Rect2(rect.position + Vector2(3, 3), Vector2(label_width + 8, 15)), name_box)
-		_cv.draw_string(_font, rect.position + Vector2(7, 15), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, INK)
-		var info: Array = occupants.get(room_id, [[], 0, [], 1.0])
-		var here: Array = info[0]
-		if here.is_empty():
-			continue
-		var in_bed: Array = (info[2] as Array).slice(0, int(info[1]))
-		var light: Color = Color.WHITE.lerp(Color(0.62, 0.66, 0.85), 1.0 - float(info[3]))
-		# As many rows as fit below the room's name; further people start a
-		# new column. Labels shorten to fit; hovering a figure shows it all.
-		var rows: int = maxi(1, int((rect.size.y - 24.0) / 15.0))
-		var columns: int = ceili(float(here.size()) / float(rows))
-		var column_width: float = (rect.size.x - 6.0) / float(columns)
-		var spacing: float = minf(15.0, (rect.size.y - 30.0) / float(mini(rows, here.size()) - 1)) if mini(rows, here.size()) > 1 else 15.0
-		for index: int in here.size():
-			var person: Dictionary = here[index]
-			var at: Vector2 = rect.position + Vector2(13.0 + float(index / rows) * column_width, 30.0 + float(index % rows) * spacing)
-			if in_bed.has(person):
-				# Shown in the bed; here only a small "z" by their name.
-				if person["id"] == selected_id:
-					_cv.draw_circle(at, 5.0, MUSTARD)
-				_cv.draw_string(_font, at + Vector2(-4, 4), "z", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.30, 0.36, 0.60))
-			elif _is_asleep(person):
-				_draw_room_sleeper(person, at + Vector2(1, 2), light)
-			else:
-				_draw_room_figure(person, at + Vector2(0, 6.5), light)
-			var full: String = _interior_label(person)
-			if at.distance_to(_hover) < 8.0:
-				hovered_label = [at, full]
-			var room_for_text: float = column_width - 26.0
-			var text: String = _fit_text(full, room_for_text, 10)
-			if text == "":
-				text = _fit_text(person["given_name"], room_for_text, 10)
-			if text == "":
-				continue
-			var width: float = _text_size(text, 10).x
-			_cv.draw_rect(Rect2(at + Vector2(8, -7), Vector2(width + 6, 13)), Color(PAPER, 0.85))
-			_cv.draw_string(_font, at + Vector2(11, 3.5), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, INK)
-	var footer: String = "Click a room to send someone there"
-	var sender: Dictionary = simulation.state.people.get(selected_id, {})
-	if hovered_room != "" and not sender.is_empty() and _is_players_person(sender):
-		footer = "Click: send %s to the %s" % [sender["given_name"], (rooms[hovered_room]["name"] as String).to_lower()]
-	if _fit_text(footer, INTERIOR_RECT.size.x - 20.0, 10) == "":
-		footer = "Click: send %s there" % sender.get("given_name", "someone")
-	var footer_color: Color = TEAL_DARK if hovered_room != "" else Color(0.48, 0.40, 0.34)
-	_cv.draw_string(_font, Vector2(INTERIOR_RECT.position.x + 12, INTERIOR_RECT.end.y - 9), footer, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, footer_color)
-	if not hovered_label.is_empty():
-		var label_text: String = hovered_label[1]
-		var size: Vector2 = _text_size(label_text, 12) + Vector2(14, 8)
-		var spot: Vector2 = (hovered_label[0] as Vector2) + Vector2(10, -size.y - 8)
-		spot.x = clampf(spot.x, 4.0, VIEW_SIZE.x - size.x - 4.0)
-		_cv.draw_style_box(_pill_box, Rect2(spot, size))
-		_cv.draw_string(_font, spot + Vector2(7, size.y - 8.0), label_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color.WHITE)
-
-
-## "Name: what they are doing" for the cutaway.
-func _interior_label(person: Dictionary) -> String:
-	# Someone from another household in the home is a guest (D-063).
-	if not _is_players_person(person):
-		return "%s (guest)" % person["given_name"]
-	var doing: String = (_bubbles.get(person["id"], {}).get("text", "") as String).to_lower()
-	return person["given_name"] if doing == "" else "%s: %s" % [person["given_name"], doing]
-
-
-## The text if it fits the width; otherwise "" (the caller tries something shorter).
-func _fit_text(text: String, width: float, size: int) -> String:
-	return text if _text_size(text, size).x <= width else ""
-
-
 # --- Minimap -----------------------------------------------------------------
-
-## The area's unscaled isometric point for a world point.
-func _iso_unscaled(x: float, y: float) -> Vector2:
-	return Vector2(x + y, (x - y) * 0.5)
-
 
 func _mini_of_iso(u: Vector2) -> Vector2:
 	return _mini_origin + (u - _mini_bounds.position) * _mini_scale
@@ -5413,7 +5173,7 @@ func _mini_polygon(points: Array) -> PackedVector2Array:
 	var result: PackedVector2Array = PackedVector2Array()
 	for point: Variant in points:
 		var p: Vector2 = Vector2(point[0], point[1]) if point is Array else point
-		result.append(_mini_of_iso(_iso_unscaled(p.x, p.y)))
+		result.append(_mini_of_iso(_flat(p)))
 	return result
 
 
@@ -5500,17 +5260,18 @@ func _draw_minimap() -> void:
 		var id: String = item[0]
 		var shape: PackedVector2Array = item[1]
 		var fill: Color = Color(0.93, 0.89, 0.80)
-		if id == _frame_home:
+		if id == _home:
 			fill = TEAL
 		elif _is_store(area.buildings[id]):
 			fill = CHERRY
 		_cv.draw_colored_polygon(shape, Color(fill, a))
 		_cv.draw_polyline(_closed(shape), Color(INK, 0.7 * a), 1.0)
 	# People outdoors, the player's household on top.
+	var players: String = simulation.state.player_household_id()
 	for pass_players: bool in [false, true]:
 		for person_id: String in _screen_positions:
 			var person: Dictionary = simulation.state.people[person_id]
-			if _is_players_person(person) != pass_players:
+			if (person["household_id"] == players) != pass_players:
 				continue
 			var at: Vector2 = _mini_of_iso(_iso_of_screen(_screen_positions[person_id]))
 			if not inner.grow(-1.0).has_point(at):
@@ -5531,331 +5292,130 @@ func _draw_minimap() -> void:
 func _minimap_go(point: Vector2) -> void:
 	var inner: Rect2 = MINIMAP_RECT.grow(-MINIMAP_PAD)
 	var p: Vector2 = (point - _mini_shift).clamp(inner.position, inner.end)
-	_following = false
-	_focus_point = _iso_of_mini(p)
-	_start_focus("point", "")
+	_set_following(false)
+	_start_focus("point", "", _iso_of_mini(p))
 
 
 # --- Input -------------------------------------------------------------------
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseMotion:
-		var motion: InputEventMouseMotion = event
-		_hover = motion.position
-		if _mini_dragging:
-			if (motion.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
-				_minimap_go(motion.position)
-			else:
-				_mini_dragging = false
-			get_viewport().set_input_as_handled()
-			return
-		if _pressing and (motion.button_mask & (MOUSE_BUTTON_MASK_LEFT | MOUSE_BUTTON_MASK_MIDDLE)) != 0:
-			if not _dragging and motion.position.distance_to(_press_at) > DRAG_THRESHOLD:
-				_dragging = true
-			if _dragging:
-				_pan += motion.relative
-				_following = false
-				_cancel_focus()
-				_apply_view()
-		Input.set_default_cursor_shape(Input.CURSOR_DRAG if _dragging else (Input.CURSOR_POINTING_HAND if not _hovered().is_empty() or _menu_row_at(_hover) != "" else Input.CURSOR_ARROW))
+	if simulation == null:
 		return
-	# A Mac trackpad sends gestures, not wheel clicks: pinch zooms about the
-	# fingers, and a two-finger scroll moves the view.
-	if event is InputEventMagnifyGesture:
+	if event is InputEventMouseMotion:
+		_on_motion(event)
+	elif event is InputEventMagnifyGesture:
+		# A Mac trackpad sends gestures, not wheel clicks: pinch zooms about
+		# the fingers, and a two-finger slide moves the view.
 		var pinch: InputEventMagnifyGesture = event
 		if pinch.factor > 0.0:
 			_zoom_by(pinch.factor, pinch.position)
 		get_viewport().set_input_as_handled()
-		return
-	if event is InputEventPanGesture:
-		var swipe: InputEventPanGesture = event
-		_pan -= swipe.delta * PAN_GESTURE_SPEED
-		_following = false
-		_cancel_focus()
-		_apply_view()
+	elif event is InputEventPanGesture:
+		_slide(-(event as InputEventPanGesture).delta * PAN_GESTURE_SPEED)
 		get_viewport().set_input_as_handled()
-		return
-	if event is InputEventKey:
-		var key: InputEventKey = event
-		if not key.pressed:
-			return
-		var step: float = 40.0
-		if key.keycode in [KEY_LEFT, KEY_A, KEY_RIGHT, KEY_D, KEY_UP, KEY_W, KEY_DOWN, KEY_S, KEY_F]:
-			_cancel_focus()
-		match key.keycode:
-			KEY_LEFT, KEY_A:
-				_pan.x += step
-				_following = false
-			KEY_RIGHT, KEY_D:
-				_pan.x -= step
-				_following = false
-			KEY_UP, KEY_W:
-				_pan.y += step
-				_following = false
-			KEY_DOWN, KEY_S:
-				_pan.y -= step
-				_following = false
-			KEY_F:
-				toggle_follow()
-			KEY_EQUAL, KEY_PLUS, KEY_KP_ADD:
-				_zoom_by(ZOOM_STEP, map_rect.get_center())
-			KEY_MINUS, KEY_KP_SUBTRACT:
-				_zoom_by(1.0 / ZOOM_STEP, map_rect.get_center())
-			KEY_HOME, KEY_R:
-				reset_view()
-			_:
-				return
-		_apply_view()
-		get_viewport().set_input_as_handled()
-		return
-	if not (event is InputEventMouseButton):
-		return
-	var click: InputEventMouseButton = event
-	if click.pressed and (click.button_index == MOUSE_BUTTON_WHEEL_UP or click.button_index == MOUSE_BUTTON_WHEEL_DOWN):
-		_zoom_by(ZOOM_STEP if click.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / ZOOM_STEP, click.position)
-		return
-	if click.button_index == MOUSE_BUTTON_MIDDLE:
-		_pressing = click.pressed
-		_dragging = false
-		_press_at = click.position
-		return
-	# While the person menu is open, a left press picks a row or closes it;
-	# either way the press goes no further.
-	if not _menu.is_empty() and click.button_index == MOUSE_BUTTON_LEFT:
-		if click.pressed:
-			var action: String = _menu_row_at(click.position)
-			var menu_person: String = _menu["person_id"]
-			close_person_menu()
-			if action != "":
-				_menu_choose(action, menu_person)
-		get_viewport().set_input_as_handled()
-		return
-	if click.pressed and click.button_index == MOUSE_BUTTON_RIGHT:
-		close_person_menu()
-		_pending_click = {}
-		var person_id: String = "" if INTERIOR_RECT.has_point(click.position) and _interior_home() != "" else _person_at(click.position)
-		if person_id != "" and not target_clicked.get_connections().is_empty():
-			target_clicked.emit("person", person_id, click.position)
-			return
-		if person_id != "":
-			open_person_menu(person_id)
+	elif event is InputEventKey:
+		if event.is_pressed() and _on_key((event as InputEventKey).keycode):
 			get_viewport().set_input_as_handled()
-			return
-		var looked_at: String = _building_at(click.position)
-		if looked_at != "":
-			building_info_requested.emit(looked_at)
-			target_clicked.emit("building", looked_at, click.position)
-		return
-	if click.button_index != MOUSE_BUTTON_LEFT:
-		return
-	if _mini_dragging and not click.pressed:
-		_mini_dragging = false
-		get_viewport().set_input_as_handled()
-		return
-	if click.pressed and _minimap_has(click.position):
-		_mini_dragging = true
-		_minimap_go(click.position)
-		get_viewport().set_input_as_handled()
-		return
-	if click.pressed:
-		_pressing = true
-		_dragging = false
-		_press_at = click.position
-		_double_pressed = false
-		if click.double_click and not _in_interior(click.position):
-			var person_id: String = _person_at(click.position)
-			if person_id != "":
-				# The first click of the pair was waiting to count: now it
-				# never will.
-				_pending_click = {}
-				_double_pressed = true
-				follow_person(person_id)
-				_add_ripple(click.position, true)
-				get_viewport().set_input_as_handled()
-		return
-	# Released: a click unless the mouse was dragged to look around, or it
-	# ends a double-click.
-	var was_drag: bool = _dragging or _double_pressed
-	_pressing = false
-	_dragging = false
-	_double_pressed = false
-	if was_drag:
-		return
-	_click(click.position)
+	elif event is InputEventMouseButton:
+		_on_button(event)
 
 
-func _click(point: Vector2) -> void:
-	var rects: Dictionary = _room_rects()
-	for room_id: String in rects:
-		if (rects[room_id] as Rect2).has_point(point):
-			_add_ripple(point, true)
-			room_clicked.emit(room_id)
-			return
-	if INTERIOR_RECT.has_point(point) and not rects.is_empty():
+func _on_motion(motion: InputEventMouseMotion) -> void:
+	_hover = motion.position
+	if _mini_dragging:
+		if (motion.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
+			_minimap_go(motion.position)
+		else:
+			_mini_dragging = false
+		get_viewport().set_input_as_handled()
 		return
+	if _pressing and (motion.button_mask & (MOUSE_BUTTON_MASK_LEFT | MOUSE_BUTTON_MASK_MIDDLE)) != 0:
+		if not _dragging and motion.position.distance_to(_press_at) > DRAG_THRESHOLD:
+			_dragging = true
+		if _dragging:
+			_slide(motion.relative)
+	_update_hover()
+	var on_something: bool = _hovered_person != "" or _hovered_building != ""
+	Input.set_default_cursor_shape(Input.CURSOR_DRAG if _dragging else (Input.CURSOR_POINTING_HAND if on_something else Input.CURSOR_ARROW))
+
+
+## Moves or zooms the view by a key; false if the key means nothing here.
+func _on_key(key: Key) -> bool:
+	match key:
+		KEY_LEFT, KEY_A:
+			_slide(Vector2(40, 0))
+		KEY_RIGHT, KEY_D:
+			_slide(Vector2(-40, 0))
+		KEY_UP, KEY_W:
+			_slide(Vector2(0, 40))
+		KEY_DOWN, KEY_S:
+			_slide(Vector2(0, -40))
+		KEY_EQUAL, KEY_PLUS, KEY_KP_ADD:
+			_zoom_by(ZOOM_STEP, map_rect.get_center())
+		KEY_MINUS, KEY_KP_SUBTRACT:
+			_zoom_by(1.0 / ZOOM_STEP, map_rect.get_center())
+		KEY_HOME, KEY_R:
+			reset_view()
+		_:
+			return false
+	return true
+
+
+func _on_button(click: InputEventMouseButton) -> void:
+	_hover = click.position
+	match click.button_index:
+		MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN:
+			if click.pressed:
+				_zoom_by(ZOOM_STEP if click.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / ZOOM_STEP, click.position)
+		MOUSE_BUTTON_MIDDLE:
+			_pressing = click.pressed
+			_dragging = false
+			_press_at = click.position
+		MOUSE_BUTTON_RIGHT:
+			if click.pressed:
+				_click(click.position, false)
+		MOUSE_BUTTON_LEFT:
+			if _mini_dragging and not click.pressed:
+				_mini_dragging = false
+			elif click.pressed and _minimap_has(click.position):
+				_mini_dragging = true
+				_minimap_go(click.position)
+			elif click.pressed:
+				_pressing = true
+				_dragging = false
+				_press_at = click.position
+			else:
+				# A click, unless the hand has dragged the view about.
+				var clicked: bool = _pressing and not _dragging
+				_pressing = false
+				_dragging = false
+				if clicked:
+					_click(click.position, true)
+
+
+## A click is a click: on someone, on a building, or (left button) on the
+## ground, where the main character is to walk.
+func _click(point: Vector2, on_ground: bool) -> void:
 	var person_id: String = _person_at(point)
 	if person_id != "":
+		_add_ripple(point, false)
+		target_clicked.emit("person", person_id, point)
+		return
+	var building_id: String = _building_at(point)
+	if building_id != "":
+		_add_ripple(point, false)
+		target_clicked.emit("building", building_id, point)
+		return
+	if on_ground:
 		_add_ripple(point, true)
-		if not target_clicked.get_connections().is_empty():
-			target_clicked.emit("person", person_id, point)
-			return
-		# Counted in _process once no second click has made it a double-click.
-		_pending_click = {"person_id": person_id, "point": point, "at": Time.get_ticks_msec()}
-		return
-	_pending_click = {}
-	var clicked: String = _building_at(point)
-	_add_ripple(point, clicked != "")
-	if clicked != "":
-		building_clicked.emit(clicked)
-		target_clicked.emit("building", clicked, point)
-		return
-	var u: Vector2 = _iso_of_screen(point)
-	ground_clicked.emit(roundi(u.x * 0.5 + u.y), roundi(u.x * 0.5 - u.y))
+		var at: Vector2 = _area_of(_iso_of_screen(point))
+		ground_clicked.emit(roundi(at.x), roundi(at.y))
 
 
-# --- The person menu ---------------------------------------------------------
-
-## Opens the small menu beside a person on the map: talk (when one of the
-## player's household is selected and this is a neighbour), follow, about.
-func open_person_menu(person_id: String) -> void:
-	if not simulation.state.people.has(person_id):
-		return
-	var person: Dictionary = simulation.state.people[person_id]
-	var name: String = person["given_name"]
-	var items: Array = []
-	var viewer: Dictionary = simulation.state.people.get(selected_id, {})
-	if not viewer.is_empty() and selected_id != person_id and _is_players_person(viewer) and not _is_players_person(person):
-		items.append(["talk", "Talk to %s" % name])
-		# Household orders, greyed when they cannot be given now (the reason
-		# is shown if chosen anyway).
-		var meals_order: Dictionary = {"kind": "bring_meals", "household_id": person["household_id"]}
-		items.append(["meals", "Bring %d meals to the %s" % [int(simulation.tuning["help_meals"]), simulation.state.households[person["household_id"]]["name"]],
-				simulation.order_refusal(selected_id, meals_order)])
-		items.append(["invite", "Invite %s over" % name, simulation.order_refusal(selected_id, {"kind": "invite", "other_id": person_id})])
-	items.append(["follow", "Follow %s" % name])
-	items.append(["about", "About %s" % name])
-	_menu = {"person_id": person_id, "items": items}
-
-
-## The rows of the open person menu: [action, label, reason greyed or ""].
-func person_menu_items() -> Array:
-	return (_menu.get("items", []) as Array).duplicate()
-
-
-func close_person_menu() -> void:
-	_menu = {}
-
-
-func is_person_menu_open() -> bool:
-	return not _menu.is_empty()
-
-
-## Where the menu sits this frame: just right of the person's chest, or to
-## the left if there is no room, kept inside the map.
-func _menu_rect() -> Rect2:
-	var person_id: String = _menu["person_id"]
-	var width: float = 0.0
-	for item: Array in _menu["items"]:
-		width = maxf(width, _text_size(item[1], 13).x)
-	var size: Vector2 = Vector2(width + 40.0, MENU_PAD * 2.0 + MENU_ROW_HEIGHT * float((_menu["items"] as Array).size()))
-	var chest: Vector2 = _chest(person_id) if _screen_positions.has(person_id) else map_rect.get_center()
-	var at: Vector2 = chest + Vector2(14, -size.y / 2.0)
-	if at.x + size.x > _label_area.end.x:
-		at.x = chest.x - 14.0 - size.x
-	return Rect2(_nudge_in(at, size).round(), size)
-
-
-## The action of the menu row at a screen point ("" if none).
-func _menu_row_at(point: Vector2) -> String:
-	if _menu.is_empty():
-		return ""
-	var rect: Rect2 = _menu_rect()
-	var items: Array = _menu["items"]
-	for index: int in items.size():
-		var row: Rect2 = Rect2(rect.position + Vector2(MENU_PAD, MENU_PAD + MENU_ROW_HEIGHT * float(index)), Vector2(rect.size.x - MENU_PAD * 2.0, MENU_ROW_HEIGHT))
-		if row.has_point(point):
-			return items[index][0]
-	return ""
-
-
-func _menu_choose(action: String, person_id: String) -> void:
-	match action:
-		"talk":
-			person_talk_requested.emit(person_id)
-		"meals":
-			person_order_requested.emit(person_id, "bring_meals")
-		"invite":
-			person_order_requested.emit(person_id, "invite")
-		"follow":
-			follow_person(person_id)
-		"about":
-			person_info_requested.emit(person_id)
-
-
-func _draw_person_menu() -> void:
-	if _menu.is_empty():
-		return
-	var person_id: String = _menu["person_id"]
-	if not _screen_positions.has(person_id):
-		# They have gone indoors or out of the area: nothing left to point at.
-		_menu = {}
-		return
-	var rect: Rect2 = _menu_rect()
-	var chest: Vector2 = _chest(person_id)
-	# A short tie from the menu to the person it is about.
-	var edge: Vector2 = Vector2(rect.position.x if chest.x < rect.position.x else rect.end.x, clampf(chest.y, rect.position.y + 8.0, rect.end.y - 8.0))
-	_cv.draw_line(chest, edge, Color(INK, 0.55), 1.5, true)
-	_cv.draw_circle(chest, 2.5, MUSTARD)
-	_cv.draw_style_box(_menu_box, rect)
-	var person: Dictionary = simulation.state.people[person_id]
-	var dot: Color = _pick(PLAYER_CLOTHES, person_id) if _is_players_person(person) else _pick(CLOTHES, person_id)
-	var hovered: String = _menu_row_at(_hover)
-	var items: Array = _menu["items"]
-	for index: int in items.size():
-		var row: Rect2 = Rect2(rect.position + Vector2(MENU_PAD, MENU_PAD + MENU_ROW_HEIGHT * float(index)), Vector2(rect.size.x - MENU_PAD * 2.0, MENU_ROW_HEIGHT))
-		var action: String = items[index][0]
-		if action == hovered:
-			_cv.draw_rect(row, Color(MUSTARD, 0.35))
-		if index > 0:
-			_cv.draw_line(row.position + Vector2(4, 0), Vector2(row.end.x - 4.0, row.position.y), Color(0.75, 0.66, 0.50, 0.6), 1.0)
-		var mark: Vector2 = row.position + Vector2(11, MENU_ROW_HEIGHT / 2.0)
-		match action:
-			"talk":
-				_cv.draw_circle(mark, 5.0, Color(COLOR_TALK.darkened(0.15)))
-				_fill(PackedVector2Array([mark + Vector2(-3, 3), mark + Vector2(-5, 7), mark + Vector2(0, 4)]), COLOR_TALK.darkened(0.15))
-			"follow":
-				_cv.draw_arc(mark, 5.0, 0.0, TAU, 16, TEAL, 1.6, true)
-				_cv.draw_circle(mark, 1.8, TEAL)
-			"about":
-				_cv.draw_circle(mark, 5.5, dot)
-				_cv.draw_string(_font, mark + Vector2(-1.8, 4.0), "i", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color.WHITE)
-			"meals":
-				# A small basket.
-				_cv.draw_arc(mark + Vector2(0, -0.5), 3.4, PI, TAU, 8, LEAF_MENU, 1.4)
-				_fill(PackedVector2Array([mark + Vector2(-5, -0.5), mark + Vector2(5, -0.5), mark + Vector2(3.6, 4.6), mark + Vector2(-3.6, 4.6)]), LEAF_MENU)
-			"invite":
-				# A small house with a lit door.
-				_fill(PackedVector2Array([mark + Vector2(-5.5, -0.5), mark + Vector2(0, -5.5), mark + Vector2(5.5, -0.5)]), MUSTARD.darkened(0.2))
-				_cv.draw_rect(Rect2(mark + Vector2(-4, -0.5), Vector2(8, 5.5)), MUSTARD.darkened(0.2))
-				_cv.draw_rect(Rect2(mark + Vector2(-1, 1.5), Vector2(2, 3.5)), Color("#FFE9A8"))
-		# A row that cannot be chosen now is greyed; choosing it says why.
-		var unavailable: bool = (items[index] as Array).size() > 2 and str(items[index][2]) != ""
-		_cv.draw_string(_font, row.position + Vector2(24, MENU_ROW_HEIGHT / 2.0 + 4.5), items[index][1], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(INK, 0.42) if unavailable else INK)
-
-
-func _unhandled_key_input(event: InputEvent) -> void:
-	# Esc closes the person menu before anything else hears it.
-	if _menu.is_empty() or not event.is_pressed() or not event is InputEventKey:
-		return
-	if (event as InputEventKey).keycode == KEY_ESCAPE:
-		close_person_menu()
-		get_viewport().set_input_as_handled()
-
-
-## A ring that spreads from where the player clicked: mustard on something
-## that can be clicked, grey on open ground. It stays put if the view moves.
-func _add_ripple(point: Vector2, good: bool) -> void:
-	_ripples.append({"iso": _iso_of_screen(point), "since": Time.get_ticks_msec(), "good": good})
+## Something to see at once where the player clicked: footprints on open
+## ground (until the way there is shown), a ring on anything else.
+func _add_ripple(point: Vector2, ground: bool) -> void:
+	_ripples.append({"flat": _iso_of_screen(point), "since": Time.get_ticks_msec(), "ground": ground})
 	while _ripples.size() > 6:
 		_ripples.pop_front()
 
@@ -5864,44 +5424,16 @@ func _draw_ripples() -> void:
 	var now: int = Time.get_ticks_msec()
 	var kept: Array = []
 	for ripple: Dictionary in _ripples:
-		var age: int = now - int(ripple["since"])
-		if age > RIPPLE_MS:
+		var t: float = float(now - int(ripple["since"])) / float(RIPPLE_MS)
+		if t >= 1.0:
 			continue
 		kept.append(ripple)
-		var t: float = float(age) / float(RIPPLE_MS)
 		var eased: float = 1.0 - (1.0 - t) * (1.0 - t)
-		var good: bool = ripple["good"]
-		var color: Color = MUSTARD if good else Color(0.80, 0.79, 0.76)
-		var at: Vector2 = (ripple["iso"] as Vector2) * _scale + _offset
+		var at: Vector2 = (ripple["flat"] as Vector2) * _scale + _offset
+		if ripple["ground"] and _order_mark_alpha() < 0.5:
+			_draw_footprints(at, 1.0 - t * t)
 		_cv.draw_set_transform(at, 0.0, Vector2(1.0, 0.55))
-		_cv.draw_circle(Vector2.ZERO, 3.0 + 4.0 * eased, Color(color, 0.30 * (1.0 - t)))
-		_cv.draw_arc(Vector2.ZERO, 4.0 + (20.0 if good else 14.0) * eased, 0.0, TAU, 28, Color(1, 1, 1, 0.55 * (1.0 - t)), 4.0, true)
-		_cv.draw_arc(Vector2.ZERO, 4.0 + (20.0 if good else 14.0) * eased, 0.0, TAU, 28, Color(color, 1.0 - t * t), 2.2, true)
-		if good and t > 0.25:
-			var late: float = (t - 0.25) / 0.75
-			_cv.draw_arc(Vector2.ZERO, 3.0 + 13.0 * late, 0.0, TAU, 24, Color(color, 0.6 * (1.0 - late)), 1.5, true)
-		_cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		_cv.draw_arc(Vector2.ZERO, 5.0 + 24.0 * eased, 0.0, TAU, 28, Color(1, 1, 1, 0.55 * (1.0 - t)), 4.5, true)
+		_cv.draw_arc(Vector2.ZERO, 5.0 + 24.0 * eased, 0.0, TAU, 28, Color(MUSTARD, 1.0 - t * t), 2.4, true)
+		_cv.draw_set_transform(Vector2.ZERO)
 	_ripples = kept
-
-
-## The building drawn at a point on the screen ("" if none). The frontmost
-## building wins where two overlap.
-func _building_at(point: Vector2) -> String:
-	if INTERIOR_RECT.has_point(point) and _interior_home() != "":
-		return ""
-	var found: String = ""
-	var found_depth: float = -INF
-	for building_id: String in _building_ids:
-		var shapes: Array = _building_shapes.get(building_id, [])
-		if shapes.is_empty():
-			var building: Dictionary = area.buildings[building_id]
-			shapes = [_polygon(building["footprint"]), _polygon(building["footprint"], (_wall_height(building) + _roof_rise(building)) * _scale)]
-		for shape: PackedVector2Array in shapes:
-			if Geometry2D.is_point_in_polygon(point, shape):
-				var rect: Rect2 = _building_rect(area.buildings[building_id])
-				var depth: float = _iso(rect.get_center().x, rect.get_center().y).y
-				if depth > found_depth:
-					found_depth = depth
-					found = building_id
-				break
-	return found
