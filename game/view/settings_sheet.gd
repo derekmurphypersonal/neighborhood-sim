@@ -1,7 +1,7 @@
 extends Control
 ## The settings sheet, opened from the title screen and the in-game menu, in
 ## three sections: Sound (music and sound volume), Display (full screen, text
-## size, labels on the street, the mini-map) and Play (tips, pausing in the
+## size, labels on the street) and Play (tips, pausing in the
 ## background). It only shows and edits a settings dictionary; main.gd applies
 ## the values and decides whether to save them (never during the self-check
 ## or a screenshot run).
@@ -9,7 +9,7 @@ extends Control
 signal changed(settings: Dictionary)
 signal closed
 
-const Hud := preload("res://view/hud.gd")
+const Look := preload("res://view/look.gd")
 const TextSize := preload("res://view/text_size.gd")
 const Motion := preload("res://view/motion.gd")
 
@@ -23,11 +23,11 @@ const CARD_WIDTH: float = 560.0
 const LABEL_WIDTH: float = 210.0
 ## The choices for the street labels, in the order of world_view's LABELS_
 ## constants (0 everyone, 1 household, 2 only on hover).
-const LABEL_CHOICES: Array[String] = ["Everyone", "Your household", "Only on hover"]
+const LABEL_CHOICES: Array[String] = ["Everyone", "Your family", "Only you"]
 const LABEL_TIPS: Array[String] = [
 	"Everyone outdoors shows what they are doing",
-	"Only your household, and whoever they are talking with; others show a name when the pointer is over them",
-	"Only the selected person, and whoever is under the pointer",
+	"You and your family, and whoever you are talking with",
+	"Only you, and whoever is under the pointer",
 ]
 const TEXT_CHOICES: Array[String] = ["Normal", "Large"]
 
@@ -39,7 +39,6 @@ var _music_value: Label
 var _sound_value: Label
 var _fullscreen: Button
 var _tips: Button
-var _minimap: Button
 var _background: Button
 var _label_buttons: Array[Button] = []
 var _text_buttons: Array[Button] = []
@@ -85,11 +84,10 @@ func _ready() -> void:
 	column.add_child(_section("Display"))
 	_fullscreen = _switch_row(column, "Full screen", "F11 also switches", _on_fullscreen)
 	_text_buttons = _choice_row(column, "Text size", TEXT_CHOICES,
-			["The usual size", "Larger text in the side panel, the news and the sheets"],
+			["The usual size", "Larger text on the cards, the lists and the sheets"],
 			func(index: int) -> void: _on_choice("large_text", index == 1))
 	_label_buttons = _choice_row(column, "Labels on the street", LABEL_CHOICES, LABEL_TIPS,
-			func(index: int) -> void: _on_choice("label_mode", index))
-	_minimap = _switch_row(column, "Mini-map", "A small map of the whole street in the corner, showing where the view is", _on_switch.bind("minimap"))
+			func(index: int) -> void: _on_choice("street_labels", index))
 
 	column.add_child(_section("Play"))
 	_tips = _switch_row(column, "Show tips", "Short tips the first time something happens. Switching them back on shows them all again.", _on_switch.bind("show_tips"))
@@ -99,7 +97,7 @@ func _ready() -> void:
 	var foot: HBoxContainer = HBoxContainer.new()
 	column.add_child(foot)
 	var hint: Label = Label.new()
-	hint.text = "Settings are kept on this computer for next time.\nL also changes the street labels."
+	hint.text = "Settings are kept on this computer for next time."
 	hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hint.add_theme_font_size_override("font_size", 12)
 	hint.add_theme_color_override("font_color", Color(PAPER, 0.6))
@@ -116,7 +114,7 @@ func _ready() -> void:
 
 
 func _sheet_theme() -> Theme:
-	var t: Theme = Hud.make_theme()
+	var t: Theme = Look.make_theme()
 	var track: StyleBoxFlat = StyleBoxFlat.new()
 	track.bg_color = Color(PAPER, 0.25)
 	track.set_corner_radius_all(4)
@@ -249,7 +247,6 @@ func open(settings: Dictionary) -> void:
 	_sound_slider.set_value_no_signal(roundf(float(_settings["sound_volume"]) * 100.0))
 	_fullscreen.set_pressed_no_signal(bool(_settings["fullscreen"]))
 	_tips.set_pressed_no_signal(bool(_settings.get("show_tips", true)))
-	_minimap.set_pressed_no_signal(bool(_settings.get("minimap", true)))
 	_background.set_pressed_no_signal(bool(_settings.get("pause_in_background", true)))
 	_show_values()
 	if _open:
@@ -321,11 +318,6 @@ func choose_label_mode(index: int) -> void:
 	_label_buttons[index].pressed.emit()
 
 
-## Switches the mini-map as the player would (self-check).
-func set_minimap(on: bool) -> void:
-	_minimap.button_pressed = on
-
-
 ## Chooses Normal (false) or Large (true) text as the player would (self-check).
 func choose_large_text(large: bool) -> void:
 	var button: Button = _text_buttons[1 if large else 0]
@@ -333,16 +325,10 @@ func choose_large_text(large: bool) -> void:
 	button.pressed.emit()
 
 
-## Reflects a change made elsewhere (F11, or L for the labels) while the
-## sheet is open.
+## Reflects a change made elsewhere (F11) while the sheet is open.
 func show_fullscreen(on: bool) -> void:
 	_settings["fullscreen"] = on
 	_fullscreen.set_pressed_no_signal(on)
-	_show_values()
-
-
-func show_label_mode(mode: int) -> void:
-	_settings["label_mode"] = mode
 	_show_values()
 
 
@@ -373,11 +359,15 @@ func _on_choice(key: String, value: Variant) -> void:
 func _show_values() -> void:
 	_music_value.text = "Off" if _music_slider.value <= 0 else "%d%%" % int(_music_slider.value)
 	_sound_value.text = "Off" if _sound_slider.value <= 0 else "%d%%" % int(_sound_slider.value)
-	for button: Button in [_fullscreen, _tips, _minimap, _background]:
+	for button: Button in [_fullscreen, _tips, _background]:
 		button.text = "On" if button.button_pressed else "Off"
-	var mode: int = clampi(int(_settings.get("label_mode", 0)), 0, LABEL_CHOICES.size() - 1)
+	var mode: int = clampi(int(_settings.get("street_labels", 2)), 0, LABEL_CHOICES.size() - 1)
 	for index: int in _label_buttons.size():
 		_label_buttons[index].set_pressed_no_signal(index == mode)
 	var large: bool = bool(_settings.get("large_text", false))
 	for index: int in _text_buttons.size():
 		_text_buttons[index].set_pressed_no_signal(index == (1 if large else 0))
+
+
+func card_rect() -> Rect2:
+	return _card.get_global_rect()

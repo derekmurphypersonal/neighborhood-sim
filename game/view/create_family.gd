@@ -11,7 +11,8 @@ signal cancelled
 const Family := preload("res://sim/family.gd")
 const DataFiles := preload("res://sim/io/data_files.gd")
 const SimDate := preload("res://sim/clock/sim_date.gd")
-const Hud := preload("res://view/hud.gd")
+const Look := preload("res://view/look.gd")
+const Describe := preload("res://view/describe.gd")
 const Art := preload("res://view/figure_art.gd")
 const TextSize := preload("res://view/text_size.gd")
 const Motion := preload("res://view/motion.gd")
@@ -392,7 +393,7 @@ func _settle_focus(last_key: String) -> void:
 
 
 func _make_theme() -> Theme:
-	var t: Theme = Hud.make_theme()
+	var t: Theme = Look.make_theme()
 	var ring: StyleBoxFlat = StyleBoxFlat.new()
 	ring.draw_center = false
 	ring.border_color = TEAL
@@ -1452,7 +1453,7 @@ func _build_moving_in() -> void:
 func _start_date_words() -> String:
 	var start: int = int(SimDate.parse_iso(_world["scenario"]["start_date"]))
 	var day: Dictionary = SimDate.from_day_index(start)
-	return "%s, %d %s %d" % [SimDate.weekday_name(start), int(day["day"]), Hud.MONTH_NAMES[int(day["month"]) - 1], int(day["year"])]
+	return "%s, %d %s %d" % [SimDate.weekday_name(start), int(day["day"]), Describe.MONTH_NAMES[int(day["month"]) - 1], int(day["year"])]
 
 
 ## The opening, in two or three sentences that fit who is there.

@@ -5,22 +5,20 @@ extends Control
 ## Presentation only: it reads nothing from the simulation and keeps no state
 ## the game depends on.
 
-const SimDate := preload("res://sim/clock/sim_date.gd")
-const WorldView := preload("res://view/world_view.gd")
+const Look := preload("res://view/look.gd")
+const Describe := preload("res://view/describe.gd")
 
 const PAPER: Color = Color("#F3E9D2")
 const TEAL: Color = Color("#2F5D62")
 const TEAL_DARK: Color = Color("#22474B")
 const MUSTARD: Color = Color("#E0A526")
 const CHERRY: Color = Color("#B5442F")
-const MONTH_NAMES: Array[String] = [
-	"January", "February", "March", "April", "May", "June",
-	"July", "August", "September", "October", "November", "December",
-]
 ## How long the day ribbon is on screen, and how long it takes to slide in
 ## and out, in real seconds.
 const BANNER_SECONDS: float = 2.6
 const BANNER_SLIDE: float = 0.45
+## Under the place badge.
+const BANNER_TOP: float = 50.0
 const BANNER_SIZE: Vector2 = Vector2(400, 50)
 const PAUSE_FADE_SECONDS: float = 0.35
 
@@ -46,13 +44,10 @@ var _banner_caption: String = ""
 ## Real seconds since the ribbon appeared; negative when none is showing.
 var _banner_age: float = -1.0
 var _font: Font
-## The street on screen, for where its map sits now (it widens in the
-## postcard view); null on the title screen.
-var world_view: WorldView
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_font = ThemeDB.fallback_font
 	var shader: Shader = Shader.new()
@@ -60,14 +55,14 @@ func _ready() -> void:
 	_pause_material = ShaderMaterial.new()
 	_pause_material.shader = shader
 	_pause_rect = ColorRect.new()
-	_pause_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_pause_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_pause_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_pause_rect.material = _pause_material
 	_pause_rect.visible = false
 	add_child(_pause_rect)
 	# The ribbon is drawn on its own child so it sits above the grey-out.
 	var ribbon: Control = Control.new()
-	ribbon.set_anchors_preset(Control.PRESET_FULL_RECT)
+	ribbon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	ribbon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ribbon.draw.connect(func() -> void: _draw_banner(ribbon))
 	ribbon.name = "Ribbon"
@@ -80,8 +75,7 @@ func set_paused(paused: bool) -> void:
 
 ## Starts the ribbon for a new day, e.g. "Tuesday, 4 April 1950".
 func show_day(day_index: int, caption: String = "A NEW DAY") -> void:
-	var date: Dictionary = SimDate.from_day_index(day_index)
-	_banner_text = "%s, %d %s %d" % [SimDate.weekday_name(day_index), date["day"], MONTH_NAMES[int(date["month"]) - 1], date["year"]]
+	_banner_text = Describe.long_date(day_index)
 	_banner_caption = caption
 	_banner_age = 0.0
 
@@ -103,13 +97,6 @@ func _process(delta: float) -> void:
 		($Ribbon as Control).queue_redraw()
 
 
-## The map as it is now: the ribbon follows it into the postcard view, and
-## the grey-out of a paused clock covers it (and anything outside it, which
-## is street too, under the panels).
-func _map_rect() -> Rect2:
-	return world_view.get_map_rect() if is_instance_valid(world_view) else WorldView.MAP_RECT
-
-
 func _draw_banner(canvas: Control) -> void:
 	if _banner_age < 0.0:
 		return
@@ -121,8 +108,7 @@ func _draw_banner(canvas: Control) -> void:
 	var ease_out: float = pow(slide_out, 2.0)
 	var shift: float = (1.0 - ease_in) * -140.0 + ease_out * 140.0
 	var alpha: float = ease_in * (1.0 - slide_out)
-	var map: Rect2 = _map_rect()
-	var top_left: Vector2 = Vector2(map.get_center().x - BANNER_SIZE.x / 2.0 + shift, map.position.y + 12.0)
+	var top_left: Vector2 = Vector2((Look.SCREEN.x - BANNER_SIZE.x) / 2.0 + shift, BANNER_TOP)
 	var r: Rect2 = Rect2(top_left, BANNER_SIZE)
 	var notch: float = 14.0
 

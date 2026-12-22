@@ -15,9 +15,9 @@ signal person_chosen(person_id: String)
 
 const Describe := preload("res://view/describe.gd")
 const HudArt := preload("res://view/hud_art.gd")
+const People := preload("res://view/people.gd")
 const SimDate := preload("res://sim/clock/sim_date.gd")
 const Records := preload("res://sim/state/records.gd")
-const WorldView := preload("res://view/world_view.gd")
 const WeekSummary := preload("res://sim/reports/week_summary.gd")
 
 const PAPER: Color = Color("#F6EEDB")
@@ -36,8 +36,7 @@ const WORD_COLORS: Dictionary = {
 const NEED_LABELS: Dictionary = {"hunger": "Fed", "rest": "Rested", "company": "Company", "fun": "Fun"}
 const NEED_GOOD_PERCENT: int = 60
 const NEED_LOW_PERCENT: int = 30
-## The regard meter's full width stands for this much regard each way, as in
-## the side panel's neighbors list.
+## The regard meter's full width stands for this much regard each way.
 const REGARD_SPAN: int = 40
 const PAGE_SIZE: Vector2 = Vector2(576, 456)
 const MARGIN: float = 16.0
@@ -196,7 +195,7 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2(5, 5), size - Vector2(12, 12)), Color(RULE, 0.25), false, 1.0)
 
 	# Heading: portrait, full name, age and household; and the fiction stamp.
-	HudArt.portrait(self, Rect2(MARGIN, 7, 48, 48), _id, _players, age < WorldView.CHILD_AGE, Describe.mood(person)["face"])
+	People.portrait(self, Rect2(MARGIN, 6, 50, 50), _sim, _id)
 	var stamp: Rect2 = Rect2(width - MARGIN - 172, 14, 170, 32)
 	draw_style_box(_pill(Color(FICTION, 0.08), FICTION, 4), stamp)
 	draw_string(_bold, Vector2(stamp.position.x, stamp.position.y + 14), "FICTIONAL", HORIZONTAL_ALIGNMENT_CENTER, stamp.size.x, 11, FICTION)
@@ -287,7 +286,7 @@ func _draw_about(font: Font, rect: Rect2, person: Dictionary, household: Diction
 	draw_string(font, Vector2(x, y), Describe.activity(_sim, person), HORIZONTAL_ALIGNMENT_LEFT, w, 11, HudArt.TEAL)
 	y += 10.0
 
-	# Needs, as on the side panel.
+	# Needs, in numbers here only.
 	for need_name: String in Records.NEED_NAMES:
 		var level: int = person["needs"][need_name]
 		@warning_ignore("integer_division")
@@ -372,8 +371,7 @@ func _draw_neighbors(font: Font, rect: Rect2) -> void:
 		elif index % 2 == 0:
 			draw_style_box(_pill(ROW, Color(ROW, 0.0), 4), row)
 		var other_players: bool = _sim.state.households[other["household_id"]]["player_controlled"]
-		var child: bool = SimDate.age_on(other["birth_day"], _sim.clock.day_index) < WorldView.CHILD_AGE
-		HudArt.portrait(self, Rect2(x, y + 1.0, 18.0, 18.0), other_id, other_players, child, Describe.mood(other)["face"])
+		People.portrait(self, Rect2(x, y, 20.0, 20.0), _sim, other_id)
 		var mid: float = y + 14.0
 		draw_string(_bold, Vector2(x + 23.0, mid), other["given_name"], HORIZONTAL_ALIGNMENT_LEFT, 70.0, 11, HudArt.TEAL if other_players else INK)
 		draw_string(_bold, Vector2(x + 96.0, mid), entry["word"], HORIZONTAL_ALIGNMENT_LEFT, 74.0, 10, WORD_COLORS[entry["word"]])

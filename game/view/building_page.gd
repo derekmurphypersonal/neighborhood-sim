@@ -19,6 +19,7 @@ signal person_chosen(person_id: String)
 
 const Describe := preload("res://view/describe.gd")
 const HudArt := preload("res://view/hud_art.gd")
+const People := preload("res://view/people.gd")
 const SimDate := preload("res://sim/clock/sim_date.gd")
 const Records := preload("res://sim/state/records.gd")
 const WorldView := preload("res://view/world_view.gd")
@@ -491,7 +492,6 @@ func _draw_households(font: Font, inner: Rect2, households: Array) -> void:
 	var x: float = inner.position.x
 	var w: float = inner.size.x
 	var y: float = inner.position.y
-	var viewer_name: String = Describe.given_name(_sim, _viewer_id)
 	var any_neighbors: bool = false
 	_people_rects.clear()
 	for household: Dictionary in households:
@@ -510,12 +510,11 @@ func _draw_households(font: Font, inner: Rect2, households: Array) -> void:
 			if cell.y + PORTRAIT > inner.end.y - 8.0:
 				break
 			var age: int = SimDate.age_on(person["birth_day"], _sim.clock.day_index)
-			var mood: Dictionary = Describe.mood(person)
 			var hit: Rect2 = Rect2(cell - Vector2(2, 2), Vector2(column_w - 2.0, PORTRAIT + 4.0))
 			_people_rects.append([hit, person_id])
 			if person_id == _hover_person:
 				draw_style_box(_pill(Color("#F3DDA0"), Color(HudArt.MUSTARD, 0.75), 4), hit)
-			HudArt.portrait(self, Rect2(cell, Vector2(PORTRAIT, PORTRAIT)), person_id, players, age < WorldView.CHILD_AGE, mood["face"])
+			People.portrait(self, Rect2(cell, Vector2(PORTRAIT, PORTRAIT)), _sim, person_id)
 			var tx: float = cell.x + PORTRAIT + 6.0
 			var tw: float = column_w - PORTRAIT - 10.0
 			draw_string(_bold, Vector2(tx, cell.y + 12.0), person["given_name"], HORIZONTAL_ALIGNMENT_LEFT, tw, 11, INK)
@@ -523,7 +522,7 @@ func _draw_households(font: Font, inner: Rect2, households: Array) -> void:
 			draw_string(font, Vector2(tx, cell.y + 25.0), age_text, HORIZONTAL_ALIGNMENT_LEFT, tw, 10, INK_SOFT)
 			var after_age: float = font.get_string_size(age_text + "  ", HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
 			if person_id == _viewer_id:
-				draw_string(font, Vector2(tx + after_age, cell.y + 25.0), "selected", HORIZONTAL_ALIGNMENT_LEFT, tw - after_age, 10, HudArt.TEAL)
+				draw_string(font, Vector2(tx + after_age, cell.y + 25.0), "you", HORIZONTAL_ALIGNMENT_LEFT, tw - after_age, 10, HudArt.TEAL)
 			elif not players:
 				any_neighbors = true
 				var met: bool = state.relationships.has(Records.relationship_key(_viewer_id, person_id))
@@ -531,7 +530,7 @@ func _draw_households(font: Font, inner: Rect2, households: Array) -> void:
 				draw_string(_bold, Vector2(tx + after_age, cell.y + 25.0), word, HORIZONTAL_ALIGNMENT_LEFT, tw - after_age, 10, WORD_COLORS[word])
 		@warning_ignore("integer_division")
 		y += MEMBER_ROW * float((members.size() + 1) / 2) + 2.0
-	var foot: String = "How %s stands with each. Click one for more." % viewer_name if any_neighbors else "Everyone here is invented. Click one for more."
+	var foot: String = "How you stand with each. Click one for more." if any_neighbors else "Everyone here is invented. Click one for more."
 	draw_string(_italic, Vector2(x, inner.end.y - 2.0), foot, HORIZONTAL_ALIGNMENT_LEFT, w, 10, INK_SOFT)
 
 

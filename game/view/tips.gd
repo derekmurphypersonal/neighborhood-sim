@@ -1,30 +1,28 @@
 extends Control
-## Small tips shown the first time something happens: one bubble at a time in
-## the top-right corner of the map, beside the side panel, dismissed with its
-## button. Each tip shows once. This node only keeps the list of tips already
+## Small tips shown the first time something happens: one bubble at a time
+## above the row of buttons, dismissed with its own. Each tip shows once. This node only keeps the list of tips already
 ## seen and tells its owner when one is shown (tip_shown); main.gd decides
 ## whether that list is kept between runs. Presentation only.
 
 signal tip_shown(tip_id: String)
 
 const HudArt := preload("res://view/hud_art.gd")
+const Look := preload("res://view/look.gd")
 
-## What each tip says. The keys are the moments main.gd watches for.
+## What each tip says: only what the story does not teach by doing. The keys
+## are the moments play_screen.gd watches for.
 const TIPS: Dictionary = {
-	"select": "Now click a neighbor to talk, a house to visit, or a room in \"Inside your home\". Right-click any building to read about it. Tab moves to the next of your family.",
-	"talk": "A conversation changes what two people think of each other. Watch the numbers float up, and the bars in the Neighbors list.",
-	"payday": "Payday! Wages come on Friday for the days worked. Rent is due on Monday, and the pantry needs filling at the store.",
-	"week": "Every Monday the paper sums up the week just gone. \"This week\" in the top bar shows how the week is going at any time.",
-	"night": "It is night: residents sleep until morning. Try 1 hour/s (key 3) to pass the time, and Space to pause.",
-	"goal": "One done! \"Things to try this week\" on the left has more. Hover over any of them for a hint.",
+	"look": "Drag to look around the street, and pinch or scroll to come closer. \"Back to you\" brings you back.",
+	"talk": "People differ. Some love a joke, some like to be asked about themselves. How they take it tells you.",
+	"payday": "Wages come in on Friday for the days worked, and the rent goes out on Monday.",
+	"night": "You go to bed by yourself when it's late. Once you're asleep, press \"Skip ahead\".",
 }
-## The bubble's top-right corner: the map's top-right, clear of the toasts
-## (bottom centre of the map) and of the side panel.
-const ANCHOR: Vector2 = Vector2(894, 80)
+## The bubble's lower right corner: above the row of buttons.
+const ANCHOR: Vector2 = Vector2(1268, 656)
 const TEXT_WIDTH: float = 250.0
 const FADE_SECONDS: float = 0.25
-## A tip gives way to the next one waiting after this long, in real seconds.
-const WAITING_SECONDS: float = 14.0
+## A tip goes by itself after this long, in real seconds.
+const SHOW_SECONDS: float = 14.0
 
 var _enabled: bool = true
 var _seen: Array[String] = []
@@ -76,7 +74,7 @@ func _init() -> void:
 	_text = Label.new()
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_text.custom_minimum_size = Vector2(TEXT_WIDTH, 0)
-	_text.add_theme_font_size_override("font_size", 13)
+	_text.add_theme_font_size_override("font_size", Look.px(13))
 	_text.add_theme_color_override("font_color", HudArt.INK)
 	column.add_child(_text)
 	var buttons: HBoxContainer = HBoxContainer.new()
@@ -117,6 +115,10 @@ func seen() -> Array[String]:
 	return _seen.duplicate()
 
 
+func is_on() -> bool:
+	return _enabled
+
+
 func showing() -> String:
 	return _current
 
@@ -148,7 +150,7 @@ func _hide_now() -> void:
 func _process(delta: float) -> void:
 	if _current != "":
 		_shown_for += delta
-		if not _queue.is_empty() and _shown_for > WAITING_SECONDS:
+		if _shown_for > SHOW_SECONDS and not _blocked:
 			dismiss()
 		return
 	if _queue.is_empty() or _blocked or not _enabled:
@@ -164,7 +166,7 @@ func _show(tip_id: String) -> void:
 	_card.visible = true
 	_card.reset_size()
 	_card.size = _card.get_combined_minimum_size()
-	var rest: Vector2 = ANCHOR - Vector2(_card.size.x, 0.0)
+	var rest: Vector2 = ANCHOR - _card.size
 	if _tween != null:
 		_tween.kill()
 	_card.modulate.a = 0.0

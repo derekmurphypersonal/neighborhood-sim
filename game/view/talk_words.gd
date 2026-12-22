@@ -1,0 +1,65 @@
+extends RefCounted
+## How a conversation of the main character's went, in one plain sentence,
+## from what the simulation logged (P-050): never a number. Presentation only.
+
+const People := preload("res://view/people.gd")
+const Describe := preload("res://view/describe.gd")
+
+## What each way of talking is called on the menu, and what it is like.
+## The names are the ones the story's texts quote (docs/HANDOFF.md §0).
+const APPROACHES: Array[Array] = [
+	["chat", "Friendly chat", "Easy and safe. Hardly anyone minds."],
+	["ask", "Ask about them", "Quiet people open up. Some would rather not."],
+	["joke", "Share a joke", "A gamble: a big laugh, or a long silence."],
+]
+const DOING: Dictionary = {"chat": "A friendly chat", "ask": "Asking about them", "joke": "Sharing a joke", "": "Talking"}
+
+const WENT: Dictionary = {
+	"well": {
+		"chat": ["%s enjoyed that.", "You and %s got on well."],
+		"ask": ["%s was glad to be asked, and told you plenty.", "%s opened up to you."],
+		"joke": ["%s laughed at that.", "%s laughed out loud."],
+		"": ["%s was glad of the company.", "%s enjoyed talking with you."],
+	},
+	"fine": {
+		"chat": ["A pleasant few minutes with %s.", "%s was happy to pass the time of day."],
+		"ask": ["%s told you a little.", "%s gave you a short answer, kindly."],
+		"joke": ["%s smiled at that.", "%s gave that one a polite laugh."],
+		"": ["A pleasant few minutes with %s.", "%s had a few friendly words for you."],
+	},
+	"flat": {
+		"chat": ["%s didn't have much to say.", "The talk with %s never got going."],
+		"ask": ["%s would rather not be asked.", "%s kept things to themselves."],
+		"joke": ["%s wasn't in the mood for a joke.", "%s didn't see what was funny."],
+		"": ["%s seemed to have other things to think about.", "The talk with %s never got going."],
+	},
+}
+## Said when how the two stand has changed for the better or the worse.
+const NOW: Dictionary = {
+	"Friend": "You're friends now.", "Friendly": "You're on friendly terms now.", "Acquaintance": "Now you know each other.",
+	"Cool": "Things are a little cool between you.", "Unfriendly": "You're not on good terms now.",
+}
+
+
+## {other_id, text, mood, word, warmer}: the sentence, the face the other
+## person makes ("happy", "fine", "low"), and the new word for how the two
+## stand, "" if it is the same as word_before.
+static func result(sim: RefCounted, event: Dictionary, word_before: String) -> Dictionary:
+	var other_id: String = event["b"] if event["a"] == sim.state.main_character_id else event["a"]
+	var name: String = Describe.given_name(sim, other_id)
+	var outcome: String = str(event["outcome"]) if WENT.has(event["outcome"]) else "fine"
+	var wordings: Array = WENT[outcome][str(event.get("approach", ""))]
+	var text: String = str(wordings[posmod(int(event["id"]), wordings.size())]) % name
+	var made: Dictionary = {
+		"other_id": other_id, "text": text, "word": "",
+		"mood": {"well": "happy", "fine": "fine", "flat": "low"}[outcome], "warmer": outcome != "flat",
+	}
+	if People.is_family(sim, other_id):
+		return made
+	var word: String = People.standing(sim, other_id)
+	if word != word_before:
+		made["word"] = word
+		made["text"] = text + " " + str(NOW.get(word, ""))
+	elif outcome == "well":
+		made["text"] = text + " You're getting friendlier."
+	return made

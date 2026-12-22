@@ -1,13 +1,13 @@
 extends Control
-## "How to play": the controls, what the panels mean, what the week's goals
-## are, and that the street is made up. Opened with H or F1, from the in-game
-## menu and from the title screen. Like the settings sheet it sits above
+## "How to play", on one screen: the idea in a few lines, the keys, and what
+## on the street is real and what invented. Opened with H or F1, from the
+## in-game menu and from the title screen. Like the settings sheet it sits above
 ## everything with its own dimmed backdrop; main.gd pauses the clock while it
 ## is open. Presentation only: it reads nothing from the simulation.
 
 signal closed
 
-const Hud := preload("res://view/hud.gd")
+const Look := preload("res://view/look.gd")
 const TextSize := preload("res://view/text_size.gd")
 const Motion := preload("res://view/motion.gd")
 
@@ -18,42 +18,34 @@ const TEAL_DARK: Color = Color("#22474B")
 const MUSTARD: Color = Color("#E0A526")
 const CHERRY: Color = Color("#B5442F")
 const INK: Color = Color("#3B2F2A")
-const CARD_WIDTH: float = 900.0
+const CARD_WIDTH: float = 920.0
 const SCREEN: Vector2 = Vector2(1280, 720)
 const KEY_FONT_SIZE: int = 12
-const TEXT_FONT_SIZE: int = 13
-const LEFT_WIDTH: float = 360.0
-const NOTE_WIDTH: float = 380.0
+const TEXT_FONT_SIZE: int = 14
+const LEFT_WIDTH: float = 430.0
 ## With Large text the card and its wrapped text are this much wider, so it
 ## still fits the screen's height.
-const LARGE_WIDEN: float = 1.25
+const LARGE_WIDEN: float = 1.2
+
+## The idea of the game, a heading and a few words each.
+const IDEA: Array[Array] = [
+	["You", "You play one person, who has just moved in with their family. You're at the lower left: what you're doing, what you need, and the money at home."],
+	["What to do", "The card at the upper right has your next step. \"Show me\" points at it. There's no score and nothing is lost by taking your time."],
+	["How to do it", "Click the ground to walk there. Click a person, a house or a room to see what you can do. It happens at once."],
+	["Time", "Play and fast are at the upper left. Asleep or at work, press \"Skip ahead\"."],
+]
 
 ## Each row: the keys (shown as key caps) and what they do.
 const KEYS: Array[Array] = [
-	[["Click"], "Pick a family member, then a neighbor, house or room"],
-	[["Right-click"], "Read about a building"],
-	[["Space"], "Pause or carry on"],
-	[["1", "2", "3"], "Speed: 1 minute, 10 minutes or 1 hour a second"],
-	[["Pinch", "Scroll"], "Zoom in and out (also + and -)"],
-	[["Two fingers"], "Slide on a trackpad to look around"],
-	[["Drag", "Arrows"], "Look around the street (also W A S D)"],
-	[["R"], "Put the view back"],
-	[["V"], "Postcard view: panels away, the street fills the screen"],
-	[["F"], "Follow the selected person"],
-	[["Tab", "Shift+Tab"], "Next or previous family member"],
-	[["L"], "Labels on the street: everyone, household, on hover"],
-	[["Esc"], "Menu: save, load, settings"],
-	[["H", "F1"], "This help"],
+	[["Click"], "Walk there, or see what you can do"],
+	[["Space"], "Pause or play"],
+	[["1", "2", "3"], "Play, fast, faster still"],
+	[["Drag", "Arrows"], "Look around the street"],
+	[["Pinch", "Scroll"], "Come closer or go further away"],
+	[["F"], "Back to you"],
+	[["Esc"], "Close what's open, or the menu"],
 	[["M", "N"], "Music, and the other sounds, on or off"],
-	[["F11", "F12"], "Full screen; save a picture of the screen"],
-]
-
-## The panels on screen and what they are for.
-const PANELS: Array[Array] = [
-	["Your household", "The tabs are your family. The card shows the selected person's mood and what they are doing; the bars are their needs. Click a tab again to find them on the street."],
-	["Household money", "Money in hand, the pantry, rent (taken on Monday) and wages (paid on Friday for the days worked), with this week's money in and out."],
-	["Neighbors", "How your selected person stands with each neighbor; the two bars are what each thinks of the other. Talk sends them over. Click a name to find that neighbor."],
-	["What has happened", "News of the street, newest first. Click a line to see where it happened."],
+	[["F11", "F12"], "Full screen; save a picture"],
 ]
 
 var _card: PanelContainer
@@ -74,7 +66,7 @@ var _place_text: Label
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
-	theme = Hud.make_theme()
+	theme = Look.make_theme()
 	visible = false
 	var dim: ColorRect = ColorRect.new()
 	dim.color = Color(0.06, 0.05, 0.07, 0.6)
@@ -120,15 +112,10 @@ func _ready() -> void:
 	_left = left
 	left.add_theme_constant_override("separation", 6)
 	halves.add_child(left)
-	left.add_child(_section("The week"))
-	left.add_child(_text("You look after one household for a week in spring 1950, minute by minute. The neighbors live their own lives, and so does your family unless you step in: send them to talk, visit, shop, or use a room at home."))
-	left.add_child(_gap(4))
-	left.add_child(_section("Things to try this week"))
-	left.add_child(_text("The card on the left lists things to try; they tick themselves off as they happen. Hover over one for a hint. No score: a new set comes each Monday."))
-	left.add_child(_gap(4))
-	left.add_child(_section("Room to look"))
-	left.add_child(_text("The arrow at a card's top right folds it away. V hides every panel for a postcard view of the street."))
-	left.add_child(_gap(4))
+	for entry: Array in IDEA:
+		left.add_child(_section(entry[0]))
+		left.add_child(_text(entry[1]))
+		left.add_child(_gap(4))
 	_place_heading = _section("")
 	left.add_child(_place_heading)
 	_place_text = _text("")
@@ -142,7 +129,7 @@ func _ready() -> void:
 	var keys: GridContainer = GridContainer.new()
 	keys.columns = 2
 	keys.add_theme_constant_override("h_separation", 10)
-	keys.add_theme_constant_override("v_separation", 3)
+	keys.add_theme_constant_override("v_separation", 8)
 	_keys = keys
 	right.add_child(keys)
 	for row: Array in KEYS:
@@ -160,16 +147,6 @@ func _ready() -> void:
 		what.add_theme_font_size_override("font_size", TEXT_FONT_SIZE)
 		what.add_theme_color_override("font_color", PAPER)
 		keys.add_child(what)
-
-	column.add_child(HSeparator.new())
-	column.add_child(_section("On screen"))
-	var panels: GridContainer = GridContainer.new()
-	panels.columns = 2
-	panels.add_theme_constant_override("h_separation", 12)
-	panels.add_theme_constant_override("v_separation", 8)
-	column.add_child(panels)
-	for entry: Array in PANELS:
-		panels.add_child(_panel_note(entry[0], entry[1]))
 
 	var buttons: HBoxContainer = HBoxContainer.new()
 	buttons.alignment = BoxContainer.ALIGNMENT_END
@@ -238,35 +215,6 @@ func _key_cap(text: String) -> PanelContainer:
 	return cap
 
 
-## One panel described in a soft box: its name and what it is for.
-func _panel_note(title: String, text: String) -> PanelContainer:
-	var note: PanelContainer = PanelContainer.new()
-	var box: StyleBoxFlat = StyleBoxFlat.new()
-	box.bg_color = Color(PAPER, 0.08)
-	box.border_color = Color(MUSTARD, 0.35)
-	box.set_border_width_all(1)
-	box.border_width_left = 3
-	box.set_corner_radius_all(6)
-	box.content_margin_left = 10
-	box.content_margin_right = 10
-	box.content_margin_top = 5
-	box.content_margin_bottom = 6
-	note.add_theme_stylebox_override("panel", box)
-	note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var inner: VBoxContainer = VBoxContainer.new()
-	inner.add_theme_constant_override("separation", 1)
-	note.add_child(inner)
-	var heading: Label = Label.new()
-	heading.text = title
-	heading.add_theme_font_size_override("font_size", 14)
-	heading.add_theme_color_override("font_color", MUSTARD.lightened(0.25))
-	inner.add_child(heading)
-	var body: Label = _text(text, NOTE_WIDTH)
-	body.add_theme_font_size_override("font_size", 12)
-	inner.add_child(body)
-	return note
-
-
 ## The words on what the place is: describe.gd's place() for the game shown
 ## (or the one New game would start).
 func set_place(badge: String, heading: String, text: String) -> void:
@@ -321,7 +269,7 @@ func set_large_text(large: bool) -> void:
 	for label: Label in _wrapped:
 		label.custom_minimum_size.x = roundf(float(label.get_meta("normal_width")) * widen)
 	# Rows a little closer together, so the taller text still fits the screen.
-	_keys.add_theme_constant_override("v_separation", 0 if large else 3)
+	_keys.add_theme_constant_override("v_separation", 5 if large else 8)
 	_column.add_theme_constant_override("separation", 2 if large else 8)
 	if _open:
 		_place_card()
@@ -340,3 +288,7 @@ func close() -> void:
 
 func is_open() -> bool:
 	return _open
+
+
+func card_rect() -> Rect2:
+	return _card.get_global_rect()

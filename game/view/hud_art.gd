@@ -4,7 +4,6 @@ extends RefCounted
 ## people come from world_view's lists with the same deterministic choice,
 ## so a portrait matches the figure on the street.
 
-const WorldView := preload("res://view/world_view.gd")
 
 const PAPER: Color = Color("#F3E9D2")
 const PAPER_DARK: Color = Color("#E4D3AE")
@@ -21,60 +20,6 @@ const BLUSH: Color = Color(0.90, 0.48, 0.42, 0.45)
 ## The same choice world_view makes for a figure.
 static func pick(colors: Array[Color], key: String) -> Color:
 	return colors[absi(key.hash()) % colors.size()]
-
-
-static func clothes_of(person_id: String, players: bool) -> Color:
-	return pick(WorldView.PLAYER_CLOTHES, person_id) if players else pick(WorldView.CLOTHES, person_id)
-
-
-static func hair_of(person_id: String) -> Color:
-	return pick(WorldView.HAIR, person_id + "hair")
-
-
-## Head and shoulders in rect: clothes and hair as on the street, the face
-## showing face_kind ("happy", "fine", "low", "asleep"). Children are drawn
-## smaller and rounder.
-static func portrait(c: CanvasItem, rect: Rect2, person_id: String, players: bool, child: bool, face_kind: String) -> void:
-	var middle: float = rect.position.x + rect.size.x / 2.0
-	var backdrop: Vector2 = rect.get_center()
-	c.draw_circle(backdrop, minf(rect.size.x, rect.size.y) / 2.0, PAPER_DARK)
-	c.draw_arc(backdrop, minf(rect.size.x, rect.size.y) / 2.0 - 0.5, 0.0, TAU, 40, Color(TEAL, 0.35), 1.5, true)
-	var k: float = rect.size.y / 64.0 * (0.82 if child else 1.0)
-	var bottom: float = rect.end.y - 4.0
-	var body: Color = clothes_of(person_id, players)
-	var shoulder_w: float = (17.0 if child else 21.0) * k
-	var shoulder_y: float = bottom - (14.0 if child else 17.0) * k
-	# Shoulders: a rounded block in the figure's clothes.
-	var torso: PackedVector2Array = PackedVector2Array()
-	torso.append(Vector2(middle - shoulder_w - 2.0 * k, bottom))
-	for step: int in 11:
-		var angle: float = PI + PI * float(step) / 10.0
-		torso.append(Vector2(middle + cos(angle) * shoulder_w, shoulder_y + 6.0 * k + sin(angle) * 6.0 * k))
-	torso.append(Vector2(middle + shoulder_w + 2.0 * k, bottom))
-	c.draw_colored_polygon(torso, body)
-	c.draw_polyline(torso, body.darkened(0.4), 1.0, true)
-	# Collar.
-	c.draw_colored_polygon(PackedVector2Array([
-		Vector2(middle - 5.0 * k, shoulder_y + 0.5), Vector2(middle, shoulder_y + 6.0 * k), Vector2(middle + 5.0 * k, shoulder_y + 0.5),
-	]), PAPER)
-	# Neck and head.
-	var head_r: float = (12.5 if child else 11.0) * k
-	var head: Vector2 = Vector2(middle, shoulder_y - head_r + 1.0 * k)
-	c.draw_rect(Rect2(middle - 3.5 * k, shoulder_y - 4.0 * k, 7.0 * k, 6.0 * k), WorldView.COLOR_SKIN.darkened(0.08))
-	c.draw_circle(head, head_r, WorldView.COLOR_SKIN)
-	c.draw_arc(head, head_r, 0.0, TAU, 32, WorldView.COLOR_SKIN.darkened(0.4), 1.0, true)
-	# Hair: a cap over the top of the head, as the figure's arc.
-	var hair: Color = hair_of(person_id)
-	var cap: PackedVector2Array = PackedVector2Array()
-	for step: int in 17:
-		var angle: float = PI * 1.02 + PI * 0.96 * float(step) / 16.0
-		cap.append(head + Vector2(cos(angle), sin(angle)) * (head_r + 1.0))
-	for step: int in 17:
-		var angle: float = PI * 1.98 - PI * 0.96 * float(step) / 16.0
-		var dip: float = 0.45 + 0.12 * sin(float(step) * 1.7)
-		cap.append(head + Vector2(cos(angle) * head_r, sin(angle) * head_r * dip))
-	c.draw_colored_polygon(cap, hair)
-	face(c, head + Vector2(0, 2.0 * k), head_r * 0.62, face_kind, false)
 
 
 ## Eyes and mouth inside a head of the given radius. With badge true, a
@@ -250,26 +195,6 @@ static func event_icon(c: CanvasItem, center: Vector2, kind: String, r: float = 
 				]), badge, 1.3)
 		_:
 			c.draw_circle(center, 2.0 * s, g)
-
-
-## A checkbox for a goal's status, in box.
-static func goal_box(c: CanvasItem, box: Rect2, status: String) -> void:
-	match status:
-		"done":
-			c.draw_rect(box, MUSTARD)
-			c.draw_rect(box, MUSTARD.darkened(0.35), false, 1.0)
-			c.draw_polyline(PackedVector2Array([
-				box.position + Vector2(2, 5), box.position + Vector2(4.5, 7.5), box.position + Vector2(8.5, 2),
-			]), TEAL_DARK, 2.0)
-		"missed":
-			c.draw_rect(box, CHERRY, false, 1.0)
-			c.draw_line(box.position + Vector2(2, 2), box.end - Vector2(2, 2), CHERRY, 2.0)
-			c.draw_line(box.position + Vector2(8, 2), box.position + Vector2(2, 8), CHERRY, 2.0)
-		"on_track":
-			c.draw_rect(box, INK_SOFT, false, 1.0)
-			c.draw_circle(box.get_center(), 2.0, TEAL)
-		_:
-			c.draw_rect(box, INK_SOFT, false, 1.0)
 
 
 ## Regard each way as two small bars growing left (cool) or right (warm)

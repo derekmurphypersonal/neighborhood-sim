@@ -1,0 +1,295 @@
+extends RefCounted
+## What the action menu offers for a person, a building, a room, the door or
+## yourself: a title, one line, and the choices, from what the simulation
+## would allow now (order_refusal, which changes nothing). A choice that
+## cannot be taken is left out unless knowing why helps; then it carries the
+## reason. The wording of the choices is the story's (docs/HANDOFF.md §0).
+##
+## A menu is {title, line, person_id, choices}; a choice is {id, label, hint,
+## reason, and one of order (given to the simulation) or then (something the
+## screen does: "about", "talk", "leave")}. Presentation only.
+
+const People := preload("res://view/people.gd")
+const TalkWords := preload("res://view/talk_words.gd")
+const Describe := preload("res://view/describe.gd")
+const Records := preload("res://sim/state/records.gd")
+
+const ASKS: Array[Array] = [
+	["groceries", "Get the groceries"], ["come_home", "Come home"], ["go_out", "Get some air"],
+]
+
+
+static func menu_for(sim: RefCounted, kind: String, id: String) -> Dictionary:
+	match kind:
+		"person":
+			if People.is_main(sim, id):
+				return _yourself(sim)
+			return _family(sim, id) if People.is_family(sim, id) else _neighbor(sim, id)
+		"building":
+			return _building(sim, id)
+		"room":
+			return _room(sim, id)
+		"door":
+			return _door(sim)
+	return {}
+
+
+## The three ways of talking with someone, as a menu of their own (after
+## "Call on" in a building's menu).
+static func approaches(sim: RefCounted, person_id: String) -> Dictionary:
+	var choices: Array[Dictionary] = _talks(sim, person_id)
+	return {"title": "Call on %s" % Describe.given_name(sim, person_id), "line": _standing_line(sim, person_id), "person_id": person_id, "choices": choices}
+
+
+static func refusal(sim: RefCounted, order: Dictionary) -> String:
+	return sim.order_refusal(sim.state.main_character_id, order)
+
+
+# --- People ------------------------------------------------------------------
+
+static func _yourself(sim: RefCounted) -> Dictionary:
+	var me: Dictionary = sim.state.main_character()
+	var choices: Array[Dictionary] = []
+	var away: bool = me["at"] == Records.AT_OFFMAP
+	if not away:
+		if not at_home(sim):
+			_add(sim, choices, "go_home", "Go home", "", {"kind": "go_home"})
+		_add(sim, choices, "eat", "Eat", "Have %s in the kitchen" % Describe.meal_name(sim.clock.minute_of_day), {"kind": "eat"})
+		if not me["action"].is_empty() and me["action"]["kind"] != "wait":
+			_add(sim, choices, "stop", "Stop", "Leave off what you're doing", {"kind": "stop"})
+	_add_work(sim, choices)
+	choices.append(_choice("about", "About you", "Your needs in numbers, and everyone you know", "about"))
+	return {"title": "You, %s" % me["given_name"], "line": Describe.activity(sim, me), "person_id": me["id"], "choices": choices}
+
+
+static func _add_work(sim: RefCounted, choices: Array[Dictionary]) -> void:
+	var work: Dictionary = sim.work_today()
+	if work.is_empty() or work["day_off"]:
+		return
+	if work["at_work"]:
+		_add(sim, choices, "leave_early", "Take the rest of the day off", "You leave now, and may lose the day's pay", {"kind": "take_day_off"})
+		return
+	_add(sim, choices, "go_to_work", "Go to work", "", {"kind": "go_to_work"})
+	_add(sim, choices, "day_off", "Take today off", "You lose the day's pay, %s" % Describe.money(int(sim.state.main_character()["daily_wage_cents"])), {"kind": "take_day_off"})
+
+
+static func _family(sim: RefCounted, person_id: String) -> Dictionary:
+	var choices: Array[Dictionary] = _talks(sim, person_id)
+	choices.append_array(asks(sim, person_id))
+	choices.append(_about(sim, person_id))
+	return {
+		"title": Describe.given_name(sim, person_id), "person_id": person_id, "choices": choices,
+		"line": "%s · %s" % [_capital(People.relation(sim, person_id)), _lower(Describe.activity(sim, sim.state.people[person_id]))],
+	}
+
+
+## What a member of the family can be asked now. If nothing, one greyed line
+## saying why, unless talking is refused for the same reason.
+static func asks(sim: RefCounted, person_id: String) -> Array[Dictionary]:
+	var able: Array[Dictionary] = []
+	var reasons: Array[String] = []
+	for entry: Array in ASKS:
+		var order: Dictionary = {"kind": "ask", "other_id": person_id, "request": entry[0]}
+		var why: String = refusal(sim, order)
+		if why == "":
+			var made: Dictionary = _choice("ask_" + str(entry[0]), entry[1], "Ask %s to" % Describe.given_name(sim, person_id))
+			made["order"] = order
+			able.append(made)
+		else:
+			reasons.append(why)
+	if able.is_empty() and not reasons.is_empty() and reasons.count(reasons[0]) == reasons.size() \
+			and reasons[0] != refusal(sim, {"kind": "talk_to", "other_id": person_id, "approach": "chat"}):
+		var greyed: Dictionary = _choice("ask", "Ask for something", "")
+		greyed["reason"] = reasons[0]
+		able.append(greyed)
+	return able
+
+
+static func _neighbor(sim: RefCounted, person_id: String) -> Dictionary:
+	var choices: Array[Dictionary] = _talks(sim, person_id)
+	if People.have_met(sim, person_id):
+		var hour: int = int(sim.tuning["invite_minute"])
+		var day: String = "this evening" if sim.clock.minute_of_day < int(sim.tuning["invite_same_day_before_minute"]) else "tomorrow evening"
+		_add(sim, choices, "invite", "Invite over", "To your house at %s %s, for an hour" % [Describe.twelve_hour(hour), day], {"kind": "invite", "other_id": person_id}, true)
+	_add_meals(sim, choices, sim.state.people[person_id]["household_id"])
+	choices.append(_about(sim, person_id))
+	return {"title": Describe.given_name(sim, person_id), "line": _standing_line(sim, person_id), "person_id": person_id, "choices": choices}
+
+
+## The three approaches, or one greyed line when there is no talking now.
+static func _talks(sim: RefCounted, person_id: String) -> Array[Dictionary]:
+	var choices: Array[Dictionary] = []
+	for entry: Array in TalkWords.APPROACHES:
+		var order: Dictionary = {"kind": "talk_to", "other_id": person_id, "approach": entry[0]}
+		var why: String = refusal(sim, order)
+		if why != "":
+			var greyed: Dictionary = _choice("talk", "Talk", "")
+			greyed["reason"] = why
+			return [greyed]
+		var made: Dictionary = _choice("talk_" + str(entry[0]), entry[1], entry[2])
+		made["order"] = order
+		choices.append(made)
+	return choices
+
+
+static func _standing_line(sim: RefCounted, person_id: String) -> String:
+	var parts: PackedStringArray = [People.standing(sim, person_id) if People.have_met(sim, person_id) else "You haven't met"]
+	if People.is_family(sim, person_id):
+		parts = [_capital(People.relation(sim, person_id))]
+	var work: String = People.occupation(sim, person_id)
+	if work != "":
+		parts.append(work)
+	return " · ".join(parts)
+
+
+static func _about(sim: RefCounted, person_id: String) -> Dictionary:
+	return _choice("about", "About %s" % Describe.given_name(sim, person_id), "", "about")
+
+
+# --- Places --------------------------------------------------------------------
+
+static func _building(sim: RefCounted, building_id: String) -> Dictionary:
+	var building: Dictionary = sim.area.buildings[building_id]
+	var title: String = str(building["label"])
+	var line: String = ""
+	var choices: Array[Dictionary] = []
+	var home: String = home_of(sim)
+	var about: String = "About this house"
+	var walk: Dictionary = {"kind": "go_to", "place_id": building_id}
+	if building_id == home:
+		line = "Your home"
+		if at_home(sim):
+			_add(sim, choices, "step_outside", "Step outside", "", walk)
+		else:
+			_add(sim, choices, "go_home", "Go home", "", {"kind": "go_home"}, true)
+	elif sim.area.is_institution(building_id):
+		about = "About this building"
+		title = "The %s" % sim.area.institutions[building_id]["kind"]
+		var open: bool = sim.area.is_open(building_id, sim.clock.weekday(), sim.clock.minute_of_day)
+		line = "%s · %s" % [building["label"], "open now" if open else "closed now"]
+		if sim.area.institutions[building_id]["kind"] == "store":
+			_add(sim, choices, "shop", "Buy groceries", "For the family's pantry", {"kind": "shop"}, true)
+		var me: Dictionary = sim.state.main_character()
+		if open and not (me["at"] == Records.AT_INSIDE and me["place_id"] == building_id):
+			_add(sim, choices, "enter", "Look around", "See who comes in", {"kind": "enter", "place_id": building_id})
+		_add_callers(sim, choices, building_id)
+		_add(sim, choices, "go_to", "Walk to the front", "", walk)
+	else:
+		var households: Array[String] = []
+		for household_id: String in sim.state.sorted_household_ids():
+			if sim.state.households[household_id]["home_id"] == building_id:
+				households.append(household_id)
+		if households.is_empty():
+			line = "Nobody lives here"
+			about = "About this building"
+		else:
+			line = "The " + " and the ".join(PackedStringArray(households.map(func(h: String) -> String: return str(sim.state.households[h]["name"]))))
+			if _add_callers(sim, choices, building_id) == 0:
+				var quiet: Dictionary = _choice("nobody", "Knock at the door", "")
+				quiet["reason"] = _why_no_answer(sim, building_id)
+				choices.append(quiet)
+			for household_id: String in households:
+				_add_meals(sim, choices, household_id)
+		_add(sim, choices, "go_to", "Walk to the front", "", walk)
+	choices.append(_choice("about", about, "", "about"))
+	return {"title": title, "line": line, "person_id": "", "choices": choices}
+
+
+## "Call on (name)" for everyone inside who would answer. Returns how many.
+static func _add_callers(sim: RefCounted, choices: Array[Dictionary], building_id: String) -> int:
+	var found: int = 0
+	for person_id: String in sim.state.sorted_person_ids():
+		var person: Dictionary = sim.state.people[person_id]
+		if person["at"] != Records.AT_INSIDE or person["place_id"] != building_id or People.is_family(sim, person_id):
+			continue
+		if refusal(sim, {"kind": "talk_to", "other_id": person_id, "approach": "chat"}) != "":
+			continue
+		found += 1
+		var made: Dictionary = _choice("call_" + person_id, "Call on %s" % person["given_name"], _standing_line(sim, person_id), "talk")
+		made["person_id"] = person_id
+		choices.append(made)
+	return found
+
+
+static func _why_no_answer(sim: RefCounted, building_id: String) -> String:
+	var inside: Array[String] = []
+	for person_id: String in sim.state.sorted_person_ids():
+		var person: Dictionary = sim.state.people[person_id]
+		if person["at"] == Records.AT_INSIDE and person["place_id"] == building_id:
+			inside.append(refusal(sim, {"kind": "talk_to", "other_id": person_id, "approach": "chat"}))
+	if inside.is_empty():
+		return "Nobody is home just now."
+	if inside.size() == 1 or inside.count(inside[0]) == inside.size():
+		return inside[0]
+	return "Everyone is asleep." if inside.all(func(why: String) -> bool: return why.ends_with("is asleep.")) else "Nobody there can come to the door just now."
+
+
+## Bringing meals is offered when that household needs them; greyed only when
+## it is your own pantry that is short.
+static func _add_meals(sim: RefCounted, choices: Array[Dictionary], household_id: String) -> void:
+	var order: Dictionary = {"kind": "bring_meals", "household_id": household_id}
+	var why: String = refusal(sim, order)
+	if why != "" and not why.begins_with("Your pantry"):
+		return
+	_add(sim, choices, "bring_meals", "Bring meals", "The %s has run short of food" % sim.state.households[household_id]["name"], order, true)
+
+
+static func _room(sim: RefCounted, room_id: String) -> Dictionary:
+	var room: Dictionary = sim.area.interiors[home_of(sim)]["rooms"][room_id]
+	var choices: Array[Dictionary] = []
+	var line: String = "In your home"
+	match str(room["kind"]):
+		"kitchen":
+			line = "Meals in the pantry: %d" % int(sim.state.households[sim.state.player_household_id()]["pantry_meals"])
+			_add(sim, choices, "eat", "Eat", "Have %s, about half an hour" % Describe.meal_name(sim.clock.minute_of_day), {"kind": "eat"}, true)
+		"bedroom":
+			_add(sim, choices, "sleep", "Sleep", "Until morning, or an hour's rest by day", {"kind": "sleep"}, true)
+		"living":
+			_add(sim, choices, "pastime", "Enjoy a pastime", "Half an hour to yourself", {"kind": "pastime"}, true)
+		_:
+			_add(sim, choices, "use_room", "Go in", "", {"kind": "use_room", "room_id": room_id}, true)
+	return {"title": str(room["name"]), "line": line, "person_id": "", "choices": choices}
+
+
+static func _door(sim: RefCounted) -> Dictionary:
+	var choices: Array[Dictionary] = []
+	if at_home(sim):
+		_add(sim, choices, "step_outside", "Step outside", "Out to the front of the house", {"kind": "go_to", "place_id": home_of(sim)}, true)
+	else:
+		_add(sim, choices, "go_home", "Go home", "", {"kind": "go_home"}, true)
+	return {"title": "The front door", "line": str(sim.area.buildings[home_of(sim)]["label"]), "person_id": "", "choices": choices}
+
+
+# --- Small things ------------------------------------------------------------------
+
+static func home_of(sim: RefCounted) -> String:
+	return sim.state.households[sim.state.player_household_id()]["home_id"]
+
+
+static func at_home(sim: RefCounted) -> bool:
+	var me: Dictionary = sim.state.main_character()
+	return me["at"] == Records.AT_INSIDE and me["place_id"] == home_of(sim)
+
+
+static func _choice(id: String, label: String, hint: String, then: String = "") -> Dictionary:
+	return {"id": id, "label": label, "hint": hint, "reason": "", "then": then, "order": {}}
+
+
+## Adds a choice that gives an order. One that would be refused is left out,
+## or, when saying why helps, added greyed with the reason.
+static func _add(sim: RefCounted, choices: Array[Dictionary], id: String, label: String, hint: String, order: Dictionary, say_why: bool = false) -> void:
+	var why: String = refusal(sim, order)
+	if why != "" and not say_why:
+		return
+	var made: Dictionary = _choice(id, label, hint)
+	made["order"] = order
+	made["reason"] = why
+	choices.append(made)
+
+
+static func _capital(text: String) -> String:
+	return text.left(1).to_upper() + text.substr(1)
+
+
+static func _lower(text: String) -> String:
+	return text.left(1).to_lower() + text.substr(1)

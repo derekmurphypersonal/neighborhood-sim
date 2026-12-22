@@ -10,7 +10,7 @@ signal settings_requested
 signal help_requested
 signal quit_requested
 
-const Hud := preload("res://view/hud.gd")
+const Look := preload("res://view/look.gd")
 
 const VIEW_SIZE: Vector2 = Vector2(1280, 720)
 const PAPER: Color = Color("#F3E9D2")
@@ -31,7 +31,7 @@ const ROOFS: Array[Color] = [Color("#3B3550"), Color("#4A3A44"), Color("#323E4C"
 const LIT: Color = Color(1.0, 0.82, 0.48)
 const STAR_COUNT: int = 70
 const FIREFLY_COUNT: int = 14
-const BUILD_LINE: String = "M1-D preview build"
+const BUILD_LINE: String = "M1-E preview build"
 const INTRO_TITLE_SECONDS: float = 1.5
 const INTRO_PART_SECONDS: float = 0.7
 ## How far each layer moves with the slow sway, as a share of the houses'
@@ -169,7 +169,7 @@ func button_count() -> int:
 # --- Layout ------------------------------------------------------------------
 
 func _title_theme() -> Theme:
-	var t: Theme = Hud.make_theme()
+	var t: Theme = Look.make_theme()
 	var styles: Dictionary = {
 		"normal": [Color(PAPER, 0.93), Color(PAPER_DARK.darkened(0.3), 0.9), 0],
 		"hover": [PAPER.lightened(0.4), MUSTARD, 0],
@@ -247,7 +247,7 @@ func _build_ui() -> void:
 	_column.add_child(_gap(34))
 
 	var new_game: Button = _menu_button("New game", func() -> void: new_game_requested.emit())
-	new_game.tooltip_text = "Start a fresh week with the household"
+	new_game.tooltip_text = "Make a character and family, and move in"
 	_column.add_child(new_game)
 	_column.add_child(_gap(12))
 	_continue_button = _menu_button("", func() -> void: continue_requested.emit())
@@ -260,7 +260,7 @@ func _build_ui() -> void:
 	_column.add_child(settings)
 	_column.add_child(_gap(12))
 	var help: Button = _menu_button("How to play", func() -> void: help_requested.emit())
-	help.tooltip_text = "Controls, what the panels mean, and the week's goals  (H or F1)"
+	help.tooltip_text = "The idea and the controls  (H or F1)"
 	_column.add_child(help)
 	_column.add_child(_gap(12))
 	_column.add_child(_menu_button("Quit", func() -> void: quit_requested.emit()))

@@ -1,6 +1,5 @@
 extends VBoxContainer
-## The in-game menu as a card for the sheet: the week so far, a column of
-## large buttons (Resume, Save game, Load game, Settings, How to play, Main
+## The in-game menu as a card for the sheet: a column of large buttons (Resume, Save game, Load game, Settings, How to play, Main
 ## menu) and a preview of the saved game: a small picture of the street taken
 ## when it was saved, and the day and time in the game. With no picture, the
 ## preview is just the text. Presentation only.
@@ -15,23 +14,11 @@ const THUMB_SIZE: Vector2 = Vector2(290, 196)
 var _buttons: Array[Button] = []
 
 
-## week is BBCode for the strip at the top; actions are [label, Callable,
-## tooltip], the first drawn as the main one; preview is {"text", "detail",
-## "texture" (Texture2D or null)}; note, if any, is a line under it all.
-func setup(week: String, actions: Array, preview: Dictionary, note: String) -> void:
+## actions are [label, Callable, tooltip], the first drawn as the main one;
+## preview is {"text", "detail", "texture" (Texture2D or null)}; note, if any,
+## is a line under it all.
+func setup(actions: Array, preview: Dictionary, note: String) -> void:
 	add_theme_constant_override("separation", 14)
-	var strip: RichTextLabel = RichTextLabel.new()
-	strip.bbcode_enabled = true
-	strip.fit_content = true
-	strip.scroll_active = false
-	# Without wrapping, the strip's height is known before it is laid out.
-	strip.autowrap_mode = TextServer.AUTOWRAP_OFF
-	strip.add_theme_color_override("default_color", PAPER)
-	strip.add_theme_font_size_override("normal_font_size", 14)
-	strip.add_theme_font_size_override("bold_font_size", 15)
-	strip.text = week
-	add_child(strip)
-
 	var row: HBoxContainer = HBoxContainer.new()
 	row.add_theme_constant_override("separation", 22)
 	add_child(row)

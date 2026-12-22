@@ -13,6 +13,8 @@ static func given_name(sim: RefCounted, person_id: String) -> String:
 
 ## What a person is doing, as a short phrase starting with a capital.
 static func activity(sim: RefCounted, person: Dictionary) -> String:
+	if person["id"] == sim.state.main_character_id:
+		return own_activity(sim, person)
 	var action: Dictionary = person["action"]
 	if action.is_empty():
 		return "Deciding what to do"
@@ -25,10 +27,10 @@ static func activity(sim: RefCounted, person: Dictionary) -> String:
 			"visit": return "Going to call on a neighbor"
 			"sit_out": return "Going to sit out with " + given_name(sim, action["other_id"]) if action["other_id"] != "" else "Stepping outside"
 			"play": return "Going to play with " + given_name(sim, action["other_id"]) if action["other_id"] != "" else "Going out to play"
-			"go_to", "walk_to": return "Walking where you sent them"
+			"go_to", "walk_to": return "Out walking"
 			"eat": return "Going home for a meal"
 			"be_inside": return "Going to " + _place_name(sim, action["place_id"])
-			"shop": return "Going shopping at " + _place_name(sim, action["place_id"])
+			"shop": return "Going to the store for groceries"
 			"bring_meals": return "Carrying %d meals to the %s" % [int(action.get("meals", 0)), _household_at(sim, action["place_id"])]
 			"be_guest": return "Going over to the " + _household_at(sim, action["place_id"])
 		return "Heading home"
@@ -37,7 +39,7 @@ static func activity(sim: RefCounted, person: Dictionary) -> String:
 		"eat": return "Having a meal"
 		"work": return "At work in " + _place_name(sim, action["place_id"]) if person["workplace_id"] != "" else "Away at work"
 		"be_inside": return "In " + _place_name(sim, action["place_id"])
-		"shop": return "Shopping in " + _place_name(sim, action["place_id"])
+		"shop": return "Buying groceries"
 		"school": return "Away at school"
 		"be_home": return "At home"
 		"pastime": return "Enjoying a pastime at home"
@@ -45,7 +47,7 @@ static func activity(sim: RefCounted, person: Dictionary) -> String:
 		"play_together": return "Playing with " + given_name(sim, action["other_id"])
 		"sit_out": return "Sitting out with " + given_name(sim, action["other_id"]) if action["other_id"] != "" else "Sitting out front"
 		"visit": return "Calling at a neighbor's door"
-		"go_to", "walk_to": return "Waiting where you sent them"
+		"go_to", "walk_to": return "Standing outside"
 		"wait": return "Taking a moment"
 		"bring_meals": return "At the door of the " + _household_at(sim, action["place_id"])
 		"be_guest": return "Visiting the " + _household_at(sim, action["place_id"])
@@ -54,10 +56,49 @@ static func activity(sim: RefCounted, person: Dictionary) -> String:
 	return kind
 
 
+## What the main character is doing, said to the player.
+static func own_activity(sim: RefCounted, person: Dictionary) -> String:
+	var action: Dictionary = person["action"]
+	var kind: String = action.get("kind", "")
+	var home: String = sim.state.households[person["household_id"]]["home_id"]
+	var at_home: bool = person["at"] == Records.AT_INSIDE and person["place_id"] == home
+	if kind != "" and not action["started"]:
+		match kind:
+			"work": return "On the way to work"
+			"call_on": return "Going to see " + given_name(sim, action["other_id"])
+			"walk_to", "go_to": return "Walking"
+			"be_inside": return "Walking to " + _place_name(sim, action["place_id"])
+			"shop": return "Going for groceries"
+			"bring_meals": return "Carrying meals to the " + _household_at(sim, action["place_id"])
+		if at_home:
+			return {"eat": "Going to the kitchen", "sleep": "Going to bed", "pastime": "Going to the living room"}.get(kind, "Going to another room")
+		return "Walking home"
+	match kind:
+		"sleep": return "Asleep"
+		"eat": return "Having " + meal_name(sim.clock.minute_of_day)
+		"work": return "At work until " + twelve_hour(int(action["ends_at"]) % SimDate.MINUTES_PER_DAY)
+		"be_inside": return "Looking around " + _place_name(sim, action["place_id"])
+		"shop": return "Buying groceries"
+		"pastime": return "Enjoying a pastime"
+		"bring_meals": return "Handing over the meals"
+		"call_on": return "Waiting for " + given_name(sim, action["other_id"])
+		"talk": return "Talking with " + given_name(sim, action["other_id"])
+	if at_home:
+		if sim.state.invitation.get("status", "") == "visiting":
+			return "At home with your guest"
+		return "At home, nothing planned"
+	return "Standing outside" if person["at"] == Records.AT_OUTSIDE else "In " + _place_name(sim, person["place_id"])
+
+
+## The meal of the hour, as the story calls it.
+static func meal_name(minute_of_day: int) -> String:
+	return "breakfast" if minute_of_day < 630 else ("lunch" if minute_of_day < 960 else "supper")
+
+
 static func _place_name(sim: RefCounted, building_id: String) -> String:
 	if sim.area.institutions.has(building_id):
-		return "the " + sim.area.institutions[building_id]["name"]
-	return "the " + str(sim.area.buildings[building_id]["label"]) if sim.area.buildings.has(building_id) else "work"
+		return "the " + str(sim.area.institutions[building_id]["kind"])
+	return str(sim.area.buildings[building_id]["label"]) if sim.area.buildings.has(building_id) else "work"
 
 
 ## A line about the household's pending invitation (D-063), or "".
@@ -83,10 +124,6 @@ static func _household_at(sim: RefCounted, building_id: String) -> String:
 	return sim.state.households[household_id]["name"] if household_id != "" else "neighbors"
 
 
-static func _household(sim: RefCounted, entry: Dictionary) -> String:
-	return sim.state.households[entry["household_id"]]["name"]
-
-
 ## An amount of money in whole cents, as dollars and cents.
 static func money(cents: int) -> String:
 	@warning_ignore("integer_division")
@@ -98,126 +135,138 @@ static func event_time(event: Dictionary) -> String:
 	return "%s %02d:%02d" % [SimDate.weekday_name(event["day"]).left(3), event["minute"] / 60, event["minute"] % 60]
 
 
+## One line about something that happened. The main character is "you" and
+## their household "your household"; how a talk went is said in words.
 static func event(sim: RefCounted, entry: Dictionary) -> String:
-	return _event(sim, entry, [], false)
+	return _event(sim, entry, false)
 
 
-## The same sentence as event(), in BBCode for the feed: names of the
-## player's household (player_ids) in bold teal, regard changes green or red
-## with a bold sign, so they read without the colour too. With chevrons, each
-## change is preceded by CHEVRON_UP or CHEVRON_DOWN (outside any tag), for the
-## caller to replace with a small drawn arrow.
-static func event_rich(sim: RefCounted, entry: Dictionary, player_ids: Array, chevrons: bool = false) -> String:
-	var text: String = _event(sim, entry, player_ids, true)
-	if not chevrons:
-		text = text.replace(CHEVRON_UP, "").replace(CHEVRON_DOWN, "")
-	return text
-
-
-## Markers in event_rich's text where a regard change went up or down.
-const CHEVRON_UP: String = "\u0001"
-const CHEVRON_DOWN: String = "\u0002"
+## The same line in BBCode, the names of the player's family in bold teal.
+static func event_rich(sim: RefCounted, entry: Dictionary) -> String:
+	return _event(sim, entry, true)
 
 
 const RICH_TEAL: String = "#2F5D62"
-const RICH_GOOD: String = "#3E7A33"
-const RICH_BAD: String = "#B5442F"
-const RICH_EVEN: String = "#7A6658"
 
 
-static func _who(sim: RefCounted, person_id: String, player_ids: Array, rich: bool) -> String:
+static func _who(sim: RefCounted, person_id: String, rich: bool, starts: bool = false) -> String:
 	var name: String = given_name(sim, person_id)
-	if rich and player_ids.has(person_id):
+	if person_id == sim.state.main_character_id:
+		name = "You" if starts else "you"
+	if rich and sim.state.people[person_id]["household_id"] == sim.state.player_household_id():
 		return "[b][color=%s]%s[/color][/b]" % [RICH_TEAL, name]
 	return name
 
 
-static func _house(sim: RefCounted, entry: Dictionary, player_ids: Array, rich: bool) -> String:
-	var name: String = _household(sim, entry)
-	if rich and sim.state.households[entry["household_id"]]["player_controlled"]:
-		return "[b][color=%s]%s[/color][/b]" % [RICH_TEAL, name]
-	return name
+static func _house(sim: RefCounted, household_id: String) -> String:
+	var household: Dictionary = sim.state.households[household_id]
+	return "your household" if household["player_controlled"] else "the " + str(household["name"])
 
 
-static func _change(amount: int, rich: bool) -> String:
-	if not rich:
-		return "%+d" % amount
-	var color: String = RICH_GOOD if amount > 0 else (RICH_BAD if amount < 0 else RICH_EVEN)
-	# A true minus sign, as wide as the plus, and both in bold.
-	var sign: String = "+" if amount > 0 else ("\u2212" if amount < 0 else "\u00b1")
-	var mark: String = CHEVRON_UP if amount > 0 else (CHEVRON_DOWN if amount < 0 else "")
-	return "%s[color=%s][b]%s%d[/b][/color]" % [mark, color, sign, absi(amount)]
+static func _capital(text: String) -> String:
+	return text.left(1).to_upper() + text.substr(1)
 
 
-static func _event(sim: RefCounted, entry: Dictionary, players: Array, rich: bool) -> String:
+static func _talk(sim: RefCounted, entry: Dictionary, rich: bool) -> String:
+	var first: String = entry["a"]
+	var second: String = entry["b"]
+	if second == sim.state.main_character_id:
+		first = entry["b"]
+		second = entry["a"]
+	var went: String = ""
+	var least: int = mini(entry["a_change"], entry["b_change"])
+	if least >= 4:
+		went = " and got on well"
+	elif least < 0:
+		went = ", a little stiffly"
+	var did: String = "played together" if entry.get("play", false) else ("met and talked" if entry["first_meeting"] else "talked")
+	return "%s and %s %s%s." % [_who(sim, first, rich, true), _who(sim, second, rich), did, went]
+
+
+static func _event(sim: RefCounted, entry: Dictionary, rich: bool) -> String:
 	match entry["type"]:
 		"conversation":
-			var first: String = " (their first meeting)" if entry["first_meeting"] else ""
-			var did: String = "played together" if entry.get("play", false) else "talked"
-			return "%s and %s %s for %d minutes%s. Regard: %s %s, %s %s." % [
-				_who(sim, entry["a"], players, rich), _who(sim, entry["b"], players, rich), did, entry["minutes"], first,
-				given_name(sim, entry["a"]), _change(entry["a_change"], rich), given_name(sim, entry["b"]), _change(entry["b_change"], rich),
-			]
+			return _talk(sim, entry, rich)
 		"birthday":
-			return "%s turned %d." % [_who(sim, entry["person_id"], players, rich), entry["age"]]
+			return "%s turned %d." % [_who(sim, entry["person_id"], rich, true), entry["age"]]
 		"household_short_of_money":
-			return "The %s is short of money for %s." % [_house(sim, entry, players, rich), entry["reason"]]
+			return "%s is short of money for %s." % [_capital(_house(sim, entry["household_id"])), entry["reason"]]
 		"payday":
-			var other: String = "" if entry["other_cents"] == 0 else " and %s other income" % money(entry["other_cents"])
-			return "Payday: the %s received %s in wages%s." % [_house(sim, entry, players, rich), money(entry["wages_cents"]), other]
+			var other: String = "" if entry["other_cents"] == 0 else " and %s besides" % money(entry["other_cents"])
+			return "Payday: %s in wages%s for %s." % [money(entry["wages_cents"]), other, _house(sim, entry["household_id"])]
 		"rent_paid":
-			if entry["short_cents"] > 0:
-				return "Rent day: the %s paid %s and still owes %s." % [_house(sim, entry, players, rich), money(entry["paid_cents"]), money(entry["short_cents"])]
-			return "Rent day: the %s paid %s." % [_house(sim, entry, players, rich), money(entry["paid_cents"])]
+			var paid: String = "Rent day: %s paid %s" % [_house(sim, entry["household_id"]), money(entry["paid_cents"])]
+			return paid + (" and still owes %s." % money(entry["short_cents"]) if entry["short_cents"] > 0 else ".")
 		"shopping":
 			if entry["meals"] < entry["wanted_meals"]:
 				return "%s could afford only %d of %d meals at the store (%s)." % [
-					_who(sim, entry["person_id"], players, rich), entry["meals"], entry["wanted_meals"], money(entry["cost_cents"]),
+					_who(sim, entry["person_id"], rich, true), entry["meals"], entry["wanted_meals"], money(entry["cost_cents"]),
 				]
-			return "%s bought %d meals for the %s (%s)." % [
-				_who(sim, entry["person_id"], players, rich), entry["meals"], _house(sim, entry, players, rich), money(entry["cost_cents"]),
-			]
+			return "%s bought groceries: %d meals for %s." % [_who(sim, entry["person_id"], rich, true), entry["meals"], money(entry["cost_cents"])]
 		"empty_pantry":
-			return "The %s has nothing in the pantry: meals are thin." % _house(sim, entry, players, rich)
+			return "The pantry is empty at %s: meals are thin." % ("your house" if _house(sim, entry["household_id"]) == "your household" else _house(sim, entry["household_id"]))
 		"missed_work":
-			return "%s missed a day's work and lost %s in wages." % [_who(sim, entry["person_id"], players, rich), money(entry["lost_cents"])]
+			return "%s missed a day's work and lost %s in wages." % [_who(sim, entry["person_id"], rich, true), money(entry["lost_cents"])]
 		"invitation":
 			return "%s asked %s over for %s %s." % [
-				_who(sim, entry["person_id"], players, rich), _who(sim, entry["guest_id"], players, rich),
+				_who(sim, entry["person_id"], rich, true), _who(sim, entry["guest_id"], rich),
 				twelve_hour(entry["visit_minute"]), "today" if entry["visit_day"] == entry["day"] else SimDate.weekday_name(entry["visit_day"]),
 			]
 		"invitation_declined":
-			var why: String = {"away": "they are away", "asleep": "it is past their bedtime", "falling_out": "they are not on speaking terms"}.get(entry["reason"], "they cannot come")
-			return "%s sent regrets to the %s: %s." % [_who(sim, entry["guest_id"], players, rich), _house(sim, entry, players, rich), why]
+			var why: String = {"away": "they are away", "asleep": "it is past their bedtime", "falling_out": "they are not on speaking terms with you"}.get(entry["reason"], "they cannot come")
+			return "%s sent regrets: %s." % [_who(sim, entry["guest_id"], rich, true), why]
 		"guest_arrived":
-			var fed: String = " and was given a meal" if entry["meal"] else " (there was nothing in the pantry to offer)"
-			return "%s came over to the %s%s." % [_who(sim, entry["guest_id"], players, rich), _house(sim, entry, players, rich), fed]
+			var fed: String = " There was a meal for them." if entry["meal"] else " There was nothing in the pantry to offer."
+			return "%s came over to %s.%s" % [_who(sim, entry["guest_id"], rich, true), _house(sim, entry["household_id"]).replace("your household", "your house"), fed]
 		"visit_hosted":
 			var hosts: Array[String] = []
 			for host_id: String in entry["host_ids"]:
-				hosts.append(given_name(sim, host_id))
-			var hosted_by: String = "with " + ", ".join(PackedStringArray(hosts)) if not hosts.is_empty() else "though nobody was at home"
-			return "%s spent an hour at the %s, %s." % [_who(sim, entry["guest_id"], players, rich), _house(sim, entry, players, rich), hosted_by]
+				hosts.append(_who(sim, host_id, rich))
+			var hosted_by: String = "with " + _listed(hosts) if not hosts.is_empty() else "though nobody was at home"
+			return "%s spent an hour at %s, %s." % [_who(sim, entry["guest_id"], rich, true), _house(sim, entry["household_id"]).replace("your household", "your house"), hosted_by]
 		"helped_neighbor":
 			return "%s brought %d meals to the %s. They will remember it." % [
-				_who(sim, entry["person_id"], players, rich), entry["meals"], sim.state.households[entry["helped_household_id"]]["name"],
+				_who(sim, entry["person_id"], rich, true), entry["meals"], sim.state.households[entry["helped_household_id"]]["name"],
 			]
 		"order_failed":
+			var tried: String = _who(sim, entry["person_id"], rich, true)
 			if entry.get("reason", "") == "meals":
-				return "%s did not take the meals to the %s: they were no longer needed, or your pantry could not spare them." % [
-					_who(sim, entry["person_id"], players, rich), sim.state.households[entry["helped_household_id"]]["name"],
+				return "%s kept the meals: the %s no longer needed them, or your pantry could not spare them." % [
+					tried, sim.state.households[entry["helped_household_id"]]["name"],
 				]
 			if entry.get("reason", "") == "closed":
-				return "%s found %s closed." % [_who(sim, entry["person_id"], players, rich), _place_name(sim, entry["place_id"])]
-			var failed: String = {"asleep": "%s could not talk with %s, who is asleep.", "busy": "%s could not get to talk with %s this time."}.get(
-					entry.get("reason", ""), "%s could not find %s: away from the street.")
-			return failed % [_who(sim, entry["person_id"], players, rich), _who(sim, entry["other_id"], players, rich)]
+				return "%s found %s closed." % [tried, _place_name(sim, entry["place_id"])]
+			var failed: String = {"asleep": "%s missed %s, who is asleep now.", "busy": "%s didn't get to talk with %s this time."}.get(
+					entry.get("reason", ""), "%s missed %s, who has left the street.")
+			return failed % [tried, _who(sim, entry["other_id"], rich)]
 		"moved_in":
-			return "%s moved in at %s." % [_who(sim, entry["person_id"], players, rich), sim.area.buildings[entry["place_id"]]["label"]]
+			return "%s moved in at %s." % [_who(sim, entry["person_id"], rich, true), str(sim.area.buildings[entry["place_id"]]["label"]).trim_suffix(".")]
 		"asked_family":
-			var favor: String = {"groceries": "to get the groceries", "come_home": "to come home", "go_out": "to go out for some air"}.get(entry["request"], "for something")
-			return "%s asked %s %s." % [_who(sim, entry["person_id"], players, rich), _who(sim, entry["other_id"], players, rich), favor]
+			var favor: String = {"groceries": "to get the groceries", "come_home": "to come home", "go_out": "to get some air"}.get(entry["request"], "for something")
+			return "%s asked %s %s." % [_who(sim, entry["person_id"], rich, true), _who(sim, entry["other_id"], rich), favor]
 	return str(entry["type"])
+
+
+## "Walter, Carol and you"
+static func _listed(names: Array[String]) -> String:
+	if names.size() < 2:
+		return "".join(PackedStringArray(names))
+	return ", ".join(PackedStringArray(names.slice(0, -1))) + " and " + names[-1]
+
+
+## Whom or what a line of news is about, to show on the street: [kind, id].
+static func event_target(sim: RefCounted, entry: Dictionary) -> Array:
+	match entry["type"]:
+		"conversation":
+			return ["person", entry["b"] if entry["a"] == sim.state.main_character_id else entry["a"]]
+		"payday", "rent_paid", "empty_pantry", "household_short_of_money":
+			return ["building", sim.state.households[entry["household_id"]]["home_id"]]
+		"invitation", "invitation_declined", "guest_arrived", "visit_hosted":
+			return ["person", entry["guest_id"]]
+		"order_failed":
+			if entry.has("place_id"):
+				return ["building", entry["place_id"]]
+	return ["person", entry["person_id"]] if entry.has("person_id") else []
 
 
 ## Which small picture the feed shows beside an event.
@@ -302,203 +351,11 @@ static func relationship_word(tuning: Dictionary, met: bool, mine: int, theirs: 
 	return "Acquaintance"
 
 
-## The week paper's headline: the biggest thing in the week's summary, in a
-## few words. Every case reads only the summary and the goals (and, from the
-## second week, last week's summary); when nothing stands out it says so.
-## Each case has a few wordings, picked by the week's first day, so the paper
-## does not repeat itself week after week but a week always reads the same.
-static func week_headline(sim: RefCounted, summary: Dictionary, goals: Array, last_summary: Dictionary = {}) -> String:
-	var week: int = int(summary["first_day"])
-	for birthday: Dictionary in summary["birthdays"]:
-		return _pick(HEADLINES_BIRTHDAY, week) % given_name(sim, birthday["person_id"])
-	var met_now: Dictionary = {}
-	for pair: Array in summary["first_meetings"]:
-		met_now[pair[0] + "|" + pair[1]] = true
-	var best: Dictionary = {}
-	var best_warmth: int = 0
-	for pair: Dictionary in summary["neighbors"]:
-		var warmth: int = mini(pair["member_change"], pair["other_change"])
-		if warmth > best_warmth:
-			best_warmth = warmth
-			best = pair
-	if summary["rent_short_cents"] > 0:
-		return _pick(HEADLINES_RENT_SHORT, week)
-	if not best.is_empty() and best_warmth >= HEADLINE_WARMTH:
-		var names: String = "%s and %s" % [given_name(sim, best["member_id"]), given_name(sim, best["other_id"])]
-		if met_now.has(best["member_id"] + "|" + best["other_id"]):
-			return _pick(HEADLINES_HIT_IT_OFF, week) % names
-		return _pick(HEADLINES_CLOSER, week) % names
-	if summary["thin_meal_days"] > 0:
-		return _pick(HEADLINES_LEAN, week)
-	if (summary["first_meetings"] as Array).size() >= HEADLINE_MEETINGS:
-		return _pick(HEADLINES_MEETINGS, week) % (summary["first_meetings"] as Array).size()
-	var done: int = goals_done(goals)
-	if not goals.is_empty() and done == goals.size():
-		return _pick(HEADLINES_ALL_DONE, week)
-	if not last_summary.is_empty():
-		var talks: int = summary["conversations"]
-		var talks_before: int = last_summary["conversations"]
-		if talks >= talks_before + HEADLINE_TALK_SWING:
-			return _pick(HEADLINES_BUSIER, week)
-		if talks + HEADLINE_TALK_SWING <= talks_before:
-			return _pick(HEADLINES_QUIETER, week)
-	return _pick(HEADLINES_QUIET, week)
-
-
-static func _pick(wordings: Array[String], week_first_day: int) -> String:
-	return wordings[posmod(("week %d" % week_first_day).hash(), wordings.size())]
-
-
-static func goals_done(goals: Array) -> int:
-	var done: int = 0
-	for goal: Dictionary in goals:
-		if goal["status"] == "done":
-			done += 1
-	return done
-
-
-## A line or two comparing a week with the one before, for the paper from the
-## second week on. Both summaries come from sim/reports/week_summary.gd and
-## both goal lists from sim/reports/week_goals.gd; so_far is true while the
-## week is still being played (its numbers are then set beside the whole of
-## last week, and money, which comes in on Friday, is left out).
-static func week_comparison(summary: Dictionary, goals: Array, last_summary: Dictionary, last_goals: Array, so_far: bool) -> Array[String]:
-	var talks: int = summary["conversations"]
-	var before: int = last_summary["conversations"]
-	var talk_line: String = ""
-	if so_far:
-		talk_line = "So far: %d %s with the neighbors (%d in all last week)" % [talks, "talk" if talks == 1 else "talks", before]
-	elif talks > before:
-		talk_line = "More talks with the neighbors: %d, against %d" % [talks, before]
-	elif talks < before:
-		talk_line = "Fewer talks with the neighbors: %d, against %d" % [talks, before]
-	else:
-		talk_line = "As many talks with the neighbors as last week: %d" % talks
-	var lines: Array[String] = []
-	lines.append("%s; %d of %d things to try done (%d of %d last week)." % [
-		talk_line, goals_done(goals), goals.size(), goals_done(last_goals), last_goals.size(),
-	])
-	var net: int = summary["net_cents"]
-	var net_before: int = last_summary["net_cents"]
-	var then: String = "%s %s" % ["up" if net_before >= 0 else "down", money(absi(net_before))]
-	if so_far:
-		lines.append("Last week ended %s." % then)
-	elif net == net_before:
-		lines.append("Money came out as it did last week: %s." % then)
-	else:
-		lines.append("Money did %s: %s %s, after %s." % ["better" if net > net_before else "worse", "up" if net >= 0 else "down", money(absi(net)), then])
-	return lines
-
-
-## Headline wordings, one list per case (see week_headline).
-const HEADLINES_BIRTHDAY: Array[String] = ["Happy birthday, %s!", "Many happy returns, %s", "A birthday for %s"]
-const HEADLINES_RENT_SHORT: Array[String] = ["Rent comes up short", "Short at rent time", "The rent falls short"]
-const HEADLINES_HIT_IT_OFF: Array[String] = ["%s hit it off", "A fast friendship: %s", "%s get on at once"]
-const HEADLINES_CLOSER: Array[String] = ["%s grow closer", "%s warm to each other", "Closer neighbors: %s"]
-const HEADLINES_LEAN: Array[String] = ["A lean week in the pantry", "Thin meals this week", "The pantry runs low"]
-const HEADLINES_MEETINGS: Array[String] = ["%d new acquaintances", "%d new faces to know", "Meeting the street: %d new"]
-const HEADLINES_ALL_DONE: Array[String] = ["Everything tried, everything done", "Every one of them done", "A clean sweep of things to try"]
-const HEADLINES_BUSIER: Array[String] = ["A busier week than the last", "More to talk about this week", "The street livens up"]
-const HEADLINES_QUIETER: Array[String] = ["A quieter week than the last", "Fewer visits this week", "The street settles down"]
-const HEADLINES_QUIET: Array[String] = ["A quiet week", "A calm week on the street", "Nothing much to report"]
-## How many more (or fewer) talks than last week make a busier (quieter) week.
-const HEADLINE_TALK_SWING: int = 3
-
-
 ## Which week of the game a day falls in: the week (Monday to Sunday) the
 ## game started in is week 1.
 static func week_number(start_day: int, day_index: int) -> int:
 	@warning_ignore("integer_division")
 	return (WeekSummary.week_start(day_index) - WeekSummary.week_start(start_day)) / 7 + 1
-
-
-## How much both sides must have warmed to each other for a pair to make
-## the headline, and how many first meetings make news on their own.
-const HEADLINE_WARMTH: int = 10
-const HEADLINE_MEETINGS: int = 3
-
-
-## A household's week as text for the summary sheet. The summary itself is
-## made by sim/reports/week_summary.gd from the event log; goals, if given,
-## come from sim/reports/week_goals.gd.
-static func week_summary(sim: RefCounted, summary: Dictionary, goals: Array = []) -> String:
-	var lines: Array[String] = []
-	lines.append("%s %s to %s %s" % [
-		SimDate.weekday_name(summary["first_day"]), SimDate.to_iso(summary["first_day"]),
-		SimDate.weekday_name(summary["last_day"]), SimDate.to_iso(summary["last_day"]),
-	])
-	if not goals.is_empty():
-		lines.append("")
-		lines.append_array(_goals_tried(goals))
-	lines.append("")
-	lines.append("[b]Money[/b]")
-	lines.append("  Wages paid: %s" % money(summary["wages_cents"]))
-	if summary["other_income_cents"] > 0:
-		lines.append("  Other income: %s" % money(summary["other_income_cents"]))
-	var owed: String = "" if summary["rent_short_cents"] == 0 else "  (still owed: %s)" % money(summary["rent_short_cents"])
-	lines.append("  Rent paid: %s%s" % [money(summary["rent_paid_cents"]), owed])
-	lines.append("  Groceries: %s for %d meals in %d %s" % [
-		money(summary["groceries_cents"]), summary["meals_bought"], summary["shopping_trips"],
-		"trip" if summary["shopping_trips"] == 1 else "trips",
-	])
-	var net: int = summary["net_cents"]
-	lines.append("  Over the week: %s%s" % ["up " if net >= 0 else "down ", money(absi(net))])
-	if summary["days_missed"] > 0:
-		lines.append("  Days of work missed: %d (%s in wages lost)" % [summary["days_missed"], money(summary["wages_lost_cents"])])
-	if summary["thin_meal_days"] > 0:
-		lines.append("  Days with nothing in the pantry: %d" % summary["thin_meal_days"])
-	if summary["times_short"] > 0:
-		lines.append("  Times short of money: %d" % summary["times_short"])
-	lines.append("")
-	lines.append("[b]Neighbors[/b]")
-	lines.append("  Talks with people outside the household: %d (%d minutes)" % [summary["conversations"], summary["minutes_talking"]])
-	lines.append("  First meetings: %d" % (summary["first_meetings"] as Array).size())
-	lines.append("  Where regard changed most:")
-	var shown: int = 0
-	var ranked: Array = (summary["neighbors"] as Array).duplicate()
-	ranked.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		var size_a: int = absi(a["member_change"]) + absi(a["other_change"])
-		var size_b: int = absi(b["member_change"]) + absi(b["other_change"])
-		return size_a > size_b if size_a != size_b else (a["member_id"] + a["other_id"]) < (b["member_id"] + b["other_id"]))
-	for pair: Dictionary in ranked:
-		if shown == 5:
-			break
-		shown += 1
-		lines.append("    %s and %s, %d %s: %s %+d, %s %+d" % [
-			given_name(sim, pair["member_id"]), given_name(sim, pair["other_id"]), pair["talks"],
-			"talk" if pair["talks"] == 1 else "talks",
-			given_name(sim, pair["member_id"]), pair["member_change"], given_name(sim, pair["other_id"]), pair["other_change"],
-		])
-	if not (summary["birthdays"] as Array).is_empty():
-		lines.append("")
-		lines.append("[b]Birthdays[/b]")
-		for birthday: Dictionary in summary["birthdays"]:
-			lines.append("  %s turned %d." % [given_name(sim, birthday["person_id"]), birthday["age"]])
-	return "\n".join(lines)
-
-
-## The week's things to try, grouped by how they went, in a few lines so the
-## sheet stays short.
-static func _goals_tried(goals: Array) -> Array[String]:
-	var groups: Dictionary = {}
-	var done: int = 0
-	for goal: Dictionary in goals:
-		if goal["status"] == "done":
-			done += 1
-		if not groups.has(goal["status"]):
-			groups[goal["status"]] = []
-		(groups[goal["status"]] as Array).append(goal["title"])
-	var lines: Array[String] = ["[b]Things you tried[/b]: %d of %d done" % [done, goals.size()]]
-	for entry: Array in GOAL_GROUPS:
-		if groups.has(entry[0]):
-			lines.append("  [color=%s]%s:[/color] %s" % [entry[2], entry[1], ", ".join(PackedStringArray(groups[entry[0]]))])
-	return lines
-
-
-const GOAL_GROUPS: Array = [
-	["done", "Done", "#ffd166"], ["on_track", "On track", "#9fd3c7"],
-	["open", "Not yet", "#e8dcc0"], ["missed", "Missed", "#f4a38f"],
-]
 
 
 const FACT_LABELS: Dictionary = {
@@ -539,20 +396,6 @@ static func long_date(day_index: int) -> String:
 ## "Tuesday 4 April 1950, 6:00 pm": a moment in the game, for the saved game.
 static func moment(day_index: int, minute_of_day: int) -> String:
 	return "%s, %s" % [long_date(day_index), twelve_hour(minute_of_day)]
-
-
-## A person's page as plain text, for when the drawn page is not shown. All
-## of it is invented scenario content (residents are fictional).
-static func person_info(sim: RefCounted, person_id: String) -> String:
-	var person: Dictionary = sim.state.people[person_id]
-	var household: Dictionary = sim.state.households[person["household_id"]]
-	var age: int = SimDate.age_on(person["birth_day"], sim.clock.day_index)
-	var traits: String = ", ".join(PackedStringArray(person["traits"])) if not (person["traits"] as Array).is_empty() else "no marked traits"
-	return "\n".join([
-		"[b]%s %s[/b], age %d. An invented person." % [person["given_name"], person["family_name"], age],
-		"The %s. %s%s." % [household["name"], traits.left(1).to_upper(), traits.substr(1)],
-		"%s; %s." % [mood(person)["word"], activity(sim, person).to_lower()],
-	])
 
 
 ## What is known about a building, as text. The parts come from
@@ -714,11 +557,11 @@ static func place(area: RefCounted, home_id: String) -> Dictionary:
 	var from_full: String = str(record.get("mapped_from_full", from))
 	words["credit"] = str(record.get("credit_line", ""))
 	words["badge"] = ["%s · as on %s" % [short_name, from], "Street and buildings from the map; residents and interiors invented"]
-	words["tooltip"] = "The street, the lots and the outsides of the buildings of %s are from %s. Everyone who lives here, the households, the interiors, the opening hours and everything that happens are invented for the game. Right-click a building to see what the record says and how sure it is." % [short_name, from_full]
+	words["tooltip"] = "The street, the lots and the outsides of the buildings of %s are from %s. Everyone who lives here, the households, the interiors, the opening hours and everything that happens are invented for the game. Click a building and choose \"About this house\" to see what the record says and how sure it is." % [short_name, from_full]
 	words["note"] = "A real street, drawn from %s. The people are invented." % from
 	words["help_badge"] = "Real street (%s); invented people" % from
 	words["help_heading"] = "A real street, invented people"
-	words["help_text"] = "%s, its lots and the outsides of its buildings come from %s. Everyone on it, the households, the insides of the houses and the opening hours are invented. Right-click a building to see what the record says and how sure it is." % [street, from_full]
+	words["help_text"] = "%s, its lots and the outsides of its buildings come from %s. Everyone on it, the households, the insides of the houses and the opening hours are invented. Click a building and choose \"About this house\" to see what the record says and how sure it is." % [street, from_full]
 	words["welcome"] = "%s, its lots and the outsides of its buildings are drawn from %s. Everyone who lives here, the households and the insides of the houses are invented for the game." % [street, from]
 	words["paper_line"] = "The game's own paper; everyone in it is invented"
 	words["building_stamp"] = ["OUTSIDE FROM %s" % from.trim_prefix("the ").to_upper(), "people and interiors invented"]
