@@ -39,6 +39,29 @@ static func at_work(person: Dictionary) -> bool:
 	return person["at"] == Records.AT_OFFMAP and person["action"].get("kind", "") == "work" and person["action"]["started"]
 
 
+## Gives a game without a main character one: the first adult of the player's
+## household (or its first member, if there is no adult). For Fixture Street
+## and for saves made before there was a main character, so that the screen
+## has one person to follow. The log says when, for their story to start from.
+## Changes nothing when there is one already. Returns their ID.
+static func adopt(sim: RefCounted) -> String:
+	if sim.state.main_character_id != "":
+		return sim.state.main_character_id
+	var household: Dictionary = sim.state.households[sim.state.player_household_id()]
+	var chosen: String = household["member_ids"][0]
+	for member_id: String in household["member_ids"]:
+		if SimDate.age_on(sim.state.people[member_id]["birth_day"], sim.clock.day_index) >= int(sim.tuning["adult_min_age"]):
+			chosen = member_id
+			break
+	sim.state.main_character_id = chosen
+	# Orders used to wait in a line; the main character's act at once.
+	sim.state.people[chosen]["orders"] = []
+	sim.state.log_event(sim.clock.day_index, sim.clock.minute_of_day, "moved_in", 2, {
+		"person_id": chosen, "household_id": household["id"], "place_id": household["home_id"],
+	})
+	return chosen
+
+
 # --- Orders --------------------------------------------------------------------
 
 ## Why an order cannot be carried out now, in words for the player, or "".

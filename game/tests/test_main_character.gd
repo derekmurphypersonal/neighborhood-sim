@@ -7,6 +7,8 @@ const Family := preload("res://sim/family.gd")
 const Simulation := preload("res://sim/simulation.gd")
 const WorldLoader := preload("res://sim/io/world_loader.gd")
 const SaveGame := preload("res://sim/io/save_game.gd")
+const MainCharacter := preload("res://sim/systems/main_character.gd")
+const Story := preload("res://sim/reports/story.gd")
 const Records := preload("res://sim/state/records.gd")
 const Footpaths := preload("res://sim/world/footpaths.gd")
 const Social := preload("res://sim/systems/social.gd")
@@ -77,6 +79,32 @@ func test_without_a_main_character_everything_is_as_it_was() -> void:
 
 
 # --- Acting at once ---------------------------------------------------------------
+
+## An older save, or Fixture Street, is given a main character by the screen.
+func test_a_game_without_a_main_character_can_be_given_one() -> void:
+	var simulation: Simulation = Simulation.new_game(WorldLoader.load_world(FIXTURE), 1950)
+	simulation.advance_minutes(600)
+	var members: Array = simulation.state.households[simulation.state.player_household_id()]["member_ids"]
+	for member_id: String in members:
+		simulation.give_order(member_id, {"kind": "go_home"})
+	var chosen: String = MainCharacter.adopt(simulation)
+	check_eq(simulation.state.main_character_id, chosen, "the choice is part of the game")
+	check(members.has(chosen), "one of the player's own household")
+	check(SimDate.age_on(simulation.state.people[chosen]["birth_day"], simulation.clock.day_index) >= 18, "an adult")
+	for member_id: String in members.slice(0, members.find(chosen)):
+		check(SimDate.age_on(simulation.state.people[member_id]["birth_day"], simulation.clock.day_index) < 18, "the first adult")
+	check((simulation.state.people[chosen]["orders"] as Array).is_empty(), "with no old orders waiting")
+	check_eq(simulation.give_order(chosen, {"kind": "stop"}), "", "who takes orders like any main character")
+	check(not (Story.current(simulation.state, simulation.world, simulation.clock)["steps"] as Array).is_empty(), "and has a story to follow")
+	var before: String = simulation.state_hash()
+	check_eq(MainCharacter.adopt(simulation), chosen, "asked again, the answer is the same")
+	check_eq(simulation.state_hash(), before, "and nothing changes")
+	var restored: Dictionary = SaveGame.restore(SaveGame.to_text(simulation), WorldLoader.load_world(FIXTURE))
+	check(restored["ok"], "it can be saved and loaded")
+	simulation.advance_minutes(1500)
+	restored["simulation"].advance_minutes(1500)
+	check_eq(restored["simulation"].state_hash(), simulation.state_hash(), "and goes on exactly the same")
+
 
 func test_breakfast_is_the_first_thing() -> void:
 	var simulation: Simulation = _new()
