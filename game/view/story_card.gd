@@ -16,6 +16,7 @@ const WARM_SECONDS: float = 2.6
 const WARM_WORDS: Array[String] = ["Nicely done!", "That's done!", "Well done!", "There you go!"]
 
 var _story: Dictionary = {}
+var _under_way: String = ""
 var _shown: String = ""
 ## Step IDs seen waiting, so that only a change to done is celebrated.
 var _waiting: Dictionary = {}
@@ -37,10 +38,13 @@ func setup() -> void:
 	_shown = ""
 
 
-## story is Story.current()'s result. quietly: take it in without
-## celebrating (at the start, and after loading).
-func refresh(story: Dictionary, quietly: bool = false) -> void:
+## story is Story.current()'s result. under_way says what the main character
+## is doing about the next step already, or "": then there is nothing left to
+## click. quietly: take it in without celebrating (at the start, and after
+## loading).
+func refresh(story: Dictionary, under_way: String = "", quietly: bool = false) -> void:
 	_story = story
+	_under_way = under_way
 	for step: Dictionary in story["steps"]:
 		if not step["done"]:
 			_waiting[step["id"]] = true
@@ -74,7 +78,7 @@ func _show() -> void:
 	if not _warm.is_empty() or _story.is_empty():
 		return
 	visible = not (_story["steps"] as Array).is_empty()
-	var now: String = str([_story["day_title"], _story["next_id"], _story["steps"]])
+	var now: String = str([_story["day_title"], _story["next_id"], _story["steps"], _under_way])
 	if now == _shown:
 		return
 	var is_new: bool = _shown == ""
@@ -104,10 +108,10 @@ func _add_next(column: VBoxContainer, step: Dictionary) -> void:
 	box.border_color = Look.MUSTARD if step["can_do_now"] else Look.PAPER_DARK.darkened(0.15)
 	box.border_width_left = 4
 	how.add_theme_stylebox_override("panel", box)
-	how.add_child(Look.wrapped(step["how"], 14, width - 24.0))
+	how.add_child(Look.wrapped(step["how"] if _under_way == "" else _under_way + "...", 14, width - 24.0))
 	column.add_child(how)
 	var target: Dictionary = step["target"]
-	if step["can_do_now"] and target.get("id", "") != "" and step["id"] != "free_time":
+	if _under_way == "" and step["can_do_now"] and target.get("id", "") != "" and step["id"] != "free_time":
 		var show: Button = Look.button("Show me", func() -> void: show_me.emit(target), "GoButton", 14)
 		show.size_flags_horizontal = Control.SIZE_SHRINK_END
 		show.tooltip_text = "Point it out"

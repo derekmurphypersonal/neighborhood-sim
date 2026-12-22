@@ -40,8 +40,8 @@ static func at_work(person: Dictionary) -> bool:
 
 
 ## Gives a game without a main character one: the first adult of the player's
-## household (or its first member, if there is no adult). For Fixture Street
-## and for saves made before there was a main character, so that the screen
+## household (or its first member, if there is no adult). For a street without
+## one and for saves made before there was one, so that the screen
 ## has one person to follow. The log says when, for their story to start from.
 ## Changes nothing when there is one already. Returns their ID.
 static func adopt(sim: RefCounted) -> String:

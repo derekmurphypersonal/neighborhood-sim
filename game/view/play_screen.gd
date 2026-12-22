@@ -664,11 +664,38 @@ func _refresh_left() -> void:
 		_skip_button.text = "Skip ahead until you're %s" % ("up" if why == "asleep" else "back from work")
 
 
+## What the main character is doing about the story's next step already.
+func _under_way(story: Dictionary) -> String:
+	var action: Dictionary = simulation.state.main_character()["action"]
+	for step: Dictionary in story["steps"]:
+		if step["id"] != story["next_id"] or action.is_empty() or action["source"] != "player":
+			continue
+		var target: Dictionary = step["target"]
+		var about_it: bool = false
+		match str(target["kind"]):
+			"person":
+				about_it = action["kind"] == "call_on" and action["other_id"] == target["id"]
+			"building":
+				about_it = ["shop", "bring_meals"].has(action["kind"]) and action["place_id"] == target["id"]
+			"room":
+				about_it = action["place_id"] == Choices.home_of(simulation) \
+						and simulation.area.room_of_kind(action["place_id"], str(action["room_kind"])) == target["id"]
+		if about_it:
+			return Describe.activity(simulation, simulation.state.main_character())
+	return ""
+
+
 func _refresh_story(quietly: bool) -> void:
 	_story_due = false
 	_story_ms = Time.get_ticks_msec()
 	var story: Dictionary = Story.current(simulation.state, simulation.world, simulation.clock)
-	story_card.refresh(story, quietly)
+	for step: Dictionary in story["steps"]:
+		# A room that is of no use just now says why (you're not hungry yet).
+		if step["target"]["kind"] == "room" and not step["done"] and not step["can_do_now"]:
+			var why: String = simulation.order_refusal(main_id(), {"kind": "use_room", "room_id": step["target"]["id"]})
+			if why != "" and not Pace.doing(simulation) == "work":
+				step["how"] = why + " This will keep."
+	story_card.refresh(story, _under_way(story), quietly)
 	# The very first step is pointed out without being asked.
 	if waiting and _pointed_step == "" and not story_card.next_step().is_empty():
 		_pointed_step = story["next_id"]

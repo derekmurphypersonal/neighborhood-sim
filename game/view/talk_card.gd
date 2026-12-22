@@ -13,6 +13,7 @@ const Describe := preload("res://view/describe.gd")
 
 const WIDTH: int = 325
 const RESULT_SECONDS: float = 7.0
+const READ_SECONDS: float = 3.5
 
 var _sim: RefCounted
 var _showing: String = ""  # "", "talk" or "result"
@@ -38,6 +39,9 @@ func refresh() -> void:
 	if action.get("kind", "") != "talk":
 		if _showing == "talk":
 			_clear()
+		return
+	# How the last one went is left up long enough to read, whoever comes next.
+	if _showing == "result" and _left > RESULT_SECONDS - READ_SECONDS:
 		return
 	if _showing != "talk" or _with != action["other_id"]:
 		_build_talk(action)

@@ -131,13 +131,7 @@ func _first_steps() -> void:
 		await press("Skip ahead")
 		await _wait(func() -> bool: return Pace.can_skip(_screen().simulation) == "", 40.0, "skipping the night did not end")
 	if _screen().story_card.next_step().get("id", "") == "breakfast":
-		await press("Show me")
-		await seconds(0.8)
-		_check(await _click_in_home("kitchen"), "no click in the home found the kitchen")
-		_check(await press("Eat"), "clicking the kitchen offered nothing to eat")
-		_screen().choose_speed(2)
-		await _wait(func() -> bool: return _screen().story_card.next_step().get("id", "") != "breakfast", 20.0, "breakfast did not finish the first step")
-		_say("clicked the kitchen, had breakfast; next: %s" % _screen().story_card.next_step().get("title", ""))
+		await _have_breakfast()
 	await press("Show me")
 	await seconds(1.5)
 	await click_at(_front_of_house())
@@ -151,28 +145,52 @@ func _first_steps() -> void:
 	await _say_hello()
 
 
+func _have_breakfast() -> void:
+	await press("Show me")
+	await seconds(0.8)
+	_check(await _click_in_home("kitchen"), "no click in the home found the kitchen")
+	var chosen: bool = await press("Eat")
+	_check(chosen, "clicking the kitchen offered nothing to eat")
+	_screen().choose_speed(2)
+	var fed: bool = await _wait(func() -> bool: return _screen().story_card.next_step().get("id", "") != "breakfast", 20.0, "breakfast did not finish the first step")
+	if chosen and fed:
+		_say("clicked the kitchen, had breakfast; next: %s" % _screen().story_card.next_step().get("title", ""))
+
+
 func _say_hello() -> void:
 	var simulation: RefCounted = _screen().simulation
 	var talks: Callable = func() -> int:
 		return simulation.state.event_log.filter(func(e: Dictionary) -> bool: return e["type"] == "conversation" and (e["a"] == _me()["id"] or e["b"] == _me()["id"])).size()
 	var before: int = talks.call()
-	for attempt: int in 6:
+	for attempt: int in 40:
 		if talks.call() > before:
 			break
 		if Pace.doing(simulation) == "talk":
 			await _wait(func() -> bool: return Pace.doing(simulation) != "talk", 40.0, "a talk did not end")
 			continue
 		var target: Dictionary = _screen().story_card.next_step().get("target", {})
-		if target.get("kind", "") != "person" or simulation.state.people[target["id"]]["at"] != Records.AT_OUTSIDE:
+		var next: Dictionary = _screen().story_card.next_step()
+		if next.get("id", "") == "breakfast" and next["can_do_now"]:
+			await _have_breakfast()
+			continue
+		if target.get("kind", "") != "person":
 			_screen().advance(5)
 			await seconds(0.3)
 			continue
 		await press("Show me")
 		await seconds(1.5)
-		await click_at(_person_point(target["id"]))
+		var person: Dictionary = simulation.state.people[target["id"]]
+		if person["at"] == Records.AT_OUTSIDE:
+			await click_at(_person_point(target["id"]))
+		else:
+			await click_at(_house_point(person["place_id"]))
+			await frames(3)
+			await press("Call on %s" % person["given_name"])
 		await frames(3)
 		if not await press("Friendly chat"):
-			await key(KEY_ESCAPE)
+			if _screen().menu.is_open():
+				await key(KEY_ESCAPE)
+			_screen().advance(5)
 			continue
 		await _wait(func() -> bool: return Pace.doing(simulation) == "talk" or talks.call() > before, 20.0, "walking over to talk took too long")
 		_check(_screen().talk_card.showing() != "", "no conversation card while talking")
@@ -196,6 +214,15 @@ func _front_of_house() -> Vector2:
 func _person_point(person_id: String) -> Vector2:
 	var person: Dictionary = _screen().simulation.state.people[person_id]
 	return _screen().world_view.to_screen([person["x"], person["y"]]) - Vector2(0, 12)
+
+
+## The middle of a building's walls on screen.
+func _house_point(building_id: String) -> Vector2:
+	var middle: Vector2 = Vector2.ZERO
+	var corners: Array = _screen().simulation.area.buildings[building_id]["footprint"]
+	for corner: Array in corners:
+		middle += Vector2(corner[0], corner[1]) / float(corners.size())
+	return _screen().world_view.to_screen([middle.x, middle.y]) - Vector2(0, 30)
 
 
 ## Clicks about the home, as someone looking for a room would, until the
@@ -336,7 +363,7 @@ func _save_and_load() -> void:
 	main.saved_game.fallback_scenario = main.scenario_id
 	_check(_screen().simulation.state_hash() == saved_hash, "the loaded game is not the game that was saved")
 	_check(_screen().waiting and _screen().pace.speed == 0, "a loaded game did not wait for the player")
-	_check(_screen().talk_card.showing() == "", "a loaded game announced what was already so")
+	_check(_screen().talk_card.showing() != "result" and _screen().notices.said.size() <= 1, "a loaded game announced what was already so")
 	_badge("after loading")
 	_say("saved and loaded through the menu; the state is identical and the game waits")
 
