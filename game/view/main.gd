@@ -180,6 +180,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			screen.toggle_pause()
 		KEY_1, KEY_2, KEY_3:
 			screen.choose_speed(key - KEY_1 + 1)
+		KEY_F:
+			screen.world_view.follow_person(screen.main_id())
 		KEY_M:
 			sounds.set_music(not sounds.music_on)
 			_keep_sound_settings()

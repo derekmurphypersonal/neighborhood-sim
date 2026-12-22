@@ -2,7 +2,7 @@
 
 An original historical neighborhood life-simulation game set in the Linden neighborhood of Malden, Massachusetts, played across the whole decade from 1950 through 1959.
 
-**Status (2026-12-18): M1 is accepted (D-048), the M1-P polish pass is done, and M1-C "Neighbors who matter" is accepted (D-068). M1-D "Maynard Street" (D-069) is built and awaits Derek's judgment: the game now runs on the real Oliver St. end of Maynard St., Linden, as drawn on the Sanborn fire insurance map corrected to March 1951 (with the changes on the 1957 sheet), entered as sourced historical data under `data/historical/`. The street, lots and building exteriors come from that map, each reading with its research status; every resident, household, interior, job, wage and opening hour is invented and labelled so on screen.** The fictional Fixture Street stays for tests and development.
+**Status (2026-12-22): M1-E "Your life at 62 Maynard" (D-070) is built and awaits Derek's judgment: you create one main character and their family and play that one person. M1 is accepted (D-048), the M1-P polish pass is done, and M1-C "Neighbors who matter" is accepted (D-068). M1-D "Maynard Street" (D-069) is built: the game runs on the real Oliver St. end of Maynard St., Linden, as drawn on the Sanborn fire insurance map corrected to March 1951 (with the changes on the 1957 sheet), entered as sourced historical data under `data/historical/`. The street, lots and building exteriors come from that map, each reading with its research status; every resident, household, interior, job, wage and opening hour is invented and labelled so on screen.** The fictional Fixture Street stays for tests and development.
 
 ## Where to start
 
@@ -32,7 +32,7 @@ data/
   dev_fixture/   "Fixture Street", a FICTIONAL test street; not real geography
 game/            the Godot project
   sim/           simulation core: clock, randomness, state, area, systems, reports, saves
-  view/          the main scene: title screen, isometric street, home cutaway, panel, feed, pages and sheets
+  view/          the main scene: title and creation screens, the street, the home, the cards round them, pages and sheets
   audio/         placeholder music and chimes (generated, original)
   tests/         automated tests and the test runner
   tools/         command-line scripts
@@ -62,32 +62,28 @@ godot --path game
 ```
 
 - The game opens on a title screen: **New game**, **Continue** (the saved game, with a picture of it), **Settings**, **How to play** and **Quit**.
-- A new game starts on Monday 3 April 1950 at 07:00 on **Maynard St., Malden**, at its Oliver St. end: sixteen houses, eight garages and the store at 178 Oliver St., as drawn on the 1951 Sanborn map, with eighteen invented households and fifty-three invented residents. You play Helen Dellow, who has just moved in at No. 62 with her family (M1-E, D-070 to D-073: playing one person is built in the simulation; the screens for creating the family and for playing one person are being built, so parts of the description below still speak of choosing among the family). A badge always on screen says what comes from the map and that the residents and interiors are invented; right-click a building to see what the record says, how sure each reading is, and its sources and credit line. The store's name on screen is only its description ("Store, 178 Oliver St."); its trade and hours are invented.
+- **New game** opens the creation screen: make yourself and your family (or press "Next" twice to take the ready-made ones), and move in at No. 62 on Monday 3 April 1950 at 07:00, on **Maynard St., Malden**, at its Oliver St. end: sixteen houses, eight garages and the store at 178 Oliver St., as drawn on the 1951 Sanborn map, with seventeen invented households besides your own. The clock waits until you do something. A badge always on screen says what comes from the map and that the residents and interiors are invented; click a building and choose "About this house" to see what the record says, how sure each reading is, and its sources and credit line. The store's name is only its description ("Store, 178 Oliver St."); its trade and hours are invented.
 - **Fixture Street, for development:** `godot --path game -- --scenario fixture_street_spring_1950` starts the fictional test street instead (five households, seventeen residents, the Fixture Store), with its red "FICTIONAL TEST STREET" badge. A saved game always continues on the street it was saved on.
-- **How to play** (H or F1, also in the top bar, the menu and the title screen) lists every control. In short:
+- **You are one person.** Lower left: your face, what you are doing, your needs, and the household's money. Click it for what you can do.
+- **What to do next** is on the card at the upper right, one step at a time, with a "Show me" button that points it out. Nothing is failed or lost by doing something else.
+- **How to do it:** click the ground to walk there; click a person, a house, or a room in your home to see what you can do. It happens at once.
+- **Time** is at the upper left. The clock stands still while a menu or page is open, asks before work whether you are going, and slows down when you have nothing left to do. Asleep or at work, press "Skip ahead".
+- **The buttons at the lower right** open one thing at a time: Home (it also opens by itself when you come in), Family (what they are doing and what you can ask of them), Neighbors (whom you know), News, This week (the paper about your week), and Menu. Esc or a second press closes it.
 
 | Key or action | What it does |
 |---|---|
-| Click | Pick a family member, then a neighbor (to talk), a house (to visit) or a room in the home cutaway |
-| Right-click | Read about a building; on a person: Talk, Follow, About |
-| Space; 1, 2, 3 | Pause or carry on; speed of 1 minute, 10 minutes or 1 hour a second |
-| Scroll or pinch; + and - | Zoom |
+| Click | Walk there, or see what you can do |
+| Space; 1, 2, 3 | Pause or play; play (1 minute a second), fast (10), faster still (60) |
 | Drag, arrows or W A S D; two fingers on a trackpad | Look around the street |
+| Scroll or pinch; + and - | Come closer or go further away |
+| F, or "Back to you" | Bring yourself back to the middle of the view |
 | R | Put the view back |
-| V | Postcard view: panels away, the street fills the screen |
-| F, or double-click a person | Follow the selected person |
-| Tab, Shift+Tab | Next or previous family member |
-| L | Labels on the street: everyone, your household, only on hover |
-| Esc | Menu: save, load, settings, how to play, main menu |
+| Esc | Close what is open; otherwise the menu |
+| H, F1 | How to play |
 | M, N | Music, and the other sounds, on or off |
 | F11, F12 | Full screen; save a picture of the screen to the per-user data folder |
 
-- **Your household** is the tabs at the top right; the card shows the selected person's mood, activity and needs (fed, rested, company, fun). The panel also shows household money (cash, pantry, rent due Monday, wages paid Friday for days worked, this week's money in and out) and how the selected person and each neighbor regard one another.
-- **Inside your home:** a cutaway shows your home's rooms, furniture and who is in each. The layout is invented and labelled as such. Click a room to send the selected person there.
-- **Things to try this week:** a card of seven suggestions that tick themselves off; a new set comes each Monday. No score.
-- **What has happened:** the feed, newest first, with filters (all, your household, money, neighbors). Click a line to see where it happened. Story cards announce first meetings, new friends, falling-outs, birthdays and payday for your household.
-- **The week's paper** opens at each week's end, made from the event log; from week 2 it compares with the week before.
-- **Settings:** music and sound volume, full screen, text size, street labels, mini-map, tips, pause in the background. They are kept in the engine's per-user data folder.
+- **Settings:** music and sound volume, full screen, text size, names on the street, tips, pause in the background. They are kept in the engine's per-user data folder.
 - **Saving:** there is one saved game, in the engine's per-user data folder, replaced each time you save from the menu.
 
 All money in the game is invented for play and is not a historical price, wage or rent. There is no ending yet: the game is built and tuned for one week, though it carries on after it.
@@ -106,9 +102,9 @@ Prints one line per test and a summary (currently `206 tests, 3926 checks, 0 fai
 godot --path game -- --self-check
 ```
 
-Run it with a display (on Linux without one: `xvfb-run godot --path game -- --self-check`). It checks the Maynard Street game; add `--scenario fixture_street_spring_1950` to check Fixture Street. Since the M1-P polish rounds it checks things that need drawing, such as the saved game's picture and panel layout, so with `--headless` it reports problems that are not real (seen 2026-12-17).
+Needs a display (on Linux without one: `xvfb-run -a -s "-screen 0 1600x900x24" godot --path game -- --self-check`). It checks the Maynard Street game; add `--scenario fixture_street_spring_1950` to check Fixture Street.
 
-Loads the main scene, confirms the music, chimes, interface sounds and ambience loaded, gives one order, runs a day and a half through the same path as play (bubbles, notices and all), opens every building page, person pages and the week's paper, checks that the place badge says what the area data says (and on Maynard Street that every building shows its record and the credit line), tries the postcard view and the folding cards, runs on into week 3 to check the paper's week-on-week comparison, saves and loads through the menu's own code into a scratch folder (loading by the scenario recorded in the save) and confirms the state is identical, and prints `SELF-CHECK  passed` or the problems found. It never writes the player's settings, tips, save picture or screenshots. Exits with code 0 only if all is well. It cannot tell you whether the picture looks right or the music sounds right.
+Plays the first morning through real clicks and keys: New game, the creation screen, moving in, the first steps of the story, every panel and building page, saving and loading through the menu (into a scratch folder, by the scenario recorded in the save), settings, help and Large text, a night, and the question about work. It checks that the place badge can be seen in every view, that looking at things changes nothing, that the loaded game is identical, that no sound is played and that nothing is written to the player's folder. Prints `SELF-CHECK  passed` or the problems found, and exits with code 0 only if all is well. It cannot tell you whether the picture looks right.
 
 ### Take a screenshot without playing
 
@@ -116,7 +112,7 @@ Loads the main scene, confirms the music, chimes, interface sounds and ambience 
 godot --path game -- --screenshot /tmp/street.png --minutes 600
 ```
 
-Needs a display (on Linux, prefix `xvfb-run`). Starts a new game, runs the given number of game minutes, saves a picture of the window and quits. It shows the Maynard Street game unless `--scenario fixture_street_spring_1950` is given. Options: `--zoom <factor>`; `--look <building id>` (put that building in the middle of the map); `--large-text`; `--feed <all|household|money|neighbors>`; and `--show <name>` to open something first, where the name is one of `title`, `welcome`, `menu`, `settings`, `help`, `week`, `building` (the player's home), `store`, `neighbor`, `person`, `member`, `story`, `tip`, `paused`, `banner`, `leave`, `postcard`, `folded`, `visit` (the selected member invites the neighbor they know best and the screenshot is taken as the guest arrives) and `person_menu` (the person menu over a neighbor out on the street). Screenshot runs neither read nor write the player's settings.
+Needs a display (on Linux, prefix `xvfb-run`). Starts a new game, runs the given number of game minutes, saves a picture of the window and quits. It shows the Maynard Street game unless `--scenario fixture_street_spring_1950` is given. Options: `--zoom <factor>`; `--look <building id>` (point that building out); `--large-text`; and `--show <name>` to open something first: `title`, `create`, `home`, `family`, `neighbors`, `news`, `week`, `menu`, `settings`, `help`, `you`, `person` or `building` (the player's home). Screenshot runs neither read nor write the player's settings.
 
 ### Run three days with nobody playing
 

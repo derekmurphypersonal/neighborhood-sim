@@ -9,7 +9,7 @@ const DEFAULTS: Dictionary = {
 	# First-time tips: whether to show them, and the ones already shown (comma-separated IDs from tips.gd).
 	"show_tips": true, "tips_seen": "",
 	# Who wears a label on the street (world_view's LABELS_ values), and Large text.
-	"street_labels": 2, "large_text": false,
+	"street_labels": 1, "large_text": false,
 	# Stop the clock while the window is in the background.
 	"pause_in_background": true,
 }

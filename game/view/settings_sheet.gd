@@ -22,12 +22,12 @@ const SCREEN: Vector2 = Vector2(1280, 720)
 const CARD_WIDTH: float = 560.0
 const LABEL_WIDTH: float = 210.0
 ## The choices for the street labels, in the order of world_view's LABELS_
-## constants (0 everyone, 1 household, 2 only on hover).
-const LABEL_CHOICES: Array[String] = ["Everyone", "Your family", "Only you"]
+## constants (0 everyone known, 1 family, 2 only on hover).
+const LABEL_CHOICES: Array[String] = ["People you know", "Your family", "Nobody"]
 const LABEL_TIPS: Array[String] = [
-	"Everyone outdoors shows what they are doing",
-	"You and your family, and whoever you are talking with",
-	"Only you, and whoever is under the pointer",
+	"Everyone you have met has their name over them",
+	"Your family have their names over them, and whoever you are talking with",
+	"Names show only under the pointer",
 ]
 const TEXT_CHOICES: Array[String] = ["Normal", "Large"]
 
@@ -86,7 +86,7 @@ func _ready() -> void:
 	_text_buttons = _choice_row(column, "Text size", TEXT_CHOICES,
 			["The usual size", "Larger text on the cards, the lists and the sheets"],
 			func(index: int) -> void: _on_choice("large_text", index == 1))
-	_label_buttons = _choice_row(column, "Labels on the street", LABEL_CHOICES, LABEL_TIPS,
+	_label_buttons = _choice_row(column, "Names on the street", LABEL_CHOICES, LABEL_TIPS,
 			func(index: int) -> void: _on_choice("street_labels", index))
 
 	column.add_child(_section("Play"))
@@ -361,7 +361,7 @@ func _show_values() -> void:
 	_sound_value.text = "Off" if _sound_slider.value <= 0 else "%d%%" % int(_sound_slider.value)
 	for button: Button in [_fullscreen, _tips, _background]:
 		button.text = "On" if button.button_pressed else "Off"
-	var mode: int = clampi(int(_settings.get("street_labels", 2)), 0, LABEL_CHOICES.size() - 1)
+	var mode: int = clampi(int(_settings.get("street_labels", 1)), 0, LABEL_CHOICES.size() - 1)
 	for index: int in _label_buttons.size():
 		_label_buttons[index].set_pressed_no_signal(index == mode)
 	var large: bool = bool(_settings.get("large_text", false))

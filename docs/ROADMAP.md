@@ -14,7 +14,7 @@ Milestones are defined by what a player can do at the end of each, not by which 
 | M1-P | Polish pass | play that week in a finished-looking small game: title screen, settings, a drawn street, pages, a weekly paper, things to try | Done, eight rounds (D-057, D-058, D-059) |
 | M1-C | Neighbors who matter | see friends seek each other, help a neighbor, host a visit; on Fixture Street; no M2 systems | Accepted (D-068) |
 | M1-D | Maynard Street | play the same week on the real Oliver St. end of Maynard St., with fictional residents | Built 2026-12-18; awaiting Derek's judgment and P-034 to P-047 |
-| M1-E | Your life at 62 Maynard | create one main character and their family, play that one person, and always know what to do next | Simulation built 2026-12-22; the creation screen and the simplified screen in progress |
+| M1-E | Your life at 62 Maynard | create one main character and their family, play that one person, and always know what to do next | Built 2026-12-22; awaiting Derek's judgment and P-048 to P-053 |
 | M2 | A Year on the Block | play through 1950 continuously, fast-forwarding at will, with birthdays, life events and summaries of skipped time | |
 | M3 | The Decade on the Block | play 1950–1959 on that block, with documented changes arriving on their dates | |
 | M4+ | Widening Linden | play on a growing map, block by researched block | |
@@ -239,7 +239,7 @@ Progress:
 | 3. The settling-in story (P-052) | Built |
 | 4. A scripted playthrough of the first week | Built: `game/tools/play_story.gd` |
 | 5. Runs, hashes, documents | Done |
-| Creation screen, and the simplified main screen (P-053) | In progress |
+| 6. The creation screen (P-048) and the simplified main screen (P-053) | Built; Derek plays it and judges |
 
 ## M2: A Year on the Block
 
