@@ -22,7 +22,8 @@ const CARD_WIDTH: float = 920.0
 const SCREEN: Vector2 = Vector2(1280, 720)
 const KEY_FONT_SIZE: int = 12
 const TEXT_FONT_SIZE: int = 14
-const LEFT_WIDTH: float = 430.0
+const LEFT_WIDTH: float = 420.0
+const RIGHT_WIDTH: float = 420.0
 ## With Large text the card and its wrapped text are this much wider, so it
 ## still fits the screen's height.
 const LARGE_WIDEN: float = 1.2
@@ -57,7 +58,7 @@ var _left: VBoxContainer
 var _keys: GridContainer
 var _column: VBoxContainer
 ## What the place is and what in it is invented (CLAUDE.md rule 6, D-035):
-## the badge in the heading and the section at the foot of the left column,
+## the badge in the heading and the section under the keys,
 ## set by set_place from the game's area data.
 var _place_badge_text: Label
 var _place_heading: Label
@@ -65,12 +66,12 @@ var _place_text: Label
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	theme = Look.make_theme()
 	visible = false
 	var dim: ColorRect = ColorRect.new()
 	dim.color = Color(0.06, 0.05, 0.07, 0.6)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(dim)
 
@@ -116,10 +117,6 @@ func _ready() -> void:
 		left.add_child(_section(entry[0]))
 		left.add_child(_text(entry[1]))
 		left.add_child(_gap(4))
-	_place_heading = _section("")
-	left.add_child(_place_heading)
-	_place_text = _text("")
-	left.add_child(_place_text)
 
 	var right: VBoxContainer = VBoxContainer.new()
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -147,6 +144,11 @@ func _ready() -> void:
 		what.add_theme_font_size_override("font_size", TEXT_FONT_SIZE)
 		what.add_theme_color_override("font_color", PAPER)
 		keys.add_child(what)
+	right.add_child(_gap(8))
+	_place_heading = _section("")
+	right.add_child(_place_heading)
+	_place_text = _text("", RIGHT_WIDTH)
+	right.add_child(_place_text)
 
 	var buttons: HBoxContainer = HBoxContainer.new()
 	buttons.alignment = BoxContainer.ALIGNMENT_END
@@ -219,7 +221,7 @@ func _key_cap(text: String) -> PanelContainer:
 ## (or the one New game would start).
 func set_place(badge: String, heading: String, text: String) -> void:
 	_place_badge_text.text = badge
-	_place_heading.text = heading
+	_place_heading.text = heading.to_upper()
 	_place_text.text = text
 
 

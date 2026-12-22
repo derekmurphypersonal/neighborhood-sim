@@ -35,9 +35,10 @@ func say(text: String) -> void:
 		_queue.pop_front()
 
 
-## While the day's ribbon is up, notices wait.
+## While the day's ribbon is up in the same place, notices make way.
 func set_blocked(blocked: bool) -> void:
 	_blocked = blocked
+	visible = not blocked
 
 
 func _process(_delta: float) -> void:

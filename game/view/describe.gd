@@ -87,6 +87,8 @@ static func own_activity(sim: RefCounted, person: Dictionary) -> String:
 		if sim.state.invitation.get("status", "") == "visiting":
 			return "At home with your guest"
 		return "At home, nothing planned"
+	if person["at"] == Records.AT_OFFMAP:
+		return "Just back from work"
 	return "Standing outside" if person["at"] == Records.AT_OUTSIDE else "In " + _place_name(sim, person["place_id"])
 
 

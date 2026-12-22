@@ -83,6 +83,8 @@ func refresh() -> void:
 	_money.text = Describe.money(int(_sim.state.households[me["household_id"]]["funds_cents"]))
 	var lowest: String = ""
 	for need: String in Records.NEED_NAMES:
+		if need == "rest" and me["action"].get("kind", "") == "sleep":
+			continue  # being seen to
 		if _percent(need) < LOW_PERCENT and (lowest == "" or _percent(need) < _percent(lowest)):
 			lowest = need
 	_advice.visible = lowest != ""

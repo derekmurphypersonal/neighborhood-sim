@@ -59,7 +59,13 @@ static func result(sim: RefCounted, event: Dictionary, word_before: String) -> D
 	var word: String = People.standing(sim, other_id)
 	if word != word_before:
 		made["word"] = word
-		made["text"] = text + " " + str(NOW.get(word, ""))
+		if outcome != "flat" and ["Cool", "Unfriendly"].has(word):
+			# They liked it; it is the main character who came away the cooler.
+			made["text"] = "%s was friendly enough, but the two of you didn't quite take to each other." % name
+			made["mood"] = "fine"
+			made["warmer"] = false
+		else:
+			made["text"] = text + " " + str(NOW.get(word, ""))
 	elif outcome == "well":
 		made["text"] = text + " You're getting friendlier."
 	return made

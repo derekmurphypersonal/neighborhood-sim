@@ -5,6 +5,7 @@ extends "res://view/side_panel.gd"
 
 const Portrait := preload("res://view/portrait.gd")
 const People := preload("res://view/people.gd")
+const Describe := preload("res://view/describe.gd")
 
 
 func _title() -> String:
@@ -12,7 +13,7 @@ func _title() -> String:
 
 
 func _state() -> String:
-	var parts: Array[String] = ["people"]
+	var parts: Array[String] = [Describe.invitation_note(_sim)]
 	for person_id: String in People.met(_sim):
 		parts.append(person_id + People.standing(_sim, person_id) + People.whereabouts(_sim, person_id))
 	return "|".join(PackedStringArray(parts))
@@ -23,6 +24,9 @@ func _fill() -> void:
 	if known.is_empty():
 		_note("Nobody yet. Click someone on the street and say hello, or knock at a door.")
 		return
+	var coming: String = Describe.invitation_note(_sim)
+	if coming != "":
+		_note(coming + ".")
 	for person_id: String in known:
 		_add_person(person_id)
 

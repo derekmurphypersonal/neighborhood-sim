@@ -59,6 +59,8 @@ const HOME_HEIGHT: float = 520.0
 const STORY_EVERY_MS: int = 200
 ## Orders that send the main character nowhere.
 const STAYING: Array[String] = ["ask", "invite", "take_day_off", "stop"]
+## How long before a guest is due the player is reminded, in minutes.
+const GUEST_NOTICE_MINUTES: int = 45
 const NIGHT_TIP_MINUTE: int = 22 * 60
 
 var simulation: Simulation
@@ -311,6 +313,8 @@ func _process(delta: float) -> void:
 func advance(minutes: int) -> void:
 	for minute: int in minutes:
 		simulation.tick()
+		if not simulation.state.invitation.is_empty() and int(simulation.state.invitation["at"]) - simulation.clock.abs_minute() == GUEST_NOTICE_MINUTES:
+			notices.say("%s. Be at home to let them in." % Describe.invitation_note(simulation))
 		var what: String = pace.after_minute(simulation)
 		if what != "":
 			_pending = 0.0
@@ -567,7 +571,7 @@ func show_building(building_id: String) -> void:
 	var page: BuildingPage = BuildingPage.new()
 	page.setup(simulation, BuildingInfo.describe(simulation, building_id), main_id())
 	page.person_chosen.connect(show_person)
-	_open_sheet("About %s" % str(simulation.area.buildings[building_id]["label"]).trim_suffix("."), page)
+	_open_sheet("About %s" % simulation.area.buildings[building_id]["label"], page)
 
 
 func show_week(first_day: int, title: String) -> void:

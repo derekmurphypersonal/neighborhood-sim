@@ -58,6 +58,7 @@ func _add_line(event: Dictionary) -> void:
 	row.add_child(icon)
 	var time: Label = Look.label(Describe.twelve_hour(event["minute"]), 12, Look.INK_SOFT)
 	time.custom_minimum_size = Vector2(Look.px(56), 0)
+	time.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	row.add_child(time)
 	var words: RichTextLabel = RichTextLabel.new()
 	words.bbcode_enabled = true
