@@ -92,8 +92,6 @@ const TEAL_DARK: Color = Color("#22474B")
 const MUSTARD: Color = Color("#E0A526")
 const CHERRY: Color = Color("#B5442F")
 const INK: Color = Color("#3B2F2A")
-## The basket mark in the person menu.
-const LEAF_MENU: Color = Color("#5E8C4A")
 
 # The world palette.
 const COLOR_GRASS: Color = Color(0.53, 0.65, 0.42)
@@ -109,14 +107,10 @@ const COLOR_TRUNK: Color = Color(0.40, 0.29, 0.20)
 const COLOR_TRIM: Color = Color(0.97, 0.96, 0.92)
 const COLOR_GLASS: Color = Color(0.56, 0.67, 0.76)
 const COLOR_LIT: Color = Color(1.0, 0.86, 0.48)
-const COLOR_SKIN: Color = Color(0.92, 0.79, 0.66)
 const COLOR_OUTLINE: Color = Color(0.20, 0.17, 0.15)
 const COLOR_PLAYER: Color = Color(0.22, 0.42, 0.78)
 const COLOR_NEIGHBOR: Color = Color(0.80, 0.45, 0.20)
 const COLOR_TALK: Color = Color(1.0, 0.86, 0.30)
-const COLOR_GOOD: Color = Color(0.20, 0.55, 0.20)
-const COLOR_BAD: Color = Color(0.75, 0.20, 0.15)
-const COLOR_NOTE: Color = Color(0.15, 0.15, 0.15)
 
 const SIDING: Array[Color] = [
 	Color(0.94, 0.90, 0.79), Color(0.95, 0.95, 0.92), Color(0.96, 0.88, 0.62),
@@ -129,16 +123,6 @@ const ROOFS: Array[Color] = [
 const DOORS: Array[Color] = [
 	Color(0.62, 0.20, 0.17), Color(0.18, 0.36, 0.38), Color(0.16, 0.27, 0.21), Color(0.80, 0.58, 0.16),
 ]
-const CLOTHES: Array[Color] = [
-	Color(0.80, 0.45, 0.20), Color(0.70, 0.28, 0.26), Color(0.52, 0.55, 0.25), Color(0.62, 0.42, 0.55),
-	Color(0.85, 0.65, 0.25), Color(0.45, 0.36, 0.30), Color(0.35, 0.55, 0.45),
-]
-const PLAYER_CLOTHES: Array[Color] = [
-	Color(0.22, 0.42, 0.78), Color(0.18, 0.34, 0.66), Color(0.30, 0.50, 0.86), Color(0.20, 0.38, 0.70),
-]
-const HAIR: Array[Color] = [
-	Color(0.25, 0.18, 0.12), Color(0.45, 0.30, 0.16), Color(0.15, 0.12, 0.10), Color(0.62, 0.48, 0.28), Color(0.55, 0.55, 0.55),
-]
 const CAR_PAINT: Array[Color] = [
 	Color(0.55, 0.78, 0.74), Color(0.86, 0.52, 0.46), Color(0.92, 0.86, 0.60), Color(0.50, 0.60, 0.78),
 ]
@@ -148,9 +132,6 @@ const SHUTTERS: Array[Color] = [
 ]
 const CURTAINS: Array[Color] = [
 	Color(0.98, 0.96, 0.90), Color(0.97, 0.84, 0.84), Color(0.98, 0.92, 0.70), Color(0.84, 0.92, 0.88),
-]
-const HATS: Array[Color] = [
-	Color(0.36, 0.28, 0.22), Color(0.40, 0.40, 0.43), Color(0.22, 0.25, 0.34), Color(0.86, 0.78, 0.56), Color(0.58, 0.26, 0.28),
 ]
 const BLOSSOMS: Array[Color] = [Color(0.97, 0.76, 0.84), Color(0.99, 0.95, 0.95)]
 const TULIPS: Array[Color] = [
@@ -440,7 +421,6 @@ var _edge_material: ShaderMaterial
 ## Set when the simulation has advanced since the people were last looked at.
 var _people_changed: bool = true
 ## The light the still layers are to be drawn in.
-var _light_key: Array = []
 var _light_now: Array = []
 ## The zoom the world's layers are to be drawn at: the last one settled on.
 var _bake_scale: float = 0.0
@@ -521,6 +501,7 @@ func setup(sim: Simulation) -> void:
 	_plan_drawing_order()
 	_plan_outlines()
 	_plan_minimap()
+	_set_map_now(map_rect)
 	for person_id: String in simulation.state.people:
 		var person: Dictionary = simulation.state.people[person_id]
 		_subjects[person_id] = FigureArt.subject(person_id, person["sex"], SimDate.age_on(person["birth_day"], simulation.clock.day_index),
@@ -851,22 +832,6 @@ func add_toast(text: String) -> void:
 		_toasts.pop_front()
 
 
-## Where a person is on the map: their own spot outdoors, or the roof of the
-## building they are in. Returns {"point" (area coordinates), "lift" (pixels)};
-## empty if off the map.
-func anchor_of(person: Dictionary) -> Dictionary:
-	if person["at"] == Records.AT_OUTSIDE:
-		return {"point": [person["x"], person["y"]], "lift": _figure_height * 1.15}
-	if person["at"] == Records.AT_INSIDE:
-		return building_anchor(person["place_id"])
-	return {}
-
-
-func building_anchor(building_id: String) -> Dictionary:
-	var building: Dictionary = area.buildings[building_id]
-	return {"point": simulation.area.buildings[building_id]["door"], "lift": (_wall_height(building) + _roof_rise(building)) * _scale + 22.0}
-
-
 ## The "Show me" guide: a marker bounces over a person or a building (or,
 ## for a "room", the home it is in) until clear_pointer(), with an arrow at
 ## the edge of the screen while it is out of view; and the camera glances
@@ -1175,15 +1140,6 @@ func reset_view() -> void:
 	_zoom = 1.0
 	_zoom_target = 1.0
 	_centre = _mini_bounds.get_center()
-	_apply_view()
-
-
-## Puts a building in the middle of the map at once (for pictures).
-func center_on_building(building_id: String) -> void:
-	if area == null or not area.buildings.has(building_id):
-		return
-	_let_go()
-	_centre = _flat(_building_rect(area.buildings[building_id]).get_center())
 	_apply_view()
 
 
@@ -2467,7 +2423,6 @@ func _refresh_world() -> void:
 		# A sudden change (a saved game loaded, time skipped) is not spread out.
 		_all_at_once = _light_now.is_empty() or absf(float(light[2]) - float(_light_now[2])) > LIGHT_STEP * 4.0
 		_light_now = light
-		_light_key = light
 		_behind = true
 	# While the zoom is changing everything is only scaled; once it settles
 	# it is drawn again at its new size.
@@ -2542,7 +2497,7 @@ func _sweep_statics() -> void:
 			_visible_statics.append(index)
 		elif _drift_layers.has(index):
 			_show(_drift_layers[index], false)
-		var fresh: bool = layer.shown and layer.baked == _bake_scale and is_same(layer.key[0], _light_key)
+		var fresh: bool = layer.shown and layer.baked == _bake_scale and is_same(layer.key[0], _light_now)
 		if fresh:
 			continue
 		if (layer.shown or not on_screen) and redraws >= REDRAWS_A_FRAME and not _all_at_once:
@@ -2551,7 +2506,7 @@ func _sweep_statics() -> void:
 		redraws += 1
 		layer.shown = true
 		_show(layer, true)
-		var key: Array = [_light_key]
+		var key: Array = [_light_now]
 		if int(_statics[index][2]) == KIND_BUILDING:
 			key.append(_building_state(_statics[index][3]))
 		_redraw(layer, key, _bake_scale)
@@ -4776,7 +4731,7 @@ func _draw_labels() -> void:
 			continue
 		if person_id == partner or (label_mode == LABELS_ALL and _knows(person_id)) or (label_mode == LABELS_HOUSEHOLD and me != "" \
 				and simulation.state.people[person_id]["household_id"] == simulation.state.people[me]["household_id"]):
-			_draw_name_tag(_head_top(person_id), _name_of(person_id))
+			_draw_name_tag(_head_top(person_id), _name_of(person_id) if _knows(person_id) else "Someone new")
 	# What the main character has just begun to do, for a few seconds, beside
 	# their marker; the panel says it the rest of the time.
 	if me == "" or label_mode == LABELS_NONE or partner != "" or not _screen_positions.has(me) or not _bubbles.has(me):
