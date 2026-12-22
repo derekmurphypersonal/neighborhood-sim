@@ -130,7 +130,7 @@ Run in the cloud on Linux, Godot 4.7.2 stable, on 2026-12-22 with the new screen
 1. Derek: play it, and confirm or change P-048 to P-053. Confirm or change the open proposals: P-030 to P-033 (M1-C readings and goals), P-034 to P-037 (the area as data), P-038 to P-042 (scenario mechanics and the scenario itself), P-043 to P-047 (wording from the area data, Maynard as default, the building page, corner routing, how the view draws a researched area).
 2. Optionally check the measured geometry against the overlay picture (§1) and run the checks on the Mac (§3).
 
-Known, not acted on: after a night is skipped, trees, fences and cars on the street take a few seconds to change from night to day colours (seen with slow software drawing; `world_view.gd` redraws them a few at a time); the storekeeper misses a day's pay on Saturday because she spends too much of it talking (talk does not count as minutes at work; seen before M1-E too); friendship forms more slowly on a street of 53.
+Known, not acted on: the storekeeper misses a day's pay on Saturday because she spends too much of it talking (talk does not count as minutes at work; seen before M1-E too); friendship forms more slowly on a street of 53.
 
 ## 5. Earlier sessions
 

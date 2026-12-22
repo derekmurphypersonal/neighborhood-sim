@@ -1,6 +1,6 @@
 # Roadmap and First Playable Milestone
 
-Status: updated 2026-12-18. **M0 and M1 are accepted (D-048). The M1-P polish pass (D-057, D-058, D-059) is done after eight rounds. M1-C, "Neighbors who matter", is accepted (D-068); proposals P-030 to P-033, made while building it, await Derek's confirmation. M1-D, "Maynard Street" (D-069), is built and awaits Derek's judgment: the game runs on the Maynard St. area as historical data with an invented scenario; proposals P-034 to P-047 await him.** See [DECISIONS.md](../DECISIONS.md).
+Status: updated 2026-12-22. **M1-E, "Your life at 62 Maynard" (D-070), is built and awaits Derek's judgment, with proposals P-048 to P-053.** **M0 and M1 are accepted (D-048). The M1-P polish pass (D-057, D-058, D-059) is done after eight rounds. M1-C, "Neighbors who matter", is accepted (D-068); proposals P-030 to P-033, made while building it, await Derek's confirmation. M1-D, "Maynard Street" (D-069), is built and awaits Derek's judgment: the game runs on the Maynard St. area as historical data with an invented scenario; proposals P-034 to P-047 await him.** See [DECISIONS.md](../DECISIONS.md).
 
 Milestones are defined by what a player can do at the end of each, not by which systems exist.
 
