@@ -2028,7 +2028,11 @@ func _plan_street_furniture() -> void:
 
 ## 0 in full daylight, 1 in the middle of the night.
 func night_amount() -> float:
-	var minute: float = float(simulation.clock.minute_of_day)
+	return night_at(simulation.clock.minute_of_day)
+
+
+static func night_at(minute_of_day: int) -> float:
+	var minute: float = float(minute_of_day)
 	if minute >= 420.0 and minute <= 1080.0:      # 07:00 to 18:00
 		return 0.0
 	if minute > 1080.0:                           # dusk until 21:00
@@ -4719,25 +4723,27 @@ func _draw_pointer() -> void:
 	var beat: float = absf(sin(float(Time.get_ticks_msec()) / 260.0))
 	var frame: Rect2 = map_rect.grow(-46.0)
 	if frame.grow(24.0).has_point(tip - Vector2(0, 24)):
-		_draw_arrow(tip - Vector2(0, 14.0 * beat), Vector2.DOWN, 1.0)
+		draw_arrow(_cv, tip - Vector2(0, 14.0 * beat), Vector2.DOWN, 1.0)
 		return
 	var held: Vector2 = tip.clamp(frame.position, frame.end)
 	var direction: Vector2 = (tip - held).normalized() if tip.distance_to(held) > 1.0 else Vector2.UP
 	# Beside the main character's own pin if both are at the same edge.
 	if _pin.visible and _pin.position.distance_to(held) < 70.0:
 		held += direction.orthogonal() * 70.0
-	_draw_arrow(held + direction * (30.0 - 12.0 * beat), direction, 1.15)
+	draw_arrow(_cv, held + direction * (30.0 - 12.0 * beat), direction, 1.15)
 
 
-func _draw_arrow(tip: Vector2, direction: Vector2, size: float) -> void:
+## The guide's arrow, its point at tip (used by the home view too).
+static func draw_arrow(canvas: CanvasItem, tip: Vector2, direction: Vector2, size: float) -> void:
 	var across: Vector2 = direction.orthogonal()
 	var shape: PackedVector2Array = PackedVector2Array()
 	for corner: Vector2 in [Vector2(0, 0), Vector2(17, 19), Vector2(8, 19), Vector2(8, 40), Vector2(-8, 40), Vector2(-8, 19), Vector2(-17, 19)]:
 		shape.append(tip + (across * corner.x - direction * corner.y) * size)
-	var line: PackedVector2Array = _closed(shape)
-	_cv.draw_polyline(line, Color(0.15, 0.08, 0.05, 0.45), 8.0, true)
-	_cv.draw_polyline(line, PAPER, 5.0, true)
-	_cv.draw_colored_polygon(shape, CHERRY)
+	var line: PackedVector2Array = shape.duplicate()
+	line.append(shape[0])
+	canvas.draw_polyline(line, Color(0.15, 0.08, 0.05, 0.45), 8.0, true)
+	canvas.draw_polyline(line, PAPER, 5.0, true)
+	canvas.draw_colored_polygon(shape, CHERRY)
 
 
 # --- Names and what people are doing -------------------------------------------
