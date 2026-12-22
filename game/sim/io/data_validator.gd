@@ -11,7 +11,10 @@ extends RefCounted
 ##               is logged there. Field-level provenance (field_provenance,
 ##               one block per field) follows the same rules. A "valid"
 ##               interval has readable dates and precisions (P-038).
-## fiction     - each record has provenance.status "fictional".
+## fiction     - each record has provenance.status "fictional". A job
+##               (type "job", P-048) also has a name, a note, a timetable, a
+##               whole daily wage and an age range, and one is on offer at
+##               every age.
 ## tuning      - each record has a label, "sourced" (with source_id) or
 ##               "gameplay_tuned".
 ## dev_fixture - the file declares "fictional": true with a notice; each
@@ -117,11 +120,44 @@ static func validate_document(
 				errors.append_array(_validate_historical(record, where, register))
 			"fiction":
 				errors.append_array(_require_status(record, where, "fictional"))
+				if record.get("type", "") == "job":
+					errors.append_array(_validate_job(record, where))
 			"dev_fixture":
 				errors.append_array(_require_status(record, where, "placeholder"))
 			"tuning":
 				errors.append_array(_validate_tuning(record, where, register))
+	if layer == "fiction":
+		errors.append_array(_validate_job_ages(records, label))
 	return errors
+
+
+## An invented occupation for the player's family (P-048).
+static func _validate_job(record: Dictionary, where: String) -> Array[String]:
+	var errors: Array[String] = []
+	for field: String in ["name", "note", "schedule_id"]:
+		if typeof(record.get(field)) != TYPE_STRING or str(record[field]).strip_edges() == "":
+			errors.append("%s needs a %s." % [where, field])
+	for field: String in ["daily_wage_cents", "min_age", "max_age"]:
+		var value: Variant = record.get(field)
+		if not (value is int or value is float) or float(value) < 0.0 or float(value) != floorf(float(value)):
+			errors.append("%s needs %s as a whole number, zero or more." % [where, field])
+			return errors
+	if float(record["min_age"]) > float(record["max_age"]):
+		errors.append(where + " has min_age above max_age.")
+	if typeof(record.get("choice")) != TYPE_BOOL:
+		errors.append(where + " must say with \"choice\" whether it is chosen or comes from age.")
+	return errors
+
+
+## A file of jobs must offer something at every age a person can have.
+static func _validate_job_ages(records: Array, label: String) -> Array[String]:
+	var jobs: Array = records.filter(func(r: Variant) -> bool: return typeof(r) == TYPE_DICTIONARY and r.get("type", "") == "job")
+	if jobs.is_empty():
+		return []
+	for age: int in range(0, 96):
+		if not jobs.any(func(job: Dictionary) -> bool: return age >= int(job.get("min_age", 0)) and age <= int(job.get("max_age", 0))):
+			return ["%s: no job is offered at age %d." % [label, age]]
+	return []
 
 
 static func _validate_fixture_header(doc: Dictionary, label: String) -> Array[String]:

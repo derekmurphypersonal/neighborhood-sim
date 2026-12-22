@@ -31,6 +31,10 @@ static func new_person(id: String, given_name: String, family_name: String, birt
 		"daily_wage_cents": 0,       # earned for each day actually worked
 		"worked_minutes_today": 0,   # minutes at work so far today
 		"traits": [],
+		"sex": "",                   # female or male; drawing and pronouns only, no rule reads it (P-048)
+		"look": {},                  # whole-number choices {skin, hair, hair_color, clothes}; the view draws them
+		"role": "",                  # how a member of the player's family is related to the main character
+		"job_id": "",                # occupation from data/fiction/jobs.json, for the player's family
 		"needs": {"hunger": NEED_MAX, "rest": NEED_MAX, "company": NEED_MAX, "fun": NEED_MAX},
 		"at": AT_INSIDE,
 		"place_id": "",              # building when inside; "" otherwise
@@ -41,6 +45,16 @@ static func new_person(id: String, given_name: String, family_name: String, birt
 		"action": {},                # current action, or {} when deciding
 		"orders": [],                # player commands waiting to be carried out
 	}
+
+
+## Adds the fields a person saved by an earlier version lacks.
+static func complete_person(person: Dictionary) -> void:
+	person.merge({"sex": "", "look": {}, "role": "", "job_id": ""})
+	var action: Dictionary = person["action"]
+	if not action.is_empty():
+		action.merge({"approach": ""})
+		if not (action.get("resume", {}) as Dictionary).is_empty():
+			action["resume"].merge({"approach": ""})
 
 
 static func new_household(id: String, household_name: String, home_id: String) -> Dictionary:
@@ -113,6 +127,7 @@ static func new_action(kind: String, source: String, where: String, place_id: St
 		"other_id": "",              # the other person: in a talk or play together; who is joined when sitting out or playing
 		"room_kind": "",             # kind of room it is done in, where the building has an interior
 		"resume": {},                # for a conversation: the action it interrupted, to be taken up again
+		"approach": "",              # how the main character talks: chat, ask or joke (P-050); "" otherwise
 		"meals": 0,                  # meals being carried to a neighbor (bring_meals, D-062)
 	}
 

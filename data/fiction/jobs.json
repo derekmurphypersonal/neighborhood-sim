@@ -1,0 +1,20 @@
+{
+  "layer": "fiction",
+  "note": "INVENTED jobs for the player's family (P-048). Each is a generic kind of work with a timetable from schedules.json and a daily wage made up for play. None names or describes a real employer, none is a historical wage, and the game makes no claim about who did what work in 1950 (Q-006): every adult job is offered to everyone of the age range given. 'choice': false marks what the very young and school-age children get from their age.",
+  "records": [
+    {"id": "job_office", "type": "job", "name": "Office work, mornings", "note": "Weekdays, 8:30 to 1:30. Afternoons free.", "schedule_id": "sched_mornings", "daily_wage_cents": 550, "min_age": 18, "max_age": 120, "choice": true, "provenance": {"status": "fictional"}},
+    {"id": "job_office_full", "type": "job", "name": "Office work, full days", "note": "Weekdays, 8:30 to 5:00.", "schedule_id": "sched_office", "daily_wage_cents": 1000, "min_age": 18, "max_age": 120, "choice": true, "provenance": {"status": "fictional"}},
+    {"id": "job_factory", "type": "job", "name": "Factory work", "note": "Weekdays, 7:30 to 5:30.", "schedule_id": "sched_worker", "daily_wage_cents": 1100, "min_age": 18, "max_age": 120, "choice": true, "provenance": {"status": "fictional"}},
+    {"id": "job_trade", "type": "job", "name": "Skilled trade", "note": "Weekdays, 7:30 to 5:30, and Saturday mornings.", "schedule_id": "sched_shift", "daily_wage_cents": 1200, "min_age": 18, "max_age": 120, "choice": true, "provenance": {"status": "fictional"}},
+    {"id": "job_driver", "type": "job", "name": "Driving a delivery truck", "note": "Weekdays, 7:30 to 5:30, and Saturday mornings.", "schedule_id": "sched_shift", "daily_wage_cents": 1050, "min_age": 18, "max_age": 120, "choice": true, "provenance": {"status": "fictional"}},
+    {"id": "job_nursing", "type": "job", "name": "Nursing, day shifts", "note": "Weekdays, 7:30 to 5:30.", "schedule_id": "sched_worker", "daily_wage_cents": 1050, "min_age": 18, "max_age": 120, "choice": true, "provenance": {"status": "fictional"}},
+    {"id": "job_teaching", "type": "job", "name": "Teaching", "note": "Weekdays, 7:45 to 3:45.", "schedule_id": "sched_teaching", "daily_wage_cents": 950, "min_age": 18, "max_age": 120, "choice": true, "provenance": {"status": "fictional"}},
+    {"id": "job_sales", "type": "job", "name": "Shop work, away from the street", "note": "Weekdays and Saturdays, 8:30 to 5:00.", "schedule_id": "sched_sales", "daily_wage_cents": 850, "min_age": 18, "max_age": 120, "choice": true, "provenance": {"status": "fictional"}},
+    {"id": "job_kitchen", "type": "job", "name": "Kitchen work, evenings", "note": "Weekdays, 3:00 to 9:00 in the evening. Mornings free.", "schedule_id": "sched_evenings", "daily_wage_cents": 750, "min_age": 18, "max_age": 120, "choice": true, "provenance": {"status": "fictional"}},
+    {"id": "job_home", "type": "job", "name": "Keeping house", "note": "At home all day. No wage.", "schedule_id": "sched_at_home", "daily_wage_cents": 0, "min_age": 18, "max_age": 120, "choice": true, "provenance": {"status": "fictional"}},
+    {"id": "job_none", "type": "job", "name": "Not working just now", "note": "Your days are your own. No wage.", "schedule_id": "sched_at_home", "daily_wage_cents": 0, "min_age": 18, "max_age": 120, "choice": true, "provenance": {"status": "fictional"}},
+    {"id": "job_retired", "type": "job", "name": "Retired", "note": "Done with work. No wage.", "schedule_id": "sched_at_home", "daily_wage_cents": 0, "min_age": 50, "max_age": 120, "choice": true, "provenance": {"status": "fictional"}},
+    {"id": "job_school", "type": "job", "name": "At school", "note": "Weekdays, 8:15 to 3:15.", "schedule_id": "sched_school", "daily_wage_cents": 0, "min_age": 5, "max_age": 17, "choice": false, "provenance": {"status": "fictional"}},
+    {"id": "job_little", "type": "job", "name": "Too young for school", "note": "At home with the family.", "schedule_id": "sched_small_child", "daily_wage_cents": 0, "min_age": 0, "max_age": 4, "choice": false, "provenance": {"status": "fictional"}}
+  ]
+}

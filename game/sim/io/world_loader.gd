@@ -10,6 +10,7 @@ extends RefCounted
 ##   area          Area (static)
 ##   schedules     {id: schedule record}
 ##   tuning        {id: value}
+##   jobs          {id: job record}, in the order of the file (family.gd)
 ##   households    starting household records from the scenario
 ##   persons       starting person records from the scenario
 ##   fingerprints  {path: sha256} of every data file read
@@ -21,6 +22,7 @@ const SaveGame := preload("res://sim/io/save_game.gd")
 
 const SCENARIO_DIR: String = "fiction/scenarios"
 const SCHEDULES_PATH: String = "fiction/schedules.json"
+const JOBS_PATH: String = "fiction/jobs.json"
 const INTERIORS_DIR: String = "fiction/interiors"
 const TUNING_DIR: String = "tuning"
 
@@ -56,7 +58,7 @@ static func valid_on(record: Dictionary, on_date: String) -> bool:
 
 static func load_world(scenario_id: String) -> Dictionary:
 	var world: Dictionary = {
-		"scenario": {}, "area": null, "schedules": {}, "tuning": {},
+		"scenario": {}, "area": null, "schedules": {}, "tuning": {}, "jobs": {},
 		"households": [], "persons": [], "fingerprints": {}, "errors": [],
 	}
 	var root: String = DataFiles.data_root()
@@ -86,6 +88,10 @@ static func load_world(scenario_id: String) -> Dictionary:
 	if schedule_doc != null:
 		for record: Dictionary in schedule_doc["records"]:
 			world["schedules"][record["id"]] = record
+	var jobs_doc: Variant = _read(root, JOBS_PATH, world)
+	if jobs_doc != null:
+		for record: Dictionary in jobs_doc["records"]:
+			world["jobs"][record["id"]] = record
 	for path: String in DataFiles.list_files(root.path_join(TUNING_DIR), "json"):
 		var doc: Variant = _read(root, path.trim_prefix(root + "/"), world)
 		if doc != null:
@@ -249,7 +255,17 @@ static func _check_references(world: Dictionary) -> void:
 				world["errors"].append("Household %s needs %s as a whole number, zero or more." % [household["id"], field])
 	if players != 1:
 		world["errors"].append("A scenario needs exactly one player household; found %d." % players)
+	for job: Dictionary in world["jobs"].values():
+		if not world["schedules"].has(job["schedule_id"]):
+			world["errors"].append("Job %s has unknown schedule %s." % [job["id"], job["schedule_id"]])
+	var main_id: String = str(world["scenario"].get("main_character_id", ""))
+	var main_found: bool = main_id == ""
 	for person: Dictionary in world["persons"]:
+		if person["id"] == main_id:
+			for household: Dictionary in world["households"]:
+				main_found = main_found or (household["id"] == person["household_id"] and household.get("player_controlled", false))
+		if person.get("job_id", "") != "" and not world["jobs"].has(person["job_id"]):
+			world["errors"].append("Person %s has unknown job %s." % [person["id"], person["job_id"]])
 		if not household_ids.has(person["household_id"]):
 			world["errors"].append("Person %s belongs to unknown household %s." % [person["id"], person["household_id"]])
 		if person.get("workplace_id", "") != "" and not area.buildings.has(person["workplace_id"]):
@@ -258,3 +274,5 @@ static func _check_references(world: Dictionary) -> void:
 			world["errors"].append("Person %s needs daily_wage_cents as a whole number, zero or more." % person["id"])
 		if not world["schedules"].has(person["schedule_id"]):
 			world["errors"].append("Person %s has unknown schedule %s." % [person["id"], person["schedule_id"]])
+	if not main_found:
+		world["errors"].append("The main character %s is not in the player's household." % main_id)

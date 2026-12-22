@@ -12,6 +12,8 @@
     {"id": "shop_min_age", "value": 16, "label": "gameplay_tuned", "note": "Youngest age at which a person is sent to do the household's shopping."},
     {"id": "help_meals", "value": 6, "label": "gameplay_tuned", "note": "Meals carried from the player's pantry by the 'Bring meals to a neighbor' order (D-062)."},
     {"id": "help_regard_helper", "value": 8, "label": "gameplay_tuned", "note": "Regard each member of a helped household gains toward the one who brought the meals (D-062)."},
-    {"id": "help_regard_household", "value": 4, "label": "gameplay_tuned", "note": "Regard each member of a helped household gains toward the rest of the helper's household (D-062)."}
+    {"id": "help_regard_household", "value": 4, "label": "gameplay_tuned", "note": "Regard each member of a helped household gains toward the rest of the helper's household (D-062)."},
+    {"id": "family_pantry_meals_each", "value": 7, "label": "gameplay_tuned", "note": "Meals in the pantry for each member of a family the player creates (P-048)."},
+    {"id": "family_spare_cents", "value": 200, "label": "gameplay_tuned", "note": "When a created family's wages do not cover rent and food, an invented weekly income makes up the difference with this much to spare (P-048)."}
   ]
 }

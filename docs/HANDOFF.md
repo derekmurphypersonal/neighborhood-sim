@@ -4,6 +4,13 @@ Last updated: 2026-12-18, by Claude (Opus 5.5), at the end of **M1-D part 2**. *
 
 This file says what is in progress and what is next. Settled matters are in [DECISIONS.md](../DECISIONS.md) and [ROADMAP.md](ROADMAP.md) and are not repeated here. Read `DECISIONS.md` first, then this.
 
+## 0. In progress: M1-E, "Your life at 62 Maynard"
+
+Authorized as D-070; the specification is [MAIN_CHARACTER.md](MAIN_CHARACTER.md). The simulation half is built in steps, one commit each; the creation screen (`game/view/create_family.gd`, `figure_art.gd`) and the redesigned main screen are built by others.
+
+- **Step 1 done, the family** (`game/sim/family.gd`, `data/fiction/jobs.json`): `default_family(world)`, `problems(family, world)`, `job_choices(world, age)`, `apply(world, family)`. The player's household lives at No. 62, the Corlands at No. 60. Person records have `sex`, `look`, `role`, `job_id`.
+- Next: step 2, orders and habits of the main character; step 3, the story; step 4, a scripted playthrough; step 5, runs, hashes and documents.
+
 ## 1. Session goal
 
 M1-D, "Maynard Street" (D-069): move the game from the fictional Fixture Street to the real Oliver St. end of Maynard St., in two parts. **Both parts are done.** Part 1 entered the area as historical data; part 2 (§1b) put an invented scenario on it and made it the default game.

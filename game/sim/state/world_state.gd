@@ -16,6 +16,14 @@ var last_abstract_day: int = -1
 ## The one pending invitation to the player's home (Records.new_invitation),
 ## or {} (D-063).
 var invitation: Dictionary = {}
+## The one person the player plays (D-071). "" on a street without a main
+## character and in saves made before M1-E, where the player directs the
+## members of the household as before.
+var main_character_id: String = ""
+## The day the main character is not going to work: {day, reason}, with
+## reason "asked" (the player took it off) or "moving_in" (the first day,
+## which costs nothing); {} if none (P-049).
+var day_off: Dictionary = {}
 
 
 func sorted_person_ids() -> Array:
@@ -35,6 +43,11 @@ func player_household_id() -> String:
 		if households[household_id]["player_controlled"]:
 			return household_id
 	return ""
+
+
+## The main character's record, or {} where there is none.
+func main_character() -> Dictionary:
+	return people.get(main_character_id, {})
 
 
 ## Returns the relationship record for a pair, creating it if needed.
@@ -106,6 +119,8 @@ func to_save() -> Dictionary:
 		"next_event_id": next_event_id,
 		"last_abstract_day": last_abstract_day,
 		"invitation": invitation,
+		"main_character_id": main_character_id,
+		"day_off": day_off,
 	}
 
 
@@ -118,3 +133,8 @@ func load_save(data: Dictionary) -> void:
 	last_abstract_day = int(data["last_abstract_day"])
 	# Saves made before M1-C have no invitation.
 	invitation = data.get("invitation", {})
+	# Saves made before M1-E have no main character and simpler people.
+	main_character_id = str(data.get("main_character_id", ""))
+	day_off = data.get("day_off", {})
+	for person_id: String in people:
+		Records.complete_person(people[person_id])

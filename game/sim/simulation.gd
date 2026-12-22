@@ -86,6 +86,9 @@ func _populate() -> void:
 		person["workplace_id"] = source.get("workplace_id", "")
 		person["daily_wage_cents"] = int(source.get("daily_wage_cents", 0))
 		person["traits"] = (source.get("traits", []) as Array).duplicate()
+		for field: String in ["sex", "role", "job_id"]:
+			person[field] = str(source.get(field, ""))
+		person["look"] = (source.get("look", {}) as Dictionary).duplicate()
 		var home: String = state.households[person["household_id"]]["home_id"]
 		var door: Array = area.door_of(home)
 		person["place_id"] = home
@@ -103,6 +106,7 @@ func _populate() -> void:
 				record["kin"] = true
 				record["a_to_b"] = int(tuning["kin_starting_regard"])
 				record["b_to_a"] = int(tuning["kin_starting_regard"])
+	state.main_character_id = str(world["scenario"].get("main_character_id", ""))
 
 
 # --- Advancing time ----------------------------------------------------------
