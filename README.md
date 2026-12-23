@@ -97,7 +97,7 @@ All money in the game is invented for play and is not a historical price, wage o
 godot --headless --path game --script res://tests/run_tests.gd
 ```
 
-Prints one line per test and a summary (currently `237 tests, 8232 checks, 0 failed`; it takes about five minutes). The process exits with code 0 if all tests pass and 1 if any fail. To run only some test files, add a name filter: `-- save_load`.
+Prints one line per test and a summary (currently `242 tests, 8349 checks, 0 failed`; it takes about five minutes). The process exits with code 0 if all tests pass and 1 if any fail. To run only some test files, add a name filter: `-- save_load`.
 
 ### Check the main scene without playing
 
@@ -123,7 +123,7 @@ Needs a display (on Linux, prefix `xvfb-run`). Starts a new game, runs the given
 godot --headless --path game --script res://tools/run_days.gd -- --days 3 --seed 1950
 ```
 
-Prints the conversations that happened, how neighbors now regard each other, and a state hash. The command-line tools run Fixture Street unless told otherwise, so their reference hashes stay comparable. With seed 1950 and 3 days the hash should be `befd8ee994d735d0764dd647f30cc4ce8462906dc4a462b5c12b2d0b964a6825` (since M1-E, 2026-12-22). On Maynard Street (`-- --days 3 --seed 1950 --scenario maynard_street_spring_1950`) it should be `b6d379ca05376cdc027a7a41962ab173f65dc115a0ea8d1fb1ce38fbbec5ec03` (since M2's first stage, 2026-12-22).
+Prints the conversations that happened, how neighbors now regard each other, and a state hash. The command-line tools run Fixture Street unless told otherwise, so their reference hashes stay comparable. With seed 1950 and 3 days the hash should be `befd8ee994d735d0764dd647f30cc4ce8462906dc4a462b5c12b2d0b964a6825` (since M1-E, 2026-12-22). On Maynard Street (`-- --days 3 --seed 1950 --scenario maynard_street_spring_1950`) it should be `2da1eaf80da964a6ff4f58cae92763fa4ec08d265728cbf9e5942a750e9b94ba` (since 2026-12-23).
 
 ### Run the whole decade headless
 
@@ -131,7 +131,7 @@ Prints the conversations that happened, how neighbors now regard each other, and
 godot --headless --path game --script res://tools/run_decade.gd -- --seed 1950
 ```
 
-Advances from 1 January 1950 to the end of 1959 day by day and prints `Events logged: 5388` and a state hash. With seed 1950 the hash should be `24e2dab9d34093b10e14f0aec0cdf5aa4119d606c99173810e911cd69e7f48aa` (since M1-E, 2026-12-22). On Maynard Street (`-- --seed 1950 --scenario maynard_street_spring_1950`) it prints `Events logged: 20838` and the hash `81b831743007d9d6e5669690775df86964af096e5ca9f56f0e396b65e03b8ba4` (since M2's first stage, 2026-12-22; the area's records are those valid on the scenario's start date for the whole run, so No. 63 never appears, P-038). The same seed always gives the same hash.
+Advances from 1 January 1950 to the end of 1959 day by day and prints `Events logged: 5388` and a state hash. With seed 1950 the hash should be `24e2dab9d34093b10e14f0aec0cdf5aa4119d606c99173810e911cd69e7f48aa` (since M1-E, 2026-12-22). On Maynard Street (`-- --seed 1950 --scenario maynard_street_spring_1950`) it prints `Events logged: 33100` and the hash `345fc167a006c6528227f0e08a268510fcd3fcf96f50ebe9b5cbf0cbf3196687` (since 2026-12-23; the area's records are those valid on the scenario's start date for the whole run, so No. 63 never appears, P-038). The same seed always gives the same hash.
 
 M2's first stage changed only Maynard Street's hashes (life events, news, holidays); Fixture Street has none of these and its hashes are as they were. M1-E changed every hash. On Fixture Street people do exactly what they did before (checked over a week with three seeds, leaving out the new fields); only the records gained fields: a person's sex, look, role and job, the main character and their day off, and how a conversation went. On Maynard Street the family lives at No. 62, the game starts at 07:00, and the player's household has a main character.
 
@@ -141,7 +141,7 @@ M2's first stage changed only Maynard Street's hashes (life events, news, holida
 godot --headless --path game --script res://tools/playtest_week.gd
 ```
 
-Runs the scenario's first week with nobody giving orders and prints where the time went, how low each need fell, how many conversations there were, and each household's money. With the scenario's own seed (1950) the hash at the end should be `d295cc18bd804e65117dbee2dfca30c5df7658c52a82249ebb88c680b9c976c8` (since M1-E, 2026-12-22). On Maynard Street (`-- --scenario maynard_street_spring_1950`) it should be `3ab90d7d774714070294e58e0e0f52b40602131ed47454f0325ee6754d8a7847` (since M2's first stage, 2026-12-22). It also prints the M1-C figures: calls at friendly and other households, sitting out beside a Friend, children playing together, and the week's things to try. Add `-- --scripted` to run the week and a day again with a player bringing meals to a neighbor and inviting one over, and print what changed (its own hash is printed separately; the last line is still the unattended week's). It measures the simulation; it is not a substitute for a person playing.
+Runs the scenario's first week with nobody giving orders and prints where the time went, how low each need fell, how many conversations there were, and each household's money. With the scenario's own seed (1950) the hash at the end should be `d295cc18bd804e65117dbee2dfca30c5df7658c52a82249ebb88c680b9c976c8` (since M1-E, 2026-12-22). On Maynard Street (`-- --scenario maynard_street_spring_1950`) it should be `c72ce3ff312b1e6f2589473c5c579e74e977f6e39203bdd869e9e80428e71a65` (since 2026-12-23). It also prints the M1-C figures: calls at friendly and other households, sitting out beside a Friend, children playing together, and the week's things to try. Add `-- --scripted` to run the week and a day again with a player bringing meals to a neighbor and inviting one over, and print what changed (its own hash is printed separately; the last line is still the unattended week's). It measures the simulation; it is not a substitute for a person playing.
 
 ### Play the story without a player
 

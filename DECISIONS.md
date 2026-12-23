@@ -9,7 +9,7 @@ Rules for this file:
 - A proposal becomes confirmed only when Derek says so. It then gets a new D-number; the proposal row stays, pointing to it.
 - Each entry has an ID, a date and a source. Longer reasoning lives in the linked doc.
 
-Last updated: 2026-12-22 (first stage of M2 authorized and built; P-054 to P-060 open)
+Last updated: 2026-12-23 (P-054 to P-060 confirmed; bills and same-sex couples; P-061 and P-062 open)
 
 ## Confirmed
 
@@ -180,19 +180,30 @@ Derek: "Yes - lets do the time skips, life events and more "real life" happening
 | D-102 | 2026-12-22 | **History shows as news of the day, as talk between neighbors, and in daily life.** No scrapbook. | Derek |
 | D-103 | 2026-12-22 | **Time can be skipped to tomorrow, by a week, or to the next event,** always stopping for important family moments. | Derek |
 
+### From the answers after M2's first stage
+
+Derek answered three questions with "1. Yes. 2. Yes. 3. All fine.": bills, same-sex couples, and P-054 to P-060 as they are. Two more answers settled how such couples appear. D-104 to D-110 are P-054 to P-060 (add 50).
+
+| ID | Date | Decision | Source |
+|---|---|---|---|
+| D-104 | 2026-12-23 | **A skip simulates every minute.** The main character meanwhile lives as other residents do, and a skip ends in the morning. [YEAR.md](docs/YEAR.md) §2. From P-054. | Derek |
+| D-105 | 2026-12-23 | **Life events and their rates** as in [YEAR.md](docs/YEAR.md) §3, all `gameplay_tuned`; a quiet first week; an unanswered choice settles at midnight with the answer that changes least; everyone keeps their own surname. (That courting couples are a man and a woman is superseded by D-112.) From P-055. | Derek |
+| D-106 | 2026-12-23 | **People who move away stay on record,** marked as gone; homes stand empty a while; six invented households may move in. From P-056. | Derek |
+| D-107 | 2026-12-23 | **Everyday happenings are data** (`data/fiction/life/happenings.json`): a text, two or three answers, and small effects. From P-057. | Derek |
+| D-108 | 2026-12-23 | **Holidays:** work away from the street and school are off and the day is paid; the store stays open. School holidays are invented dates. From P-058. | Derek |
+| D-109 | 2026-12-23 | **Talk of the news:** two people may bring up a recent real event, never before it happened. From P-059. | Derek |
+| D-110 | 2026-12-23 | **A `timeline_event` record** holds the date and how well it is known, the day it is shown, a wording of the game's own, and `effects` that must be marked a hypothesis. [WORLD_DATA_MODEL.md](docs/WORLD_DATA_MODEL.md) §13. From P-060. | Derek |
+| D-111 | 2026-12-23 | **Households have bills besides rent and food:** heating, and clothes. Amounts and rules are proposal P-061. Resolves Q-023. | Derek |
+| D-112 | 2026-12-23 | **Same-sex couples appear, and are treated the same as everyone:** courting, engagement, wedding, home and children work alike, among the neighbors by themselves and in the player's own family by choice. This is a deliberate departure from history in favor of play (D-004). It says nothing about how such couples lived in 1950, which has not been researched. Resolves Q-022. | Derek |
+
 ## Proposals
 
 None is a confirmed decision until Derek confirms it.
 
 | ID | Proposal | Why |
 |---|---|---|
-| P-054 | **A skip simulates every minute.** The main character meanwhile lives as other residents do, and a skip ends in the morning. [YEAR.md](docs/YEAR.md) §2. | Fast enough (about a second a day), and nothing has to be estimated or reconciled. |
-| P-055 | **Life events and their rates** as in [YEAR.md](docs/YEAR.md) §3, all `gameplay_tuned`; a quiet first week; an unanswered choice settles at midnight with the answer that changes least; courting couples are a man and a woman, and everyone keeps their own surname. | An eventful small street without a claim about history. |
-| P-056 | **People who move away stay on record,** marked as gone; homes stand empty a while; six invented households may move in. | Past events can still be told, and saves stay exact. |
-| P-057 | **Everyday happenings are data** (`data/fiction/life/happenings.json`): a text, two or three answers, and small effects. | New ones need no code. |
-| P-058 | **Holidays:** work away from the street and school are off and the day is paid; the store stays open. School holidays are invented dates. | Daily life notices the day. Whether such days were paid in 1950 has not been researched. |
-| P-059 | **Talk of the news:** two people may bring up a recent real event, never before it happened. | D-102. |
-| P-060 | **A `timeline_event` record** holds the date and how well it is known, the day it is shown, a wording of the game's own, and `effects` that must be marked a hypothesis. [WORLD_DATA_MODEL.md](docs/WORLD_DATA_MODEL.md) §13. | Fact and the game's reading of it stay apart (CLAUDE.md rule 6). |
+| P-061 | **How bills work** (D-111). Mondays bring heating: $9 from November to March, $5 in spring and fall, $2 in summer. The first Monday of a month brings clothes and things for the house: $8 a person, plus 30% of what the household has beyond $60. Clothes wait when they would leave less than a week's rent and food; unpaid heating is not carried forward, but the home is chilly and everyone in it enjoys the week less. Three households without wages get a little more invented income. All invented, `gameplay_tuned`. | The 30% makes savings level off instead of growing without end, so a lost job is felt; no neighbor is ruined. |
+| P-062 | **How same-sex couples come about** (D-112). A quarter of the courtships that begin are between two women or two men (`same_sex_percent`, not a statistic). Two single adults join the street, Evelyn Hollinby and Martin Lorrow (55 residents instead of 53, D-087), because only two neighbors were free to court. Two of the now eight invented households who may move in are such couples. A same-sex couple who want a baby adopt one, after the same wait. | Seen on a small street, by the same rules as everyone. |
 
 ### Closed proposals
 
@@ -252,6 +263,13 @@ Kept so that older references resolve.
 | P-051 | Very hungry people end a conversation | Confirmed as D-096 |
 | P-052 | A settling-in story | Confirmed as D-097 |
 | P-053 | A simplified main screen | Confirmed as D-098 |
+| P-054 | A skip simulates every minute | Confirmed as D-104 |
+| P-055 | Life events and their rates | Confirmed as D-105 |
+| P-056 | People who move away stay on record | Confirmed as D-106 |
+| P-057 | Everyday happenings are data | Confirmed as D-107 |
+| P-058 | Holidays | Confirmed as D-108 |
+| P-059 | Talk of the news | Confirmed as D-109 |
+| P-060 | A `timeline_event` record | Confirmed as D-110 |
 | P-013 | Original: "Interiors are openly fictional… room layouts are typical-of-type designs marked `fictional`." Revised (rev. 1): modular fictional floor plans matched to documented exterior building types, kept distinct from verified exteriors | Revised wording confirmed as D-032 |
 
 ## Open questions
@@ -268,14 +286,14 @@ Kept so that older references resolve.
 | Q-016 | **Where do data files and saves live in an exported build?** | Data is read from beside the project folder, which works when running from the repository. Saves go to the engine's per-user folder. | Before the first exported build |
 | Q-019 | **What should the game's real music be?** | The current music is an original placeholder waltz generated by a script, with no claim to period authenticity. Period recordings raise rights questions (see Q-011); commissioned or original period-style music avoids them. | Before any public release |
 | Q-020 | **Should the assistant push to GitHub directly, and should the repository be private?** | The assistant's GitHub connection can read `neighborhood-sim` but was refused write access (tested 2026-11-13). Access is granted through GitHub's app permissions, never by sharing a password or token in chat. A private repository works once access is granted. Until then the assistant commits locally and Derek pushes. | Derek's choice |
-| Q-022 | **Should same-sex couples appear, and how?** | Courting in the game is between a man and a woman for now (P-055). Doing otherwise with care for the period needs Derek's view and research (see Q-006 on sensitive subjects). | With Q-006 |
-| Q-023 | **Should households have other bills?** | With only rent and food to pay, a family with two wages saves about $1,900 by December. Heating, clothes or a doctor would make money matter for longer. | After Derek has played part of the year |
 | Q-024 | **Who will read the sources of the 1950 events?** | All 24 are `probable`: read by Claude through automated summaries only. A person reading them could mark them verified. | Before any public release |
 
 ### Resolved questions
 
 | ID | Question | Resolution |
 |---|---|---|
+| Q-022 | Should same-sex couples appear, and how? | Yes, treated the same as everyone: D-112 |
+| Q-023 | Should households have other bills? | Yes, heating and clothes: D-111 |
 | Q-017 | How are the scenario's fictional residents named? | From an authored pool of plainly invented names: D-086 |
 | Q-021 | How does the game use the validity of historical records? | A scenario uses those valid on its start date: D-083 |
 | Q-001 | Which block of Linden is the first playable area? | The Oliver Street end of Maynard Street: D-037 |
@@ -326,3 +344,4 @@ Kept so that older references resolve.
 | 2026-12-22 | M1-E, the feel (part of P-053): the clock slows while the main character walks and quickens while they are busy, and an order given partway through a minute's walk turns them where they are seen to be. Detail in [MAIN_CHARACTER.md](docs/MAIN_CHARACTER.md) §6 "As built". Reference hashes unchanged. |
 | 2026-12-22 | Derek played and accepted M1-E (D-074) and confirmed P-030 to P-053 as D-075 to D-098. Q-017 and Q-021 resolved. No proposals are open. M2 is not authorized. |
 | 2026-12-22 | First stage of M2 authorized by Derek (D-099) with four answers (D-100 to D-103), and built: time skips, life events, everyday happenings and 24 real events of 1950. Proposals P-054 to P-060; questions Q-022 to Q-024 opened. Detail in [YEAR.md](docs/YEAR.md). |
+| 2026-12-23 | Derek confirmed P-054 to P-060 as D-104 to D-110, asked for bills (D-111) and for same-sex couples treated the same as everyone (D-112). Both built; their details are P-061 and P-062. Q-022 and Q-023 resolved. |

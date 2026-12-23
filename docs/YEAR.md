@@ -1,6 +1,6 @@
 # A Year on the Block (M2, first stage)
 
-Status: built 2026-12-22, not yet played by Derek. Authorized as D-099; his four answers are D-100 to D-103. The choices made while building are proposals P-054 to P-060 in [DECISIONS.md](../DECISIONS.md).
+Status: built 2026-12-22, not yet played by Derek. Authorized as D-099; his four answers are D-100 to D-103. P-054 to P-060 in the text were confirmed as D-104 to D-110 (2026-12-23), when bills (D-111) and same-sex couples (D-112) were added; their details are proposals P-061 and P-062 in [DECISIONS.md](../DECISIONS.md).
 
 ## 1. What was asked
 
@@ -45,10 +45,19 @@ Under the clock: **Skip to: Tomorrow, Next week, Next event.** While time passes
 
 Rules worth knowing:
 
-- Couples in the game are a man and a woman, both adults, and everyone keeps their own surname. The second is a simplification, not a claim about 1950. Whether and how same-sex couples appear is left to Derek (Q-022).
+- **Couples are any two adults** (D-112, P-062). A quarter of the courtships that begin are between two women or two men (`same_sex_percent`, a design choice, not a statistic); engagement, wedding, home and children follow the same rules for all. Two women or two men who want a baby adopt one, after the same wait. In the player's family it is chosen: on the creation screen by making the partner a woman or a man, or by answering when a neighbor asks. **This departs from history on purpose** (D-004): the game does not show how such couples lived in 1950, and that has not been researched.
+- Everyone keeps their own surname on marrying: a simplification, not a claim about 1950.
 - People who move away stay in the state, marked as gone (`life.gone_people`), so that every past event can still be told (P-056).
-- New households are invented and come from `data/fiction/life/newcomers.json`: six of them. When they have all come, nobody else moves away.
+- New households are invented and come from `data/fiction/life/newcomers.json`: eight of them, two of them same-sex couples. Two single adults, Evelyn Hollinby and Martin Lorrow, were added to existing households so that more neighbors are free to court; the street starts with 55 residents. When they have all come, nobody else moves away.
 - The five months from the news of a baby to its birth is the time from when the family tells people.
+
+### Bills (D-111, P-061)
+
+Where the scenario says `"household_bills": true` (Maynard St.; `sim/systems/economy.gd`). Every amount is invented.
+
+- **Heating,** each Monday with the rent: $9 from November to March, $5 in April, May, September and October, $2 in summer. A household that cannot pay it all has a chilly home and everyone in it loses some fun; the rest is not carried forward.
+- **Clothes and things for the house,** the first Monday of a month: $8 a person, plus 30% of what the household has beyond a cushion of $60. They wait when paying would leave less than a week's rent and food.
+- The week's paper has a bar for bills, and the Family panel says what the heating is now.
 
 ## 4. Real events
 
@@ -71,4 +80,4 @@ Rules worth knowing:
 
 A routine detail level; retirement; deaths; buying homes; businesses that change; community events; news after 1950. Life events in the day-by-day abstract level run, but only the minute-by-minute level is what the game plays.
 
-Money: a family with two wages saves steadily, about $1,900 by December in an unattended year, because wages exceed the only two bills there are, rent and food. Other household bills would be a new design choice (Q-023).
+Money: before there were bills, a family with two wages saved about $1,900 by December in an unattended year. With them the same family's savings move between about $250 and $500 from summer on (measured with seed 1950, April to early November).

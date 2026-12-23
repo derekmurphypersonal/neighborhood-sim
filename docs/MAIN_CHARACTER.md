@@ -61,7 +61,7 @@ Main character: first and family name, age, man or woman, look (skin, hair style
 
 A birth date is worked out from the age and the member's place in the list, with no random draw, and is never on or within a week after the start date by accident of rounding.
 
-If the family's wages would not cover its rent and food (nobody earns, or not enough for so many), the household gets an invented weekly income that makes up the difference with $2.00 to spare, so that every family can live. The pantry starts with 7 meals a person.
+If the family's wages would not cover its rent, food and bills (nobody earns, or not enough for so many), the household gets an invented weekly income that makes up the difference with $2.00 to spare, so that every family can live. The pantry starts with 7 meals a person.
 
 A spouse is at least 18, a child is younger than the main character and a parent older; nothing else about relations is checked. The occupation of anyone under 18 comes from their age whatever the record says. `problems()` accepts whole numbers that a JSON reader has turned into decimals. If `apply()` is given a family with problems, the copy it returns has them in `errors` and is not to be played. People of a created family have IDs `<household id>_m1` to `_m6`, in the order of the list. The scenario's own Dellows are the same family with fixed dates of birth; Helen, with office work in the mornings, is the main character.
 

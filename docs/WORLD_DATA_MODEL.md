@@ -242,12 +242,12 @@ The fixture scenario, `fixture_street_spring_1950`, has five households and seve
 
 **Replacing the fixture with Maynard Street** means adding the area files and a scenario that names that area and places households in its buildings. No simulation code changes; a test guards this.
 
-### Real events, happenings and newcomers *(built at M2's first stage; proposed, P-057, P-060)*
+### Real events, happenings and newcomers *(built at M2's first stage; confirmed, D-107, D-110)*
 
 - **`timeline_event`** (`data/historical/timeline/<year>.json`): `date`, `date_precision` (`exact`, `month`, `year`), `shown_on` (the day the game shows it) and, if that differs, `shown_note` saying so; `scope` (Malden, Boston, New England, the country), `headline` and `text` in the game's own words, `talk` (how neighbors refer to it) and `talk_days`, `holiday`, `effects`. Provenance as for every historical record. `effects` are `day_off`, or `stay_in`, `lights_out` or `dim_sky` with `from_minute` and `to_minute`; a record with effects needs `field_provenance.effects` with status `hypothesis` and its reasoning. The validator checks all of this, and that nothing is shown before it happened.
 - **`happening`** (`data/fiction/life/happenings.json`): `title`, `text`, `needs` (who must be there: `child`, `school_child`, `neighbor`, `job`), `months`, and two or three `options` with `label`, `hint`, `after` and `effects` (`money` in cents, `meals`, `fun`, `company`, `rest`, `regard_other`, `regard_neighbor`, `regard_family`). `{child}` and `{neighbor}` stand for names. The last option is the one taken if the player does not answer, and costs nothing.
 - **`newcomers`** (`data/fiction/life/newcomers.json`): a household with its `persons`; `partner` is the place in the list of a person's husband or wife, or -1. `names_baby` in the same file holds names for babies.
-- A **scenario** switches these on with `"life_events": true` and `"timeline": "historical/timeline"`; `partner_id` on two persons makes them a couple.
+- A **scenario** switches these on with `"life_events": true` and `"timeline": "historical/timeline"`, and household bills with `"household_bills": true` (P-061, logged as `bill_paid` with `bill` "heating" or "clothes", `paid_cents`, `short_cents`); `partner_id` on two persons makes them a couple.
 
 ## 14. Simulation records and saves as built *(confirmed, D-040, D-042)*
 
