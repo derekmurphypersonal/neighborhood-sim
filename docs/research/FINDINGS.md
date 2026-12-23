@@ -2,9 +2,9 @@
 
 What sources say, with where and who. Game data may be entered only from findings here. Statuses are defined in [../HISTORICAL_RESEARCH_PLAN.md §2](../HISTORICAL_RESEARCH_PLAN.md).
 
-**Only F-059 to F-065 are `verified`, and only in general** (confirmed by Derek on 2026-12-17, D-066; see the note after F-065). Entries F-001 to F-036 came from online passes in which Claude read automated summaries of web pages rather than the documents themselves; they have the status `lead` and may not be used as the basis for game data. Entries F-050 onward were read by Claude directly from images of a primary source (Sanborn sheets) and have the status `probable`: the images are medium resolution, small lettering is uncertain, and no person has yet confirmed the readings.
+**Only F-059 to F-065 are `verified`, and only in general** (confirmed by Derek on 2026-12-17, D-066; see the note after F-065). Entries F-001 to F-036 came from online passes in which Claude read automated summaries of web pages rather than the documents themselves; they have the status `lead` and may not be used as the basis for game data. Entries F-071 to F-094 (events of 1950) were also read through automated summaries and excerpts; they are `probable` and are used in the game marked as such. Entries F-050 to F-070 were read by Claude directly from images of a primary source (Sanborn sheets) and have the status `probable`: the images are medium resolution, small lettering is uncertain, and no person has yet confirmed the readings.
 
-Last updated: 2026-12-17 (fifth pass: scale, orientation and measured outlines for the Maynard St. area)
+Last updated: 2026-12-22 (sixth pass: dated events of 1950, F-071 to F-094, read through automated summaries)
 
 ## Entry format
 

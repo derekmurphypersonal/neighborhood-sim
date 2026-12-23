@@ -59,7 +59,7 @@ Listed in the order they are expected to be built. Each must justify itself by w
 
 | System | What the player experiences | First needed | Built so far |
 |---|---|---|---|
-| Clock and calendar | Continuous days, weekdays versus Sundays, seasons, years; pause, speeds, fast-forward | M0 (core), M1 (controls) | Calendar and clock; pause and three speeds; "Skip ahead" through sleep and work. No fast-forward over days yet. |
+| Clock and calendar | Continuous days, weekdays versus Sundays, seasons, years; pause, speeds, fast-forward | M0 (core), M1 (controls) | Calendar and clock; pause and three speeds; "Skip ahead" through sleep and work; "Skip to" passes over days and weeks (P-054). |
 | Needs | Residents get hungry, tired, lonely, bored, and act to fix it | M1 | Hunger, rest, company and fun, each met by particular actions in particular places |
 | Schedules | People go to work and school; shops keep hours | M1 | Weekday, Saturday and Sunday timetables with Sunday dinner (P-016); the store keeps hours (P-017) |
 | Movement and places | Walking the block, entering buildings | M1 | Walking the street; going into the store; rooms in the player's home (P-017). On Maynard St. walks between Maynard St. and Oliver St. turn at the corner (P-046) |
@@ -71,7 +71,7 @@ Listed in the order they are expected to be built. Each must justify itself by w
 | One person to play | "This is me": I walk where I click, and what I choose happens at once; work is my decision each morning; how I talk to someone matters, and I learn what each person likes | M1-E (D-071, P-049 to P-051) | Built in the simulation: walking to any point, eating, sleeping, pastimes, shopping, going to work or taking the day off, three ways to talk, asking the family for groceries, to come home or to go out. Left alone they see only to what is pressing. The screen is being redesigned around them (P-053) |
 | Your own family | The people at No. 62 are mine: I named them and chose how they look | M1-E (D-073, P-048) | `family.gd`, with twelve invented occupations to choose from; any adult job is open to anyone. The creation screen (`view/create_family.gd`): you, your family, moving in |
 | The settling-in story | I always know one thing to do next, why, and how | M1-E (P-052) | A week's steps from the first breakfast to a Sunday meal, fitted to the family, then daily suggestions; nothing is failed. Worked out read-only from the log |
-| Life-event log and summaries | "While you were away" news; residents' memories | M1 (log), M2 (summaries) | The log; the end-of-week summary for the player's household (P-021). No summaries of skipped time yet. |
+| Life-event log and summaries | "While you were away" news; residents' memories | M1 (log), M2 (summaries) | The log; the end-of-week summary for the player's household (P-021); a page about skipped time (`while_away.gd`). |
 | Lifecycle | Birthdays, growing up, births, marriage, moving, illness that passes; choices when it is my family | M2 | Built except growing old and death (P-055, P-056, [YEAR.md](YEAR.md) §3); nobody dies in 1950 (D-101) |
 | Everyday happenings | Small things to decide: a lost dog, a leaking sink, a school play | M2 (P-057) | Twelve, each with two or three answers |
 | Passing over time | "Skip to tomorrow, next week or the next event", and a page about what happened meanwhile | M2 (D-103, P-054) | Built; every minute is simulated |
