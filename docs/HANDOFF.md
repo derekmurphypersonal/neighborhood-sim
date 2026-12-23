@@ -1,10 +1,10 @@
 # Handoff
 
-Last updated: 2026-12-22, by Claude (Opus 5.6), with **M1-E built** (§0): the simulation, the creation screen, the street and home views and the simplified screen. Derek has not played it yet. M1-D "Maynard Street" is built; Derek found it confusing to play, which M1-E answers. M1-C is accepted (D-068); M1-D was authorized as D-069.
+Last updated: 2026-12-22, by Claude (Opus 5.6). **M1-E is accepted (D-074)** and P-030 to P-053 are confirmed (D-075 to D-098: add 45 to the P-number). Nothing is in progress; the next milestone, M2, awaits Derek's authorization.
 
 This file says what is in progress and what is next. Settled matters are in [DECISIONS.md](../DECISIONS.md) and [ROADMAP.md](ROADMAP.md) and are not repeated here. Read `DECISIONS.md` first, then this.
 
-## 0. In progress: M1-E, "Your life at 62 Maynard"
+## 0. Done: M1-E, "Your life at 62 Maynard"
 
 Authorized as D-070; the specification is [MAIN_CHARACTER.md](MAIN_CHARACTER.md). The simulation half is built in steps, one commit each; the creation screen (`game/view/create_family.gd`, `figure_art.gd`) and the redesigned main screen are built by others.
 
@@ -13,9 +13,9 @@ Authorized as D-070; the specification is [MAIN_CHARACTER.md](MAIN_CHARACTER.md)
 - **Step 3 done, the story** (`game/sim/reports/story.gd`, `data/fiction/story/settling_in.json`).
 - **Step 4 done, the playthrough** (`game/tools/play_story.gd`): follows the card for eight days with three families; every step done, nothing refused.
 - **Step 5 done, the screens.** `create_family.gd` and `figure_art.gd` (the creation screen, and everyone's look); `world_view.gd` and `home_view.gd` (the street and the home); `play_screen.gd` and the small cards round them (P-053). What was built and chosen is in MAIN_CHARACTER.md §6 "As built"; which file does what is in ARCHITECTURE.md §5.
-- **Checked by playing** in the cloud with real mouse and key events, day one from the title screen by the story card alone, a night, a working day, talks, a guest, every panel, refusals, Large text and Fixture Street, looking at pictures at each stage. Nobody has played it by hand, on a Mac or with sound.
+- **Checked by playing** in the cloud with real mouse and key events, day one from the title screen by the story card alone, a night, a working day, talks, a guest, every panel, refusals, Large text and Fixture Street, looking at pictures at each stage. Derek has since played it.
 - **Step 6 done, the feel:** you are seen to walk instead of dashing, meals and talks do not keep you waiting, an order given mid-walk turns you where you are, the camera holds still under an open menu, and the scenery takes turns to change with the light (`pace.gd`, `play_screen.gd`, `world_view.gd`; `walked_percent` in `main_character.gd`).
-- **Next:** Derek plays it and judges M1-E and P-048 to P-053.
+- **Judged:** Derek played it and accepted it (D-074).
 
 ### What the screen uses from the simulation
 
@@ -61,7 +61,7 @@ What part 1 did (commits "Research: scale, orientation…", "Data: Maynard St. a
 - **Research.** Findings F-066 to F-070 (`docs/research/FINDINGS.md`), measured by Claude from the full-resolution 1951 and 1957 sheets 62, **not checked by a person**: the sheet's printed scale bar (100 ft to the inch) and the narrower drawing of streets down the sheet (two scales adopted, F-066); **the sheet's north arrow points left, so block 24 ("north side" in the worksheet) is the east side of Maynard St.** (row labels kept); the sheet is a 1926 "New Sheet" brought up to date; Oliver St. is printed 40 ft; 67 and 73 share one lot outline on both sheets; by 1957 the two vacant lots are one lot holding No. 63. All readings and the pixel-to-feet conversion are in `research/sanborn/maynard_measure.py`.
 - **Data.** `data/historical/areas/maynard_street/`: `area.json` (area record with boundary and coordinate reference, 3 exits), `streets.json` (Maynard St., Oliver St.), `lots.json` (22), `buildings.json` (25: 16 dwellings, 8 garages, the store at 178 Oliver St.). Statuses as set by D-066: verified identities and attributes, probable geometry and medium elements (field level), hypothesis porches and presence in April 1950, `between_sources` dates for No. 63 and the "A1" garage. No `institution` record: the store's name and hours are not documented. How to read it: `data/historical/README.md` and `docs/WORLD_DATA_MODEL.md` §13.
 - **Code.** `WorldLoader.load_area()`; area files are no longer rounded to whole numbers on reading (they were, unless the file had an `area_name` header, which would have cut the tenths off a multi-file area); unknown lots are reported. The validator requires a logged finding on every historical record and validates `field_provenance`; the validation tool loads every historical area. New `game/tests/test_historical_area.gd`; validator tests extended.
-- **Proposals** P-034 (coordinate reference), P-035 (building representation), P-036 (area extent and exits), P-037 (record shapes, findings rule); open question Q-021 (which records a scenario uses on its start date). None confirmed.
+- **Proposals** P-034 (coordinate reference), P-035 (building representation), P-036 (area extent and exits), P-037 (record shapes, findings rule); open question Q-021 (which records a scenario uses on its start date). Since confirmed (D-079 to D-083).
 - **Picture for checking**: an overlay of every lot and footprint on the 1951 image was drawn and looked at until the outlines sat on the drawn buildings (No. 63 also on the 1957 image). It is a scratch file in the cloud workspace (`/tmp/maynard_check/overlay_1951.png`), not committed; to redraw it, map the data back to pixels with the inverse of the conversion in `research/sanborn/maynard_measure.py`.
 
 ## 1b. Part 2 (done)
@@ -127,7 +127,7 @@ Run in the cloud on Linux, Godot 4.7.2 stable, on 2026-12-22 with the new screen
 
 ## 4. Remaining tasks, in order
 
-1. Derek: play it, and confirm or change P-048 to P-053. Confirm or change the open proposals: P-030 to P-033 (M1-C readings and goals), P-034 to P-037 (the area as data), P-038 to P-042 (scenario mechanics and the scenario itself), P-043 to P-047 (wording from the area data, Maynard as default, the building page, corner routing, how the view draws a researched area).
+1. Derek: say what comes next. M2, "A Year on the Block", is next in the roadmap and is not authorized.
 2. Optionally check the measured geometry against the overlay picture (§1) and run the checks on the Mac (§3).
 
 Known, not acted on: the storekeeper misses a day's pay on Saturday because she spends too much of it talking (talk does not count as minutes at work; seen before M1-E too); friendship forms more slowly on a street of 53.
@@ -146,5 +146,5 @@ Everything in section 8 of an earlier version of this file (in git history) stil
 - The self-check and screenshots need a display: run them under `xvfb-run` in the cloud. With software drawing the self-check takes about two minutes.
 - Everything clicked in the self-check goes through `game/view/hands.gd`, which finds buttons by their words; changing a label may need the same change in `self_check.gd` and in the story's texts.
 - A full-screen control added to a parent already on screen needs `set_anchors_and_offsets_preset`; `set_anchors_preset` alone leaves it with no size, and clicks go through it.
-- `.uid` files are half committed (17 under `game/view/`, the rest untracked) and `.import` files never; leave them as they are until Derek decides P-029 (see `ARCHITECTURE.md` §5).
+- `.uid` and `.import` files are committed (D-065); commit the new ones a new script brings.
 - Another agent may be editing `docs/research/` at the same time; do not touch it from documentation or code work.

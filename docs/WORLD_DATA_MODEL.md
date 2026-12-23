@@ -186,7 +186,7 @@ No file in this repository contains the name of a real private individual taken 
 - **Doors and fronts are derived, not authored.** On loading, each building gets a "door" (middle of the footprint edge nearest the street) and a "front" (the point on the street edge opposite it). These are walking aids computed from the footprint and street line. They are not historical claims and are not stored in the data, so a researched area needs nothing beyond what a map shows. Where two streets cross, a walk from one to the other turns at the corner (P-046), also derived, not authored.
 - On loading, feet become whole inches.
 
-### The Maynard St. area *(built at M1-D part 1; shapes proposed as P-034 to P-037)*
+### The Maynard St. area *(built at M1-D part 1; shapes confirmed as D-079 to D-082, from P-034 to P-037)*
 
 `data/historical/areas/maynard_street/` holds the Oliver St. end of Maynard St., Linden, as drawn on Sanborn sheet 62 of the volume corrected to March 1951, with the changes shown on the 1957 sheet. It is loaded by the same loader as the fixture (`WorldLoader.load_area`, or through a scenario that names it); the scenario `maynard_street_spring_1950` uses it and is the game New game starts (P-044).
 

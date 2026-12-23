@@ -1,6 +1,6 @@
 # M1-E: Your life at 62 Maynard
 
-Status: 2026-12-22. The direction is Derek's (D-070 to D-073). The details below are proposals P-048 to P-053 until he confirms them. This file is the specification for M1-E; where the code ends up different, change this file in the same commit.
+Status: 2026-12-22. The direction is Derek's (D-070 to D-073). The details below were proposals P-048 to P-053, confirmed as D-093 to D-098. This file is the specification for M1-E; where the code ends up different, change this file in the same commit.
 
 ## 1. Why
 
