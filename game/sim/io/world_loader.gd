@@ -13,6 +13,11 @@ extends RefCounted
 ##   jobs          {id: job record}, in the order of the file (family.gd)
 ##   story         {chapter, steps, suggestions, free_time}: the main character's story
 ##                 (reports/story.gd)
+##   life          {happenings, newcomers, baby_names}: what can happen to people
+##                 (systems/life.gd)
+##   timeline      dated real events, each with "day" and "shown_day" as day
+##                 indexes, in order (systems/history.gd); [] if the scenario
+##                 names no timeline
 ##   households    starting household records from the scenario
 ##   persons       starting person records from the scenario
 ##   fingerprints  {path: sha256} of every data file read
@@ -21,11 +26,13 @@ extends RefCounted
 const DataFiles := preload("res://sim/io/data_files.gd")
 const Area := preload("res://sim/world/area.gd")
 const SaveGame := preload("res://sim/io/save_game.gd")
+const SimDate := preload("res://sim/clock/sim_date.gd")
 
 const SCENARIO_DIR: String = "fiction/scenarios"
 const SCHEDULES_PATH: String = "fiction/schedules.json"
 const JOBS_PATH: String = "fiction/jobs.json"
 const STORY_DIR: String = "fiction/story"
+const LIFE_DIR: String = "fiction/life"
 const INTERIORS_DIR: String = "fiction/interiors"
 const TUNING_DIR: String = "tuning"
 
@@ -63,6 +70,7 @@ static func load_world(scenario_id: String) -> Dictionary:
 	var world: Dictionary = {
 		"scenario": {}, "area": null, "schedules": {}, "tuning": {}, "jobs": {},
 		"story": {"chapter": {}, "steps": [], "suggestions": [], "free_time": {}},
+		"life": {"happenings": [], "newcomers": [], "baby_names": {}}, "timeline": [],
 		"households": [], "persons": [], "fingerprints": {}, "errors": [],
 	}
 	var root: String = DataFiles.data_root()
@@ -105,6 +113,16 @@ static func load_world(scenario_id: String) -> Dictionary:
 					"step": world["story"]["steps"].append(record)
 					"suggestion": world["story"]["suggestions"].append(record)
 					"free_time": world["story"]["free_time"] = record
+	for path: String in DataFiles.list_files(root.path_join(LIFE_DIR), "json"):
+		var life_doc: Variant = _read(root, path.trim_prefix(root + "/"), world)
+		if life_doc != null:
+			for record: Dictionary in life_doc["records"]:
+				match record["type"]:
+					"happening": world["life"]["happenings"].append(record)
+					"newcomers": world["life"]["newcomers"].append(record)
+					"baby_names": world["life"]["baby_names"] = record
+	if str(world["scenario"].get("timeline", "")) != "":
+		_load_timeline(root, world["scenario"]["timeline"], world)
 	for path: String in DataFiles.list_files(root.path_join(TUNING_DIR), "json"):
 		var doc: Variant = _read(root, path.trim_prefix(root + "/"), world)
 		if doc != null:
@@ -113,6 +131,27 @@ static func load_world(scenario_id: String) -> Dictionary:
 
 	_check_references(world)
 	return world
+
+
+## The documented events a scenario's street hears of, in order. The records
+## are copied, so that the authored ones are never touched (D-023).
+static func _load_timeline(root: String, timeline_path: String, world: Dictionary) -> void:
+	for path: String in DataFiles.list_files(root.path_join(timeline_path), "json"):
+		var doc: Variant = _read(root, path.trim_prefix(root + "/"), world)
+		if doc == null:
+			continue
+		for record: Dictionary in doc["records"]:
+			var day: Variant = SimDate.parse_iso(str(record.get("date", "")))
+			var shown: Variant = SimDate.parse_iso(str(record.get("shown_on", "")))
+			if day == null or shown == null:
+				world["errors"].append("Timeline event %s needs a date and shown_on." % record.get("id", ""))
+				continue
+			var event: Dictionary = record.duplicate(true)
+			event["day"] = int(day)
+			event["shown_day"] = int(shown)
+			world["timeline"].append(event)
+	(world["timeline"] as Array).sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return a["shown_day"] < b["shown_day"] if a["shown_day"] != b["shown_day"] else a["id"] < b["id"])
 
 
 ## Reads every file of an area directory into an Area. Problems go into
@@ -271,6 +310,13 @@ static func _check_references(world: Dictionary) -> void:
 	for job: Dictionary in world["jobs"].values():
 		if not world["schedules"].has(job["schedule_id"]):
 			world["errors"].append("Job %s has unknown schedule %s." % [job["id"], job["schedule_id"]])
+	var partners: Dictionary = {}
+	for person: Dictionary in world["persons"]:
+		if str(person.get("partner_id", "")) != "":
+			partners[person["id"]] = person["partner_id"]
+	for person_id: String in partners:
+		if partners.get(partners[person_id], "") != person_id:
+			world["errors"].append("Person %s has a partner who does not have them." % person_id)
 	var main_id: String = str(world["scenario"].get("main_character_id", ""))
 	var main_found: bool = main_id == ""
 	for person: Dictionary in world["persons"]:

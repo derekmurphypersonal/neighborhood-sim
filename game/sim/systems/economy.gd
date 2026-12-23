@@ -15,6 +15,7 @@ extends RefCounted
 
 const Records := preload("res://sim/state/records.gd")
 const SimDate := preload("res://sim/clock/sim_date.gd")
+const Life := preload("res://sim/systems/life.gd")
 
 const RENT_WEEKDAY: int = 1    # Monday
 const PAYDAY_WEEKDAY: int = 5  # Friday
@@ -46,7 +47,11 @@ static func _settle_attendance(sim: RefCounted) -> void:
 			var household: Dictionary = sim.state.households[person["household_id"]]
 			if person["worked_minutes_today"] >= int(sim.tuning["work_attendance_minutes"]):
 				household["wages_due_cents"] += person["daily_wage_cents"]
-			elif _is_workday(sim, person, SimDate.weekday(yesterday)) and not _moving_in(sim, person, yesterday):
+			elif not _is_workday(sim, person, SimDate.weekday(yesterday)) or _moving_in(sim, person, yesterday):
+				pass
+			elif Life.excused(sim, person, yesterday) == "holiday":
+				household["wages_due_cents"] += person["daily_wage_cents"]
+			elif Life.excused(sim, person, yesterday) == "":
 				sim.state.log_event(sim.clock.day_index, 0, "missed_work", 2, {
 					"person_id": person_id, "household_id": person["household_id"], "lost_cents": person["daily_wage_cents"],
 				})
@@ -171,10 +176,12 @@ static func week_start(day: int) -> int:
 
 
 ## True when a household could do with meals brought to it: its pantry holds
-## less than one day's meals, or it has had a thin meal this week.
+## less than one day's meals, it has had a thin meal this week, or someone in
+## it is ill.
 static func needs_meals(sim: RefCounted, household: Dictionary) -> bool:
 	return household["pantry_meals"] < meals_per_day(sim, household) \
-			or household["last_empty_pantry_day"] >= week_start(sim.clock.day_index)
+			or household["last_empty_pantry_day"] >= week_start(sim.clock.day_index) \
+			or Life.any_ill(sim, household)
 
 
 ## Why this person cannot carry meals to that household now, or "" if they

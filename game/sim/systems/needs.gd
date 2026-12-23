@@ -10,6 +10,8 @@ extends RefCounted
 ##   fun      a pastime at home (in the living room); playing outdoors, for
 ##            children; looking around an institution; a little from talking
 
+const Life := preload("res://sim/systems/life.gd")
+const History := preload("res://sim/systems/history.gd")
 const Records := preload("res://sim/state/records.gd")
 const Visits := preload("res://sim/systems/visits.gd")
 
@@ -33,7 +35,10 @@ static func step(sim: RefCounted, person: Dictionary) -> void:
 	var action: Dictionary = person["action"]
 	var doing: String = action["kind"] if not action.is_empty() and action["started"] else ""
 	var tuning: Dictionary = sim.tuning
-	var housebound: bool = sim.world["schedules"][person["schedule_id"]].get("housebound", false)
+	# Someone resting an illness, and everyone in a storm, is kept company and
+	# amused at home, so neither falls (docs/YEAR.md §3).
+	var housebound: bool = sim.world["schedules"][person["schedule_id"]].get("housebound", false) \
+			or Life.is_resting(sim, person["id"]) or History.is_now(sim, "stay_in")
 	var asleep: bool = doing == "sleep"
 
 	# What falls with time.

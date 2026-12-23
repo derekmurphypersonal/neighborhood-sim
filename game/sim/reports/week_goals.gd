@@ -194,7 +194,7 @@ static func evaluate_pool(state: RefCounted, tuning: Dictionary, household_id: S
 	fewest_households = maxi(fewest_households, 0)
 	least_minutes = maxi(least_minutes, 0)
 	fewest_days = maxi(fewest_days, 0)
-	var other_households: int = state.households.size() - 1
+	var other_households: int = state.sorted_household_ids().size() - 1
 
 	var goals: Array = []
 	var to_meet: int = strangers

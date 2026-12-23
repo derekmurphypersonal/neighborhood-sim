@@ -10,12 +10,18 @@ extends RefCounted
 ##               logged in docs/research/FINDINGS.md, and every finding cited
 ##               is logged there. Field-level provenance (field_provenance,
 ##               one block per field) follows the same rules. A "valid"
-##               interval has readable dates and precisions (P-038).
+##               interval has readable dates and precisions (P-038). A dated
+##               real event (type "timeline_event") has a headline, a text, a
+##               scope and a date; it is not shown before it happened, says so
+##               when it is shown on another day, and what it does in play
+##               ("effects") is a field-level hypothesis (P-060).
 ## fiction     - each record has provenance.status "fictional". A job
 ##               (type "job", P-048) also has a name, a note, a timetable, a
 ##               whole daily wage and an age range, and one is on offer at
 ##               every age. A story step or suggestion (P-052) has a title,
-##               a why, a "now" wording of how, a rule and a target.
+##               a why, a "now" wording of how, a rule and a target. An
+##               everyday happening (P-057) has a title, a text and at least
+##               two options, each with an outcome and known effects.
 ## tuning      - each record has a label, "sourced" (with source_id) or
 ##               "gameplay_tuned".
 ## dev_fixture - the file declares "fictional": true with a notice; each
@@ -30,6 +36,9 @@ const LAYERS: Array[String] = ["historical", "fiction", "tuning", "dev_fixture"]
 const HISTORICAL_STATUSES: Array[String] = ["verified", "probable", "hypothesis"]
 ## How well a validity date is known (WORLD_DATA_MODEL §4).
 const DATE_PRECISIONS: Array[String] = ["exact", "month", "year", "between_sources", "before_start", "unknown"]
+## What a happening's option may do, and what a real event may do in play.
+const HAPPENING_EFFECTS: Array[String] = ["money", "meals", "fun", "company", "rest", "regard_other", "regard_neighbor", "regard_family"]
+const TIMELINE_EFFECTS: Array[String] = ["day_off", "stay_in", "lights_out", "dim_sky"]
 ## Real place names that must never appear in the fictional fixture.
 const FIXTURE_FORBIDDEN_WORDS: Array[String] = ["linden", "malden"]
 
@@ -119,10 +128,14 @@ static func validate_document(
 		match layer:
 			"historical":
 				errors.append_array(_validate_historical(record, where, register))
+				if record.get("type", "") == "timeline_event":
+					errors.append_array(_validate_timeline_event(record, where))
 			"fiction":
 				errors.append_array(_require_status(record, where, "fictional"))
 				if record.get("type", "") == "job":
 					errors.append_array(_validate_job(record, where))
+				if record.get("type", "") == "happening":
+					errors.append_array(_validate_happening(record, where))
 				if ["step", "suggestion", "free_time"].has(record.get("type", "")):
 					errors.append_array(_validate_story_step(record, where))
 			"dev_fixture":
@@ -166,6 +179,60 @@ static func _validate_story_step(record: Dictionary, where: String) -> Array[Str
 		errors.append(where + " needs a list of whom it suits.")
 	if record.get("type", "") == "step" and not (int(record.get("day", 0)) >= 1 and int(record.get("day", 0)) <= 7):
 		errors.append(where + " needs a day from 1 to 7.")
+	return errors
+
+
+## An everyday happening with a choice in it (P-057).
+static func _validate_happening(record: Dictionary, where: String) -> Array[String]:
+	var errors: Array[String] = []
+	for field: String in ["title", "text"]:
+		if str(record.get(field, "")).strip_edges() == "":
+			errors.append("%s needs a %s." % [where, field])
+	var options: Variant = record.get("options")
+	if typeof(options) != TYPE_ARRAY or (options as Array).size() < 2 or (options as Array).size() > 3:
+		errors.append(where + " needs two or three options.")
+		return errors
+	for option: Dictionary in options:
+		for field: String in ["id", "label", "after"]:
+			if str(option.get(field, "")).strip_edges() == "":
+				errors.append("%s has an option without %s." % [where, field])
+		for effect: String in option.get("effects", {}):
+			if not HAPPENING_EFFECTS.has(effect):
+				errors.append("%s has an unknown effect \"%s\"." % [where, effect])
+	return errors
+
+
+## A dated real event (P-060).
+static func _validate_timeline_event(record: Dictionary, where: String) -> Array[String]:
+	var errors: Array[String] = []
+	for field: String in ["headline", "text", "scope", "talk"]:
+		if str(record.get(field, "")).strip_edges() == "":
+			errors.append("%s needs a %s." % [where, field])
+	var day: RegEx = RegEx.new()
+	day.compile("^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
+	var date: String = str(record.get("date", ""))
+	var shown: String = str(record.get("shown_on", ""))
+	if day.search(date) == null or day.search(shown) == null:
+		errors.append(where + " needs date and shown_on as YYYY-MM-DD dates.")
+		return errors
+	var precision: String = str(record.get("date_precision", ""))
+	if not ["exact", "month", "year"].has(precision):
+		errors.append(where + " needs a date_precision of exact, month or year.")
+	if shown < date and precision == "exact":
+		errors.append(where + " is shown before it happened.")
+	if shown != date and str(record.get("shown_note", "")).strip_edges() == "":
+		errors.append(where + " is shown on another day without a shown_note saying so.")
+	var effects: Array = record.get("effects", [])
+	for effect: Dictionary in effects:
+		var kind: String = str(effect.get("kind", ""))
+		if not TIMELINE_EFFECTS.has(kind):
+			errors.append("%s has an unknown effect \"%s\"." % [where, kind])
+		elif kind != "day_off" and not (effect.has("from_minute") and effect.has("to_minute") and int(effect["from_minute"]) < int(effect["to_minute"])):
+			errors.append("%s needs from_minute before to_minute for \"%s\"." % [where, kind])
+	if not effects.is_empty():
+		var said: Variant = (record.get("field_provenance", {}) as Dictionary).get("effects", {})
+		if typeof(said) != TYPE_DICTIONARY or said.get("status", "") != "hypothesis":
+			errors.append(where + " has effects on play that are not marked a hypothesis.")
 	return errors
 
 

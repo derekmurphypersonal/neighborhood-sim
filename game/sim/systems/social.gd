@@ -16,6 +16,7 @@ extends RefCounted
 
 const Records := preload("res://sim/state/records.gd")
 const Area := preload("res://sim/world/area.gd")
+const History := preload("res://sim/systems/history.gd")
 
 const TALKABLE_OUTDOORS: Array[String] = ["sit_out", "visit", "go_to", "call_on", "play", "walk_to", "wait"]
 ## What people may be doing inside an institution when they fall into talk.
@@ -136,6 +137,10 @@ static func _settle(sim: RefCounted, person: Dictionary, other: Dictionary, minu
 		) else "",
 	})
 	record["history"].append(event_id)
+	# What was in the news, if they spoke of it (history.gd).
+	var topic: String = "" if play or minutes < 1 else History.topic(sim, person, other)
+	if topic != "":
+		sim.state.event_log[-1]["topic"] = topic
 
 
 ## What a way of talking adds with this person: something for each of their
@@ -274,7 +279,7 @@ static func _door_calls(sim: RefCounted) -> void:
 			continue
 		if action["kind"] != "visit" and action["kind"] != "call_on":
 			continue
-		if person_id == sim.state.main_character_id:
+		if person_id == sim.state.main_character_id and action["kind"] == "call_on":
 			continue  # main_character.gd sees to their calls
 		var ordered: bool = action["kind"] == "call_on"
 		for other_id: String in sim.state.sorted_person_ids():

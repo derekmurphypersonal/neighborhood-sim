@@ -24,18 +24,49 @@ var main_character_id: String = ""
 ## reason "asked" (the player took it off) or "moving_in" (the first day,
 ## which costs nothing); {} if none (P-049).
 var day_off: Dictionary = {}
+## What life events have to remember (systems/life.gd): who is ill, courting,
+## expecting, moving, gone, and the choice waiting for the player. {} on a
+## street without them, and then not saved.
+var life: Dictionary = {}
+## True while time is being passed over (systems/skip.gd): the main character
+## lives as the other residents do. Saved only when true.
+var living_on: bool = false
+## The sorted IDs, kept between changes: they are asked for many times a
+## minute. Not part of the state.
+var _person_ids: Array = []
+var _household_ids: Array = []
+var _ids_for: Array = []
 
 
+## Everyone who lives on the street, in order. Those who have moved away stay
+## in "people", so that the log can name them, but not here. Not to be changed
+## by the caller.
 func sorted_person_ids() -> Array:
-	var ids: Array = people.keys()
-	ids.sort()
-	return ids
+	_sort_ids()
+	return _person_ids
 
 
 func sorted_household_ids() -> Array:
-	var ids: Array = households.keys()
-	ids.sort()
-	return ids
+	_sort_ids()
+	return _household_ids
+
+
+## Nobody is ever taken out of these records, so counts show every change.
+func _sort_ids() -> void:
+	var gone_people: Dictionary = life.get("gone_people", {})
+	var gone_households: Dictionary = life.get("gone_households", {})
+	if _ids_for.size() == 4 and _ids_for[0] == people.size() and _ids_for[1] == households.size() \
+			and _ids_for[2] == gone_people.size() and _ids_for[3] == gone_households.size():
+		return
+	_ids_for = [people.size(), households.size(), gone_people.size(), gone_households.size()]
+	_person_ids = people.keys().filter(func(id: String) -> bool: return not gone_people.has(id))
+	_person_ids.sort()
+	_household_ids = households.keys().filter(func(id: String) -> bool: return not gone_households.has(id))
+	_household_ids.sort()
+
+
+func has_moved_away(person_id: String) -> bool:
+	return life.get("gone_people", {}).has(person_id)
 
 
 func player_household_id() -> String:
@@ -111,7 +142,7 @@ func log_event(day: int, minute: int, type: String, importance: int, details: Di
 
 
 func to_save() -> Dictionary:
-	return {
+	var saved: Dictionary = {
 		"people": people,
 		"households": households,
 		"relationships": relationships,
@@ -122,6 +153,11 @@ func to_save() -> Dictionary:
 		"main_character_id": main_character_id,
 		"day_off": day_off,
 	}
+	if not life.is_empty():
+		saved["life"] = life
+	if living_on:
+		saved["living_on"] = 1
+	return saved
 
 
 func load_save(data: Dictionary) -> void:
@@ -136,5 +172,8 @@ func load_save(data: Dictionary) -> void:
 	# Saves made before M1-E have no main character and simpler people.
 	main_character_id = str(data.get("main_character_id", ""))
 	day_off = data.get("day_off", {})
+	life = data.get("life", {})
+	living_on = int(data.get("living_on", 0)) == 1
+	_ids_for = []
 	for person_id: String in people:
 		Records.complete_person(people[person_id])

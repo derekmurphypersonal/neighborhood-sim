@@ -13,6 +13,8 @@ const SimDate := preload("res://sim/clock/sim_date.gd")
 const Economy := preload("res://sim/systems/economy.gd")
 const Social := preload("res://sim/systems/social.gd")
 const MainCharacter := preload("res://sim/systems/main_character.gd")
+const Life := preload("res://sim/systems/life.gd")
+const History := preload("res://sim/systems/history.gd")
 const Footpaths := preload("res://sim/world/footpaths.gd")
 
 const MINUTES_PER_DAY: int = 1440
@@ -24,7 +26,7 @@ const ACTION_IN_ROOM: Dictionary = {"kitchen": "eat", "bedroom": "sleep", "livin
 
 
 static func step(sim: RefCounted, person: Dictionary) -> void:
-	var main: bool = MainCharacter.is_main(sim, person)
+	var main: bool = MainCharacter.is_main(sim, person) and not MainCharacter.living_on(sim)
 	if main:
 		MainCharacter.give_way(sim, person)
 	else:
@@ -60,7 +62,7 @@ static func plan_for(sim: RefCounted, person: Dictionary, weekday: int) -> Dicti
 
 
 static func plan_today(sim: RefCounted, person: Dictionary) -> Dictionary:
-	return plan_for(sim, person, sim.clock.weekday())
+	return Life.plan_on_the_day(sim, person, plan_for(sim, person, sim.clock.weekday()))
 
 
 static func is_sleep_time(plan: Dictionary, minute: int) -> bool:
@@ -179,7 +181,8 @@ static func _choose(sim: RefCounted, person: Dictionary) -> Dictionary:
 		nap["minutes"] = int(tuning["nap_minutes"])
 		return nap
 
-	var housebound: bool = schedule.get("housebound", false)
+	# The ill, and everyone in a storm, keep indoors.
+	var housebound: bool = schedule.get("housebound", false) or Life.is_ill(sim, person["id"]) or History.is_now(sim, "stay_in")
 	if not housebound:
 		var store: String = Economy.shopping_errand(sim, person)
 		if store != "":

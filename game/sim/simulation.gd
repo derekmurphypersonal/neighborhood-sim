@@ -23,6 +23,8 @@ const Needs := preload("res://sim/systems/needs.gd")
 const Behavior := preload("res://sim/systems/behavior.gd")
 const Social := preload("res://sim/systems/social.gd")
 const Visits := preload("res://sim/systems/visits.gd")
+const Life := preload("res://sim/systems/life.gd")
+const History := preload("res://sim/systems/history.gd")
 const MainCharacter := preload("res://sim/systems/main_character.gd")
 
 ## Static world: scenario, area, schedules, tuning (see world_loader.gd).
@@ -38,6 +40,8 @@ var input_log: Array = []
 ## Where each person walked during the latest tick: {person_id: [[x, y], ...]}.
 ## For drawing only. Not simulation state, never saved, never read by systems.
 var trails: Dictionary = {}
+## What today holds (history.gd), worked out from the data; not state.
+var day_info: Dictionary = {}
 
 
 func _init(loaded_world: Dictionary) -> void:
@@ -60,6 +64,7 @@ static func new_game(loaded_world: Dictionary, seed_value: int, start_day_index:
 	sim.clock = SimClock.new(day, minute)
 	sim.state.last_abstract_day = day - 1  # nothing before the start was followed
 	sim._populate()
+	Life.begin(sim)
 	sim._move_in()
 	# A game that starts after midnight would never see its first day's
 	# birthdays (D-064). Only the birthday part runs: no wages or rent for the
@@ -172,6 +177,9 @@ func run_to_end_of_decade() -> void:
 func _on_day_start() -> void:
 	Lifecycle.on_day_start(self)
 	Economy.on_day_start(self)
+	# After the day before has been settled: that depends on who was ill.
+	Life.on_day_start(self)
+	History.on_day_start(self)
 
 
 # --- Player orders -----------------------------------------------------------
@@ -193,6 +201,7 @@ func _on_day_start() -> void:
 ##   {"kind": "go_to_work"}   {"kind": "take_day_off"}
 ##   {"kind": "bring_meals", "household_id": <household>}  (D-062)
 ##   {"kind": "invite", "other_id": <a neighbor already met>}  (D-063)
+##   {"kind": "decide", "option": <one of the waiting choice's options>}  (life.gd)
 ##
 ## Without one, any member of the player's household takes go_home, go_to,
 ## talk_to, enter, use_room, bring_meals and invite, one after another, once
@@ -271,6 +280,7 @@ static func from_save(loaded_world: Dictionary, saved: Dictionary) -> RefCounted
 	sim.clock.load_save(saved["clock"])
 	sim.rng.load_save(saved["rng"])
 	sim.state.load_save(saved["state"])
+	Life.begin(sim)  # for a game saved before there were life events
 	return sim
 
 

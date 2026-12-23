@@ -27,6 +27,8 @@ static func invite_refusal(sim: RefCounted, person: Dictionary, guest_id: String
 	if not sim.state.people.has(guest_id) or guest_id == person["id"]:
 		return "No such person to invite."
 	var guest: Dictionary = sim.state.people[guest_id]
+	if sim.state.has_moved_away(guest_id):
+		return "%s has moved away." % guest["given_name"]
 	if guest["household_id"] == person["household_id"]:
 		return "%s lives with you already." % guest["given_name"]
 	if sim.world["schedules"][guest["schedule_id"]].get("housebound", false):

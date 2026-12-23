@@ -19,6 +19,7 @@ const Behavior := preload("res://sim/systems/behavior.gd")
 const Economy := preload("res://sim/systems/economy.gd")
 const Social := preload("res://sim/systems/social.gd")
 const Visits := preload("res://sim/systems/visits.gd")
+const Life := preload("res://sim/systems/life.gd")
 
 const APPROACHES: Array[String] = ["chat", "ask", "joke"]
 const REQUESTS: Array[String] = ["groceries", "come_home", "go_out"]
@@ -32,6 +33,12 @@ const DEEDS: Dictionary = {
 
 static func is_main(sim: RefCounted, person: Dictionary) -> bool:
 	return sim.state.main_character_id != "" and person["id"] == sim.state.main_character_id
+
+
+## True while time is passed over and the main character sees to themselves,
+## except on a day they have taken off.
+static func living_on(sim: RefCounted) -> bool:
+	return sim.state.living_on and not _is_off(sim)
 
 
 ## Away at work, until the shift ends or the player takes the rest of it off.
@@ -73,7 +80,7 @@ static func refusal(sim: RefCounted, person_id: String, order: Dictionary) -> St
 			return "%s leads their own life. You can ask them for something instead." % state.people[person_id]["given_name"]
 		return "You can only decide for yourself."
 	var kind: String = str(order.get("kind", ""))
-	if at_work(person) and not ["take_day_off", "invite"].has(kind):
+	if at_work(person) and not ["take_day_off", "invite", "decide"].has(kind):
 		return "You're at work until %s. To leave early, take the rest of the day off." % SimDate.clock_words(int(person["action"]["ends_at"]) % SimDate.MINUTES_PER_DAY)
 	var home: String = _home(sim)
 	match kind:
@@ -82,6 +89,8 @@ static func refusal(sim: RefCounted, person_id: String, order: Dictionary) -> St
 				return "There is nowhere to walk to there."
 		"go_home", "stop", "pastime":
 			pass
+		"decide":
+			return Life.decide_refusal(sim, str(order.get("option", "")))
 		"go_to":
 			if not sim.area.buildings.has(order.get("place_id", "")):
 				return "No such place."
@@ -127,6 +136,9 @@ static func refusal(sim: RefCounted, person_id: String, order: Dictionary) -> St
 static func give(sim: RefCounted, order: Dictionary) -> void:
 	var person: Dictionary = sim.state.main_character()
 	match order["kind"]:
+		"decide":
+			Life.decide(sim, order["option"])
+			return
 		"invite":
 			Visits.invite(sim, person, order["other_id"])
 			return
@@ -286,6 +298,8 @@ static func _shop_refusal(sim: RefCounted) -> String:
 static func _talk_refusal(sim: RefCounted, person: Dictionary, other_id: String, approach: String) -> String:
 	if not sim.state.people.has(other_id) or other_id == person["id"]:
 		return "No such person to talk to."
+	if sim.state.has_moved_away(other_id):
+		return "%s has moved away." % sim.state.people[other_id]["given_name"]
 	if not APPROACHES.has(approach):
 		return "Choose a friendly chat, asking about them, or a joke."
 	var other: Dictionary = sim.state.people[other_id]
