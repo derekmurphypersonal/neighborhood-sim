@@ -1,0 +1,870 @@
+{
+  "layer": "historical",
+  "note": "Real events of 1950 that reach the street, each with its source (docs/research/FINDINGS.md, F-071 onward). \"shown_on\" is the morning the game mentions an event; where it is not the event's own day, \"shown_note\" says why. \"effects\" are how play responds, and are hypotheses: no source describes Maynard St. on these days.",
+  "records": [
+    {
+      "id": "tl_census_1950",
+      "type": "timeline_event",
+      "date": "1950-04-01",
+      "date_precision": "exact",
+      "shown_on": "1950-04-05",
+      "shown_note": "The count began on April 1. The day it is mentioned here is the game's choice; when a census taker reached Maynard St. is not known.",
+      "scope": "The country",
+      "headline": "The census is being taken",
+      "text": "Census takers have been going door to door across the country since April 1. Most people will have been counted by the end of the month.",
+      "talk": "the census taker's questions",
+      "talk_days": 10,
+      "holiday": false,
+      "effects": [],
+      "provenance": {
+        "status": "probable",
+        "sources": [
+          {
+            "source_id": "S-CENSUS-HIST",
+            "locator": "CB22-FF.04; 1950 publications page",
+            "finding_id": "F-071"
+          }
+        ],
+        "entered_by": "Claude",
+        "entered_on": "2026-12-22",
+        "read": "Claude, 2026-12-22, through an automated page summary or search excerpt; not yet read by a person"
+      }
+    },
+    {
+      "id": "tl_mail_1950",
+      "type": "timeline_event",
+      "date": "1950-04-17",
+      "date_precision": "exact",
+      "shown_on": "1950-04-17",
+      "scope": "The country",
+      "headline": "Home mail cut to once a day",
+      "text": "The Postmaster General has ordered home mail deliveries cut to one a day, to save money.",
+      "talk": "the mail coming only once a day",
+      "talk_days": 4,
+      "holiday": false,
+      "effects": [],
+      "provenance": {
+        "status": "probable",
+        "sources": [
+          {
+            "source_id": "S-USPS-HIST",
+            "locator": "Delivery: Monday through Saturday, entry for 1950",
+            "finding_id": "F-072"
+          }
+        ],
+        "entered_by": "Claude",
+        "entered_on": "2026-12-22",
+        "read": "Claude, 2026-12-22, through an automated page summary or search excerpt; not yet read by a person"
+      }
+    },
+    {
+      "id": "tl_redsox_opener_1950",
+      "type": "timeline_event",
+      "date": "1950-04-18",
+      "date_precision": "exact",
+      "shown_on": "1950-04-18",
+      "scope": "Boston",
+      "headline": "Red Sox lead 9-0, and lose",
+      "text": "Opening Day at Fenway Park. The Red Sox led the Yankees 9 to 0, and lost 15 to 10.",
+      "talk": "that awful Opening Day at Fenway",
+      "talk_days": 1,
+      "holiday": false,
+      "effects": [],
+      "provenance": {
+        "status": "probable",
+        "sources": [
+          {
+            "source_id": "S-SABR-GAMES",
+            "locator": "Game of 18 April 1950, by Alan Raylesberg",
+            "finding_id": "F-073"
+          },
+          {
+            "source_id": "S-BBREF",
+            "locator": "Box score BOS195004180",
+            "finding_id": "F-073"
+          }
+        ],
+        "entered_by": "Claude",
+        "entered_on": "2026-12-22",
+        "read": "Claude, 2026-12-22, through an automated page summary or search excerpt; not yet read by a person"
+      }
+    },
+    {
+      "id": "tl_marathon_1950",
+      "type": "timeline_event",
+      "date": "1950-04-19",
+      "date_precision": "exact",
+      "shown_on": "1950-04-19",
+      "scope": "Boston",
+      "headline": "Korean runners sweep the Marathon",
+      "text": "Patriots' Day. Ham Kee-yong of Korea won the Boston Marathon in 2 hours, 32 minutes and 39 seconds, and his countrymen came second and third.",
+      "talk": "the Marathon",
+      "talk_days": 4,
+      "holiday": true,
+      "effects": [
+        {
+          "kind": "day_off"
+        }
+      ],
+      "provenance": {
+        "status": "probable",
+        "sources": [
+          {
+            "source_id": "S-CRIMSON-1950",
+            "locator": "20 April 1950, B.A.A. marathon report",
+            "finding_id": "F-074"
+          }
+        ],
+        "entered_by": "Claude",
+        "entered_on": "2026-12-22",
+        "read": "Claude, 2026-12-22, through an automated page summary or search excerpt; not yet read by a person"
+      },
+      "field_provenance": {
+        "effects": {
+          "status": "hypothesis",
+          "sources": [
+            {
+              "source_id": "S-CRIMSON-1950",
+              "locator": "20 April 1950, B.A.A. marathon report",
+              "finding_id": "F-074"
+            }
+          ],
+          "reasoning": "The date is documented. That this street's invented employers and the school gave the day off is an assumption for play.",
+          "entered_by": "Claude",
+          "entered_on": "2026-12-22"
+        }
+      }
+    },
+    {
+      "id": "tl_jethroe_1950",
+      "type": "timeline_event",
+      "date": "1950-04-21",
+      "date_precision": "exact",
+      "shown_on": "1950-04-21",
+      "scope": "Boston",
+      "headline": "Sam Jethroe plays at Braves Field",
+      "text": "Sam Jethroe played for the Boston Braves in their home opener. He is the first Black player on either of Boston's major league teams.",
+      "talk": "Sam Jethroe and the Braves",
+      "talk_days": 4,
+      "holiday": false,
+      "effects": [],
+      "provenance": {
+        "status": "probable",
+        "sources": [
+          {
+            "source_id": "S-SABR-GAMES",
+            "locator": "Game of 21 April 1950, by Bill Nowlin",
+            "finding_id": "F-075"
+          }
+        ],
+        "entered_by": "Claude",
+        "entered_on": "2026-12-22",
+        "read": "Claude, 2026-12-22, through an automated page summary or search excerpt; not yet read by a person"
+      }
+    },
+    {
+      "id": "tl_cooper_1950",
+      "type": "timeline_event",
+      "date": "1950-04-25",
+      "date_precision": "exact",
+      "shown_on": "1950-04-25",
+      "scope": "Boston",
+      "headline": "Celtics draft Chuck Cooper",
+      "text": "The Boston Celtics drafted Chuck Cooper of Duquesne, the first Black player ever drafted by an NBA team.",
+      "talk": "the Celtics drafting Chuck Cooper",
+      "talk_days": 2,
+      "holiday": false,
+      "effects": [],
+      "provenance": {
+        "status": "probable",
+        "sources": [
+          {
+            "source_id": "S-CELTICS-GBH",
+            "locator": "article",
+            "finding_id": "F-076"
+          },
+          {
+            "source_id": "S-BBREF",
+            "locator": "Celtics transactions, 25 April 1950",
+            "finding_id": "F-076"
+          }
+        ],
+        "entered_by": "Claude",
+        "entered_on": "2026-12-22",
+        "read": "Claude, 2026-12-22, through an automated page summary or search excerpt; not yet read by a person"
+      }
+    },
+    {
+      "id": "tl_auerbach_1950",
+      "type": "timeline_event",
+      "date": "1950-04-27",
+      "date_precision": "exact",
+      "shown_on": "1950-04-27",
+      "scope": "Boston",
+      "headline": "The Celtics have a new coach",
+      "text": "The Boston Celtics hired Red Auerbach as head coach.",
+      "talk": "the Celtics' new coach",
+      "talk_days": 3,
+      "holiday": false,
+      "effects": [],
+      "provenance": {
+        "status": "probable",
+        "sources": [
+          {
+            "source_id": "S-BBREF",
+            "locator": "Celtics transactions, 27 April 1950",
+            "finding_id": "F-077"
+          }
+        ],
+        "entered_by": "Claude",
+        "entered_on": "2026-12-22",
+        "read": "Claude, 2026-12-22, through an automated page summary or search excerpt; not yet read by a person"
+      }
+    },
+    {
+      "id": "tl_sox_19_0_1950",
+      "type": "timeline_event",
+      "date": "1950-04-30",
+      "date_precision": "exact",
+      "shown_on": "1950-04-30",
+      "scope": "Boston",
+      "headline": "Red Sox win 19-0",
+      "text": "The Red Sox beat Philadelphia 19 to 0 at Fenway Park, the biggest shutout win in the team's history.",
+      "talk": "the Red Sox winning 19 to 0",
+      "talk_days": 2,
+      "holiday": false,
+      "effects": [],
+      "provenance": {
+        "status": "probable",
+        "sources": [
+          {
+            "source_id": "S-SABR-GAMES",
+            "locator": "Game of 30 April 1950, by Bill Nowlin",
+            "finding_id": "F-078"
+          }
+        ],
+        "entered_by": "Claude",
+        "entered_on": "2026-12-22",
+        "read": "Claude, 2026-12-22, through an automated page summary or search excerpt; not yet read by a person"
+      }
+    },
+    {
+      "id": "tl_malden_council_1950",
+      "type": "timeline_event",
+      "date": "1950-01-01",
+      "date_precision": "year",
+      "shown_on": "1950-05-12",
+      "shown_note": "The source gives only the year, 1950. The day it is mentioned here is the game's choice.",
+      "scope": "Malden",
+      "headline": "Herbert Jackson leads the City Council",
+      "text": "This year Herbert L. Jackson became president of Malden's City Council, the second Black council president in Massachusetts. In 1945 he became the city's first Black councillor.",
+      "talk": "the City Council",
+      "talk_days": 4,
+      "holiday": false,
+      "effects": [],
+      "provenance": {
+        "status": "probable",
+        "sources": [
+          {
+            "source_id": "S-MALDEN-CITY",
+            "locator": "Herbert Jackson entry",
+            "finding_id": "F-079"
+          }
+        ],
+        "entered_by": "Claude",
+        "entered_on": "2026-12-22",
+        "read": "Claude, 2026-12-22, through an automated page summary or search excerpt; not yet read by a person"
+      }
+    },
+    {
+      "id": "tl_memorial_day_1950",
+      "type": "timeline_event",
+      "date": "1950-05-30",
+      "date_precision": "exact",
+      "shown_on": "1950-05-30",
+      "scope": "The country",
+      "headline": "Memorial Day",
+      "text": "Memorial Day, kept on May 30.",
+      "talk": "Memorial Day",
+      "talk_days": 1,
+      "holiday": true,
+      "effects": [
+        {
+          "kind": "day_off"
+        }
+      ],
+      "provenance": {
+        "status": "probable",
+        "sources": [
+          {
+            "source_id": "S-CRS-HOLIDAYS",
+            "locator": "Decoration Day/Memorial Day",
+            "finding_id": "F-080"
+          }
+        ],
+        "entered_by": "Claude",
+        "entered_on": "2026-12-22",
+        "read": "Claude, 2026-12-22, through an automated page summary or search excerpt; not yet read by a person"
+      },
+      "field_provenance": {
+        "effects": {
+          "status": "hypothesis",
+          "sources": [
+            {
+              "source_id": "S-CRS-HOLIDAYS",
+              "locator": "Decoration Day/Memorial Day",
+              "finding_id": "F-080"
+            }
+          ],
+          "reasoning": "The date is documented. That this street's invented employers and the school gave the day off is an assumption for play.",
+          "entered_by": "Claude",
+          "entered_on": "2026-12-22"
+        }
+      }
+    },
+    {
+      "id": "tl_sox_29_4_1950",
+      "type": "timeline_event",
+      "date": "1950-06-08",
+      "date_precision": "exact",
+      "shown_on": "1950-06-08",
+      "scope": "Boston",
+      "headline": "Red Sox 29, Browns 4",
+      "text": "The Red Sox beat the St. Louis Browns 29 to 4 at Fenway Park. No major league team of modern times had scored so many in a game.",
+      "talk": "the Red Sox scoring 29 runs",
+      "talk_days": 4,
+      "holiday": false,
+      "effects": [],
+      "provenance": {
+        "status": "probable",
+        "sources": [
+          {
+            "source_id": "S-SABR-GAMES",
+            "locator": "Game of 8 June 1950, by Bill Nowlin",
+            "finding_id": "F-081"
+          },
+          {
+            "source_id": "S-CRIMSON-1950",
+            "locator": "9 June 1950",
+            "finding_id": "F-081"
+          }
+        ],
+        "entered_by": "Claude",
+        "entered_on": "2026-12-22",
+        "read": "Claude, 2026-12-22, through an automated page summary or search excerpt; not yet read by a person"
+      }
+    },
+    {
+      "id": "tl_korea_1950",
+      "type": "timeline_event",
+      "date": "1950-06-27",
+      "date_precision": "exact",
+      "shown_on": "1950-06-27",
+      "scope": "The world",
+      "headline": "America joins the fighting in Korea",
+      "text": "North Korea invaded South Korea on Sunday. Today President Truman said he has ordered American air and sea forces to help defend the South.",
+      "talk": "the news from Korea",
+      "talk_days": 14,
+      "holiday": false,
+      "effects": [],
+      "provenance": {
+        "status": "probable",
+        "sources": [
+          {
+            "source_id": "S-TRUMAN-PAPERS",
+            "locator": "Statement by the President, 27 June 1950",
+            "finding_id": "F-082"
+          }
+        ],
+        "entered_by": "Claude",
+        "entered_on": "2026-12-22",
+        "read": "Claude, 2026-12-22, through an automated page summary or search excerpt; not yet read by a person"
+      }
+    },
+    {
+      "id": "tl_july_fourth_1950",
+      "type": "timeline_event",
+      "date": "1950-07-04",
+      "date_precision": "exact",
+      "shown_on": "1950-07-04",
+      "scope": "The country",
+      "headline": "Independence Day",
+      "text": "The Fourth of July, a holiday.",
+      "talk": "the Fourth",
+      "talk_days": 1,
+      "holiday": true,
+      "effects": [
+        {
+          "kind": "day_off"
+        }
+      ],
+      "provenance": {
+        "status": "probable",
+        "sources": [
+          {
+            "source_id": "S-CRS-HOLIDAYS",
+            "locator": "Independence Day",
+            "finding_id": "F-083"
+          }
+        ],
+        "entered_by": "Claude",
+        "entered_on": "2026-12-22",
+        "read": "Claude, 2026-12-22, through an automated page summary or search excerpt; not yet read by a person"
+      },
+      "field_provenance": {
+        "effects": {
+          "status": "hypothesis",
+          "sources": [
+            {
+              "source_id": "S-CRS-HOLIDAYS",
+              "locator": "Independence Day",
+              "finding_id": "F-083"
+            }
+          ],
+          "reasoning": "The date is documented. That this street's invented employers and the school gave the day off is an assumption for play.",
+          "entered_by": "Claude",
+          "entered_on": "2026-12-22"
+        }
+      }
+    },
+    {
+      "id": "tl_ted_elbow_1950",
+      "type": "timeline_event",
+      "date": "1950-07-11",
+      "date_precision": "exact",
+      "shown_on": "1950-07-11",
+      "scope": "Boston",
+      "headline": "Ted Williams breaks his elbow",
+      "text": "Ted Williams of the Red Sox broke his elbow catching a ball against the wall in the All-Star Game in Chicago, and played on.",
+      "talk": "Ted Williams's elbow",
+      "talk_days": 4,
+      "holiday": false,
+      "effects": [],
+      "provenance": {
+        "status": "probable",
+        "sources": [
+          {
+            "source_id": "S-SABR-GAMES",
+            "locator": "All-Star Game, 11 July 1950; and game of 28 June 1950",
+            "finding_id": "F-084"
+          }
+        ],
+        "entered_by": "Claude",
+        "entered_on": "2026-12-22",
+        "read": "Claude, 2026-12-22, through an automated page summary or search excerpt; not yet read by a person"
+      }
+    },
+    {
+      "id": "tl_mystic_bridge_1950",
+      "type": "timeline_event",
+      "date": "1950-02-01",
+      "date_precision": "month",
+      "shown_on": "1950-08-14",
+      "shown_note": "The bridge opened in February 1950, before this game begins. The day it is mentioned here is the game's choice.",
+      "scope": "Boston",
+      "headline": "A first summer with the Mystic River Bridge",
+      "text": "The new bridge between Charlestown and Chelsea opened this February, and has changed the drive into Boston from the north.",
+      "talk": "the new bridge",
+      "talk_days": 4,
+      "holiday": false,
+      "effects": [],
+      "provenance": {
+        "status": "probable",
+        "sources": [
+          {
+            "source_id": "S-MIT-TOBIN",
+            "locator": "abstract",
+            "finding_id": "F-085"
+          }
+        ],
+        "entered_by": "Claude",
+        "entered_on": "2026-12-22",
+        "read": "Claude, 2026-12-22, through an automated page summary or search excerpt; not yet read by a person"
+      }
+    },
+    {
+      "id": "tl_labor_day_1950",
+      "type": "timeline_event",
+      "date": "1950-09-04",
+      "date_precision": "exact",
+      "shown_on": "1950-09-04",
+      "scope": "The country",
+      "headline": "Labor Day",
+      "text": "Labor Day, the first Monday in September.",
+      "talk": "Labor Day",
+      "talk_days": 1,
+      "holiday": true,
+      "effects": [
+        {
+          "kind": "day_off"
+        }
+      ],
+      "provenance": {
+        "status": "probable",
+        "sources": [
+          {
+            "source_id": "S-CRS-HOLIDAYS",
+            "locator": "Labor Day",
+            "finding_id": "F-086"
+          }
+        ],
+        "entered_by": "Claude",
+        "entered_on": "2026-12-22",
+        "read": "Claude, 2026-12-22, through an automated page summary or search excerpt; not yet read by a person"
+      },
+      "field_provenance": {
+        "effects": {
+          "status": "hypothesis",
+          "sources": [
+            {
+              "source_id": "S-CRS-HOLIDAYS",
+              "locator": "Labor Day",
+              "finding_id": "F-086"
+            }
+          ],
+          "reasoning": "The date is documented. That this street's invented employers and the school gave the day off is an assumption for play.",
+          "entered_by": "Claude",
+          "entered_on": "2026-12-22"
+        }
+      }
+    },
+    {
+      "id": "tl_smoke_1950",
+      "type": "timeline_event",
+      "date": "1950-09-24",
+      "date_precision": "exact",
+      "shown_on": "1950-09-24",
+      "scope": "New England",
+      "headline": "A strange dark sky",
+      "text": "Smoke from forest fires in western Canada has darkened the sky over much of the northeast, New England included. The sun has looked violet or blue through it.",
+      "talk": "that strange dark sky",
+      "talk_days": 5,
+      "holiday": false,
+      "effects": [
+        {
+          "kind": "dim_sky",
+          "from_minute": 720,
+          "to_minute": 1140
+        }
+      ],
+      "provenance": {
+        "status": "probable",
+        "sources": [
+          {
+            "source_id": "S-SMOKE-CMOS",
+            "locator": "section on the Great Smoke Pall",
+            "finding_id": "F-087"
+          }
+        ],
+        "entered_by": "Claude",
+        "entered_on": "2026-12-22",
+        "read": "Claude, 2026-12-22, through an automated page summary or search excerpt; not yet read by a person"
+      },
+      "field_provenance": {
+        "effects": {
+          "status": "hypothesis",
+          "sources": [
+            {
+              "source_id": "S-SMOKE-CMOS",
+              "locator": "section on the Great Smoke Pall",
+              "finding_id": "F-087"
+            }
+          ],
+          "reasoning": "The source names New England, not Malden, and gives no hours for it. That the sky here was dim that afternoon is a reading for play.",
+          "entered_by": "Claude",
+          "entered_on": "2026-12-22"
+        }
+      }
+    },
+    {
+      "id": "tl_election_1950",
+      "type": "timeline_event",
+      "date": "1950-11-07",
+      "date_precision": "exact",
+      "shown_on": "1950-11-07",
+      "scope": "Massachusetts",
+      "headline": "Governor Dever wins again",
+      "text": "Election day. Governor Paul Dever beat Arthur Coolidge, and Congressman John F. Kennedy easily won another term.",
+      "talk": "the election",
+      "talk_days": 4,
+      "holiday": false,
+      "effects": [],
+      "provenance": {
+        "status": "probable",
+        "sources": [
+          {
+            "source_id": "S-CRIMSON-1950",
+            "locator": "8 November 1950",
+            "finding_id": "F-088"
+          }
+        ],
+        "entered_by": "Claude",
+        "entered_on": "2026-12-22",
+        "read": "Claude, 2026-12-22, through an automated page summary or search excerpt; not yet read by a person"
+      }
+    },
+    {
+      "id": "tl_celtics_home_1950",
+      "type": "timeline_event",
+      "date": "1950-11-09",
+      "date_precision": "exact",
+      "shown_on": "1950-11-09",
+      "scope": "Boston",
+      "headline": "Celtics beat the Lakers at the Garden",
+      "text": "The Celtics beat the Minneapolis Lakers 76 to 71 at Boston Garden.",
+      "talk": "the Celtics beating the Lakers",
+      "talk_days": 3,
+      "holiday": false,
+      "effects": [],
+      "provenance": {
+        "status": "probable",
+        "sources": [
+          {
+            "source_id": "S-BBREF",
+            "locator": "NBA schedule, November 1950",
+            "finding_id": "F-089"
+          }
+        ],
+        "entered_by": "Claude",
+        "entered_on": "2026-12-22",
+        "read": "Claude, 2026-12-22, through an automated page summary or search excerpt; not yet read by a person"
+      }
+    },
+    {
+      "id": "tl_blackout_1950",
+      "type": "timeline_event",
+      "date": "1950-11-19",
+      "date_precision": "exact",
+      "shown_on": "1950-11-19",
+      "scope": "Greater Boston",
+      "headline": "The lights go out",
+      "text": "A power failure this evening blacked out Greater Boston. The electric clocks stopped at 6:22. Power came back about an hour later.",
+      "talk": "the night the lights went out",
+      "talk_days": 4,
+      "holiday": false,
+      "effects": [
+        {
+          "kind": "lights_out",
+          "from_minute": 1102,
+          "to_minute": 1160
+        }
+      ],
+      "provenance": {
+        "status": "probable",
+        "sources": [
+          {
+            "source_id": "S-CRIMSON-1950",
+            "locator": "20 November 1950, \"The Little Man\"",
+            "finding_id": "F-090"
+          },
+          {
+            "source_id": "S-MICHDAILY-1950",
+            "locator": "26 November 1950, p. 6",
+            "finding_id": "F-090"
+          }
+        ],
+        "entered_by": "Claude",
+        "entered_on": "2026-12-22",
+        "read": "Claude, 2026-12-22, through an automated page summary or search excerpt; not yet read by a person"
+      },
+      "field_provenance": {
+        "effects": {
+          "status": "hypothesis",
+          "sources": [
+            {
+              "source_id": "S-CRIMSON-1950",
+              "locator": "20 November 1950, \"The Little Man\"",
+              "finding_id": "F-090"
+            },
+            {
+              "source_id": "S-MICHDAILY-1950",
+              "locator": "26 November 1950, p. 6",
+              "finding_id": "F-090"
+            }
+          ],
+          "reasoning": "The sources say all of the greater Boston area lost power and give times for Cambridge. That Maynard St. was dark for the same minutes is an inference.",
+          "entered_by": "Claude",
+          "entered_on": "2026-12-22"
+        }
+      }
+    },
+    {
+      "id": "tl_thanksgiving_1950",
+      "type": "timeline_event",
+      "date": "1950-11-23",
+      "date_precision": "exact",
+      "shown_on": "1950-11-23",
+      "scope": "Malden",
+      "headline": "Malden 7, Medford 0",
+      "text": "Thanksgiving Day. Malden High beat Medford 7 to 0 in the holiday football game, a rivalry that goes back to 1889.",
+      "talk": "Malden beating Medford",
+      "talk_days": 2,
+      "holiday": true,
+      "effects": [
+        {
+          "kind": "day_off"
+        }
+      ],
+      "provenance": {
+        "status": "probable",
+        "sources": [
+          {
+            "source_id": "S-ADVOCATE",
+            "locator": "entry for 1950",
+            "finding_id": "F-091"
+          },
+          {
+            "source_id": "S-CRS-HOLIDAYS",
+            "locator": "Thanksgiving Day: fourth Thursday in November",
+            "finding_id": "F-091"
+          }
+        ],
+        "entered_by": "Claude",
+        "entered_on": "2026-12-22",
+        "read": "Claude, 2026-12-22, through an automated page summary or search excerpt; not yet read by a person"
+      },
+      "field_provenance": {
+        "effects": {
+          "status": "hypothesis",
+          "sources": [
+            {
+              "source_id": "S-ADVOCATE",
+              "locator": "entry for 1950",
+              "finding_id": "F-091"
+            },
+            {
+              "source_id": "S-CRS-HOLIDAYS",
+              "locator": "Thanksgiving Day: fourth Thursday in November",
+              "finding_id": "F-091"
+            }
+          ],
+          "reasoning": "The date is documented. That this street's invented employers and the school gave the day off is an assumption for play.",
+          "entered_by": "Claude",
+          "entered_on": "2026-12-22"
+        }
+      }
+    },
+    {
+      "id": "tl_great_storm_1950",
+      "type": "timeline_event",
+      "date": "1950-11-25",
+      "date_precision": "exact",
+      "shown_on": "1950-11-25",
+      "scope": "New England",
+      "headline": "A great storm",
+      "text": "Wind of near hurricane force and heavy rain have battered New England. At Blue Hill, near Boston, a gust reached 94 miles an hour.",
+      "talk": "the storm",
+      "talk_days": 7,
+      "holiday": false,
+      "effects": [
+        {
+          "kind": "stay_in",
+          "from_minute": 480,
+          "to_minute": 1440
+        }
+      ],
+      "provenance": {
+        "status": "probable",
+        "sources": [
+          {
+            "source_id": "S-CRIMSON-1950",
+            "locator": "27 November 1950, two reports",
+            "finding_id": "F-092"
+          }
+        ],
+        "entered_by": "Claude",
+        "entered_on": "2026-12-22",
+        "read": "Claude, 2026-12-22, through an automated page summary or search excerpt; not yet read by a person"
+      },
+      "field_provenance": {
+        "effects": {
+          "status": "hypothesis",
+          "sources": [
+            {
+              "source_id": "S-CRIMSON-1950",
+              "locator": "27 November 1950, two reports",
+              "finding_id": "F-092"
+            }
+          ],
+          "reasoning": "The sources describe the Boston area and Cambridge, not Malden. That people here stayed indoors is an assumption for play.",
+          "entered_by": "Claude",
+          "entered_on": "2026-12-22"
+        }
+      }
+    },
+    {
+      "id": "tl_emergency_1950",
+      "type": "timeline_event",
+      "date": "1950-12-15",
+      "date_precision": "exact",
+      "shown_on": "1950-12-16",
+      "shown_note": "The broadcast was late on the evening of December 15; the news is shown the next morning.",
+      "scope": "The country",
+      "headline": "Truman: a national emergency",
+      "text": "President Truman told the country on radio and television last night that he would proclaim a national emergency because of the war in Korea.",
+      "talk": "the President's broadcast",
+      "talk_days": 5,
+      "holiday": false,
+      "effects": [],
+      "provenance": {
+        "status": "probable",
+        "sources": [
+          {
+            "source_id": "S-TRUMAN-PAPERS",
+            "locator": "Radio and television report, 15 December 1950",
+            "finding_id": "F-093"
+          }
+        ],
+        "entered_by": "Claude",
+        "entered_on": "2026-12-22",
+        "read": "Claude, 2026-12-22, through an automated page summary or search excerpt; not yet read by a person"
+      }
+    },
+    {
+      "id": "tl_christmas_1950",
+      "type": "timeline_event",
+      "date": "1950-12-25",
+      "date_precision": "exact",
+      "shown_on": "1950-12-25",
+      "scope": "The country",
+      "headline": "Christmas Day",
+      "text": "Christmas Day, a holiday.",
+      "talk": "Christmas",
+      "talk_days": 2,
+      "holiday": true,
+      "effects": [
+        {
+          "kind": "day_off"
+        }
+      ],
+      "provenance": {
+        "status": "probable",
+        "sources": [
+          {
+            "source_id": "S-CRS-HOLIDAYS",
+            "locator": "Christmas Day",
+            "finding_id": "F-094"
+          }
+        ],
+        "entered_by": "Claude",
+        "entered_on": "2026-12-22",
+        "read": "Claude, 2026-12-22, through an automated page summary or search excerpt; not yet read by a person"
+      },
+      "field_provenance": {
+        "effects": {
+          "status": "hypothesis",
+          "sources": [
+            {
+              "source_id": "S-CRS-HOLIDAYS",
+              "locator": "Christmas Day",
+              "finding_id": "F-094"
+            }
+          ],
+          "reasoning": "The date is documented. That this street's invented employers and the school gave the day off is an assumption for play.",
+          "entered_by": "Claude",
+          "entered_on": "2026-12-22"
+        }
+      }
+    }
+  ]
+}
