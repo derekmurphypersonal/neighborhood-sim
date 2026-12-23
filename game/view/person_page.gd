@@ -115,6 +115,8 @@ func _read_neighbors() -> void:
 		if record["kin"] or (record["a"] != _id and record["b"] != _id):
 			continue
 		var other: String = record["b"] if record["a"] == _id else record["a"]
+		if state.has_moved_away(other):
+			continue
 		var mine: int = record["a_to_b"] if record["a"] == _id else record["b_to_a"]
 		var theirs: int = record["b_to_a"] if record["a"] == _id else record["a_to_b"]
 		_neighbors.append({

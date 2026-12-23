@@ -60,6 +60,9 @@ func _add_member(person_id: String) -> void:
 	who.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	top.add_child(who)
 	words.add_child(_tight(Look.label(Describe.activity(_sim, person), 13, Look.TEAL)))
+	var now: String = People.LifeWords.now(_sim, person_id)
+	if now != "":
+		words.add_child(_tight(Look.label(now.left(1).to_upper() + now.substr(1), 12, Look.CHERRY)))
 	var asks: Array[Dictionary] = Choices.asks(_sim, person_id)
 	var able: Array = asks.filter(func(a: Dictionary) -> bool: return a["reason"] == "")
 	if able.is_empty():

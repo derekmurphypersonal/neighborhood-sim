@@ -1,6 +1,6 @@
 extends Control
-## A question that stops the clock until it is answered: is it work today?
-## It lies over the street with the choices as large buttons. Presentation
+## A question that stops the clock until it is answered: is it work today,
+## or something to decide in the family (life_words.gd). It lies over the street with the choices as large buttons. Presentation
 ## only; play_screen.gd decides when to ask and what an answer does.
 
 signal answered(answer: String)
@@ -8,7 +8,8 @@ signal answered(answer: String)
 const Look := preload("res://view/look.gd")
 const Motion := preload("res://view/motion.gd")
 
-const WIDTH: int = 400
+const WIDTH: int = 440
+const WIDTH_FOR_THREE: int = 560
 
 var _tween: Tween
 
@@ -23,7 +24,8 @@ func is_open() -> bool:
 	return visible
 
 
-## answers is a list of [id, label, hint]; the first is the main one.
+## answers is a list of [id, label, hint] and, when an answer cannot be given,
+## the reason; the first is the main one.
 func ask(title: String, text: String, answers: Array) -> void:
 	for child: Node in get_children():
 		child.queue_free()
@@ -38,7 +40,7 @@ func ask(title: String, text: String, answers: Array) -> void:
 	add_child(middle)
 	var card: PanelContainer = Look.card(20)
 	middle.add_child(card)
-	var width: float = float(Look.px(WIDTH))
+	var width: float = float(Look.px(WIDTH if answers.size() < 3 else WIDTH_FOR_THREE))
 	var column: VBoxContainer = Look.column(8)
 	card.add_child(column)
 	column.add_child(Look.wrapped(title, 22, width, Look.TEAL_DARK, true))
@@ -52,8 +54,12 @@ func ask(title: String, text: String, answers: Array) -> void:
 		row.add_child(side)
 		var button: Button = Look.button(answer[1], func() -> void: _answer(answer[0]), "GoButton" if index == 0 else "", 17)
 		button.custom_minimum_size = Vector2(0, 44)
+		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		var why: String = str(answer[3]) if answer.size() > 3 else ""
+		button.disabled = why != ""
 		side.add_child(button)
-		var hint: Label = Look.wrapped(answer[2], 12, (width - 12.0) / 2.0, Look.INK_SOFT)
+		var each: float = (width - 12.0 * float(answers.size() - 1)) / float(answers.size())
+		var hint: Label = Look.wrapped(answer[2] if why == "" else why, 12, each, Look.INK_SOFT)
 		hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		side.add_child(hint)
 	visible = true

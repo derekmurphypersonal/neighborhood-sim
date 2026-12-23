@@ -4,6 +4,7 @@ extends RefCounted
 
 const People := preload("res://view/people.gd")
 const Describe := preload("res://view/describe.gd")
+const History := preload("res://sim/systems/history.gd")
 
 ## What each way of talking is called on the menu, and what it is like.
 ## The names are the ones the story's texts quote (docs/HANDOFF.md §0).
@@ -68,4 +69,6 @@ static func result(sim: RefCounted, event: Dictionary, word_before: String) -> D
 			made["text"] = text + " " + str(NOW.get(word, ""))
 	elif outcome == "well":
 		made["text"] = text + " You're getting friendlier."
+	if event.has("topic"):
+		made["text"] = "You got talking about %s. %s" % [History.event_by_id(sim.world, event["topic"]).get("talk", "the news"), made["text"]]
 	return made

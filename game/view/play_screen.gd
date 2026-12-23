@@ -46,8 +46,18 @@ const BuildingPage := preload("res://view/building_page.gd")
 const WeekPaper := preload("res://view/week_paper.gd")
 const ScreenFx := preload("res://view/screen_fx.gd")
 const Tips := preload("res://view/tips.gd")
+const SkipCard := preload("res://view/skip_card.gd")
+const AwayPage := preload("res://view/away_page.gd")
+const NewsPage := preload("res://view/news_page.gd")
+const LifeWords := preload("res://view/life_words.gd")
+const MainCharacter := preload("res://sim/systems/main_character.gd")
+const Skip := preload("res://sim/systems/skip.gd")
+const WhileAway := preload("res://sim/reports/while_away.gd")
+const History := preload("res://sim/systems/history.gd")
 
 const MAX_TICKS_PER_FRAME: int = 240
+## While time is passed over, how long each frame may spend simulating.
+const SKIP_MS_A_FRAME: int = 28
 ## The whole screen is the street. With something open on the right, the
 ## middle of the view moves over to what is left of it.
 const MAP_WHOLE: Rect2 = Rect2(0, 0, 1280, 720)
@@ -58,7 +68,7 @@ const HOME_HEIGHT: float = 520.0
 ## The story's facts come from the whole log; often enough, not every frame.
 const STORY_EVERY_MS: int = 200
 ## Orders that send the main character nowhere.
-const STAYING: Array[String] = ["ask", "invite", "take_day_off", "stop"]
+const STAYING: Array[String] = ["ask", "invite", "take_day_off", "stop", "decide"]
 ## How long before a guest is due the player is reminded, in minutes.
 const GUEST_NOTICE_MINUTES: int = 45
 const NIGHT_TIP_MINUTE: int = 22 * 60
@@ -68,6 +78,7 @@ var world_view: WorldView
 var home_view: HomeView
 var pace: Pace = Pace.new()
 var clock_card: ClockCard
+var skip_card: SkipCard
 var you_card: YouCard
 var story_card: StoryCard
 var talk_card: TalkCard
@@ -112,6 +123,15 @@ var _day: int = -1
 var _week: int = 0
 var _map_beside: bool = false
 var _slowed_day: int = -1
+## The stretch of time being passed over (skip.gd), or {}.
+var _skip: Dictionary = {}
+## What the open question is: "work" or "life".
+var _asked: String = ""
+## Lies over the street while time is passed over, so that nothing is clicked.
+var _veil: ColorRect
+var _veil_day: Label
+## Real events of today still to be shown, by ID, until their hour.
+var _news_due: Array[String] = []
 
 
 # --- Setting up ----------------------------------------------------------------
@@ -119,6 +139,8 @@ var _slowed_day: int = -1
 func setup(sim: Simulation) -> void:
 	simulation = sim
 	name = "PlayScreen"
+	if MainCharacter.living_on(sim):
+		Skip.end(sim)  # saved while time was being passed over
 	world_view = WorldView.new()
 	world_view.setup(sim)
 	world_view.main_id = main_id()
@@ -170,6 +192,22 @@ func _build() -> void:
 	_root.add_child(clock_card)
 	clock_card.setup(simulation)
 	clock_card.speed_chosen.connect(choose_speed)
+	_veil = ColorRect.new()
+	_veil.color = Color(Look.TEAL_DARK, 0.82)
+	_veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_veil.mouse_filter = Control.MOUSE_FILTER_STOP
+	_veil.visible = false
+	_veil_day = Look.label("", 40, Look.PAPER, true)
+	_veil_day.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_veil_day.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_veil_day.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_veil.add_child(_veil_day)
+	skip_card = SkipCard.new()
+	skip_card.position = Vector2(12, 78)
+	_root.add_child(skip_card)
+	skip_card.setup()
+	skip_card.skip_chosen.connect(start_skip)
+	skip_card.stop_requested.connect(stop_skip)
 	story_card = StoryCard.new()
 	_root.add_child(story_card)
 	story_card.setup()
@@ -200,10 +238,12 @@ func _build() -> void:
 	ask_card = AskCard.new()
 	_root.add_child(ask_card)
 	ask_card.setup()
-	ask_card.answered.connect(_on_work_answered)
+	ask_card.answered.connect(_on_answered)
 	# Over everything, so that it can be read in every view.
 	badge = PlaceBadge.new()
 	_root.add_child(badge)
+	_root.add_child(_veil)
+	_root.move_child(skip_card, -1)
 	badge.setup(Describe.place(simulation.area, Choices.home_of(simulation)))
 
 
@@ -288,10 +328,15 @@ func picture(picture_size: Vector2i) -> Image:
 
 ## Whether the clock stands still for something on screen, whatever its speed.
 func is_held() -> bool:
-	return covered or in_background or menu.is_open() or sheet.is_open() or ask_card.is_open()
+	return is_skipping() or covered or in_background or menu.is_open() or sheet.is_open() or ask_card.is_open()
 
 
 func _process(delta: float) -> void:
+	if is_skipping():
+		if not covered and not in_background:
+			_pass_time()
+	elif not is_held():
+		_ask_or_tell()
 	if not is_held():
 		_pending += delta * pace.rate(simulation)
 		var ticks: int = mini(int(_pending), MAX_TICKS_PER_FRAME)
@@ -308,6 +353,108 @@ func _process(delta: float) -> void:
 	tips.set_blocked(is_held() or _fx.banner_showing())
 	if _story_due and Time.get_ticks_msec() - _story_ms >= STORY_EVERY_MS:
 		_refresh_story(false)
+
+
+## Passes over time to tomorrow, next week or the next thing that happens.
+func start_skip(kind: String) -> void:
+	if is_held():
+		return
+	waiting = false
+	menu.close()
+	notices.forget_waiting()
+	pace.choose(simulation, 0)
+	_news_due.clear()
+	_skip = Skip.begin(simulation, kind)
+	_veil.visible = true
+	_veil_day.text = Describe.long_date(simulation.clock.day_index)
+	# The street holds still: drawing every passing night would only slow it.
+	world_view.set_process(false)
+	_pending = 0.0
+
+
+func stop_skip() -> void:
+	if is_skipping():
+		_skip["target"] = 0
+
+
+func is_skipping() -> bool:
+	return not _skip.is_empty()
+
+
+## As many minutes as a frame has time for. The street is not drawn walking;
+## only the day goes by.
+func _pass_time() -> void:
+	var until: int = Time.get_ticks_msec() + SKIP_MS_A_FRAME
+	var over: bool = simulation.clock.abs_minute() >= int(_skip["target"])
+	while not over and Time.get_ticks_msec() < until:
+		over = Skip.step(simulation, _skip)
+	skip_card.show_passing(simulation.clock.day_index)
+	_veil_day.text = Describe.long_date(simulation.clock.day_index)
+	if over:
+		_end_skip()
+
+
+func _end_skip() -> void:
+	var done: Dictionary = _skip
+	_skip = {}
+	_veil.visible = false
+	Skip.end(simulation)
+	skip_card.show_choices()
+	pace.start(simulation)
+	pace.choose(simulation, 1)
+	@warning_ignore("integer_division")
+	var from_day: int = int(done["from"]) / 1440
+	for person_id: String in simulation.state.sorted_person_ids():
+		if person_id != main_id():
+			_words[person_id] = People.standing(simulation, person_id)
+	world_view.set_process(true)
+	world_view.after_jump()
+	_seen_events = simulation.state.event_log.size()
+	_day = simulation.clock.day_index
+	_week = WeekSummary.week_start(_day)
+	_was_home = not Choices.at_home(simulation)  # so that the home is shown afresh
+	_after_change(true)
+	_note_news(int(done["first_event"]))
+	var page: AwayPage = AwayPage.new()
+	page.setup(simulation, WhileAway.facts(simulation, done["first_event"], from_day))
+	page.news_chosen.connect(show_news)
+	_open_sheet("While time went by", page, [], "Carry on")
+
+
+## Real events of today that have not been shown yet.
+func _note_news(first_event: int) -> void:
+	var log: Array = simulation.state.event_log
+	for index: int in range(first_event, log.size()):
+		if log[index]["type"] == "news" and int(log[index]["day"]) == simulation.clock.day_index:
+			_news_due.append(log[index]["event_id"])
+
+
+## A choice in the family waits for an answer, and the day's real news for
+## its hour; both only once the main character is up and not in a talk.
+func _ask_or_tell() -> void:
+	var doing: String = Pace.doing(simulation)
+	if waiting or _fx.banner_showing() or doing == "talk" or (doing == "sleep" and simulation.state.main_character()["action"]["started"]):
+		return
+	var question: Dictionary = LifeWords.question(simulation)
+	if not question.is_empty():
+		_asked = "life"
+		pace.skipping = false
+		ask_card.ask(question["title"], question["text"], question["answers"])
+		sound_wanted.emit("notice")
+		return
+	for event_id: String in _news_due:
+		var event: Dictionary = History.event_by_id(simulation.world, event_id)
+		if simulation.clock.minute_of_day >= History.told_from(event):
+			_news_due.erase(event_id)
+			show_news(event_id)
+			return
+
+
+func show_news(event_id: String) -> void:
+	var page: NewsPage = NewsPage.new()
+	page.setup(History.event_by_id(simulation.world, event_id))
+	_news_due.erase(event_id)
+	_open_sheet("In the news", page, [], "Carry on")
 
 
 ## Advances the game by some minutes, stopping early when the player is needed.
@@ -365,6 +512,8 @@ func _new_day() -> void:
 			tips.offer("night")
 		return
 	_day = simulation.clock.day_index
+	_news_due.clear()  # yesterday's
+	_note_news(maxi(simulation.state.event_log.size() - 400, 0))
 	_fx.show_day(_day)
 	var week_now: int = WeekSummary.week_start(_day)
 	if week_now != _week:
@@ -384,6 +533,7 @@ func _on_skip_pressed() -> void:
 
 func _ask_about_work() -> void:
 	pace.work_asked(simulation)
+	_asked = "work"
 	menu.close()
 	var work: Dictionary = simulation.work_today()
 	var pay: String = Describe.money(int(simulation.state.main_character()["daily_wage_cents"]))
@@ -394,7 +544,10 @@ func _ask_about_work() -> void:
 	sound_wanted.emit("notice")
 
 
-func _on_work_answered(answer: String) -> void:
+func _on_answered(answer: String) -> void:
+	if _asked == "life":
+		give({"kind": "decide", "option": answer})
+		return
 	if answer == "off":
 		give({"kind": "take_day_off"})
 	elif not ["talk", "eat", "shop"].has(Pace.doing(simulation)):
@@ -407,7 +560,7 @@ func _on_work_answered(answer: String) -> void:
 ## Gives the main character an order, or says why not. Doing something sets
 ## the clock going if it stood still.
 func give(order: Dictionary) -> void:
-	if _pending < 1.0:
+	if _pending < 1.0 and order["kind"] != "decide":
 		# Partway through a minute's walk: turn from where they are seen to be.
 		order = order.duplicate()
 		order["walked_percent"] = roundi(_pending * 100.0)
@@ -415,7 +568,8 @@ func give(order: Dictionary) -> void:
 	if refusal != "":
 		notices.say(refusal)
 		return
-	world_view.turn_walk(main_id())
+	if order["kind"] != "decide":
+		world_view.turn_walk(main_id())
 	_pending = 1.0  # it begins at once, not at the next minute
 	sound_wanted.emit("order")
 	world_view.clear_pointer()
@@ -488,6 +642,9 @@ func show_me(target: Dictionary) -> void:
 
 ## Shows where someone or something is, from the lists and pages.
 func find(kind: String, id: String) -> void:
+	if kind == "news":
+		show_news(id)
+		return
 	sheet.close()
 	if kind == "person" and simulation.state.people[id]["at"] == Records.AT_OFFMAP:
 		notices.say("%s isn't on the street just now." % Describe.given_name(simulation, id))

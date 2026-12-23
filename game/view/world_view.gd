@@ -34,6 +34,7 @@ signal follow_changed(following: bool)
 const Simulation := preload("res://sim/simulation.gd")
 const Area := preload("res://sim/world/area.gd")
 const Footpaths := preload("res://sim/world/footpaths.gd")
+const History := preload("res://sim/systems/history.gd")
 const Records := preload("res://sim/state/records.gd")
 const SimDate := preload("res://sim/clock/sim_date.gd")
 const FigureArt := preload("res://view/figure_art.gd")
@@ -228,6 +229,9 @@ var _turn: float = 1.0
 ## person_id -> {"line" (PackedVector2Array of places), "total", "base",
 ## "done" (inches along it), "speed", "face"} for each person seen walking.
 var _walkers: Dictionary = {}
+## A power failure, and a storm, from the record of real events.
+var _blackout: bool = false
+var _stormy: bool = false
 ## Everyone outdoors: person_id -> place, and -> screen point of their feet.
 var _places: Dictionary = {}
 var _screen_positions: Dictionary = {}
@@ -505,9 +509,7 @@ func setup(sim: Simulation) -> void:
 	_plan_minimap()
 	_set_map_now(map_rect)
 	for person_id: String in simulation.state.people:
-		var person: Dictionary = simulation.state.people[person_id]
-		_subjects[person_id] = FigureArt.subject(person_id, person["sex"], SimDate.age_on(person["birth_day"], simulation.clock.day_index),
-				person["look"], person["given_name"], person["household_id"])
+		_subjects[person_id] = _make_subject(person_id)
 	_make_layers()
 	_update_light()
 	if _me() != "":
@@ -609,17 +611,43 @@ func _make_layers() -> void:
 	# One figure for each person there is, made now: adding children later
 	# makes the engine renumber them all.
 	for person_id: String in simulation.state.sorted_person_ids():
-		var figure: Figure = Figure.new()
-		figure.person_id = person_id
-		figure.visible = false
-		_stage.add_child(figure)
-		_figures[person_id] = figure
+		_add_figure(person_id)
 	for what: int in SCREEN_LAYERS:
 		_layers.append(_make_layer(WORLD_LAYERS + what, 0, self))
 	_pin = _make_layer(PAINT_PIN, 0, self)
 	# Under the labels and notices, over the street.
 	move_child(_pin, _layers[PAINT_MARKS].get_index())
 	_reindex_until = Engine.get_process_frames() + 3
+
+
+func _add_figure(person_id: String) -> void:
+	var figure: Figure = Figure.new()
+	figure.person_id = person_id
+	figure.visible = false
+	_stage.add_child(figure)
+	_figures[person_id] = figure
+
+
+func _make_subject(person_id: String) -> Dictionary:
+	var person: Dictionary = simulation.state.people[person_id]
+	return FigureArt.subject(person_id, person["sex"], SimDate.age_on(person["birth_day"], simulation.clock.day_index),
+			person["look"], person["given_name"], person["household_id"])
+
+
+## Babies and new neighbors need a figure of their own.
+func _welcome_newcomers() -> void:
+	for person_id: String in simulation.state.people:
+		if not _subjects.has(person_id):
+			_subjects[person_id] = _make_subject(person_id)
+			_add_figure(person_id)
+			_reindex_until = Engine.get_process_frames() + 3
+
+
+## Time has been passed over: everyone is simply where they are now.
+func after_jump() -> void:
+	for past: Dictionary in [_walkers, _places, _seen_at, _seen_talking, _waves, _waves_due, _doors_due, _bubbles]:
+		past.clear()
+	_people_changed = true
 
 
 ## Stacks the world's layers.
@@ -1999,6 +2027,17 @@ func night_amount() -> float:
 	return night_at(simulation.clock.minute_of_day)
 
 
+## How the light of a real event changes the street (docs/YEAR.md §4).
+func _light_of_history() -> void:
+	_blackout = History.is_now(simulation, "lights_out")
+	_stormy = History.is_now(simulation, "stay_in")
+	if History.is_now(simulation, "dim_sky"):
+		_ambient = _ambient.lerp(Color(0.62, 0.45, 0.30), 0.6)
+		_night = maxf(_night, 0.3)  # dark enough for lamps to be lit indoors
+	elif _stormy:
+		_ambient = _ambient.lerp(Color(0.55, 0.60, 0.68), 0.55 * (1.0 - _night))
+
+
 static func night_at(minute_of_day: int) -> float:
 	var minute: float = float(minute_of_day)
 	if minute >= 420.0 and minute <= 1080.0:      # 07:00 to 18:00
@@ -2017,6 +2056,7 @@ func _update_light() -> void:
 	# Moonlight: blue, but light enough that the street stays readable.
 	var dark: Color = Color(0.27, 0.33, 0.60)
 	_ambient = Color.WHITE.lerp(warm, _golden * 0.75).lerp(dark, _night)
+	_light_of_history()
 	var month: int = int(SimDate.from_day_index(simulation.clock.day_index)["month"])
 	_spring = month == 4 or month == 5
 
@@ -2044,6 +2084,7 @@ func _notice_changes() -> void:
 	# People change only when the simulation has moved on.
 	if _people_changed or first_look:
 		_people_changed = false
+		_welcome_newcomers()
 		_inside.clear()
 		for person_id: String in simulation.state.people:
 			var person: Dictionary = simulation.state.people[person_id]
@@ -2430,7 +2471,7 @@ func _refresh_world() -> void:
 	var minute: int = simulation.clock.minute_of_day
 	# The light is taken in steps, so that a slowly changing sky does not
 	# redraw everything every frame.
-	var light: Array = [snappedf(_ambient.r, LIGHT_STEP), snappedf(_ambient.g, LIGHT_STEP), snappedf(_ambient.b, LIGHT_STEP), snappedf(_night, 0.1), _spring]
+	var light: Array = [snappedf(_ambient.r, LIGHT_STEP), snappedf(_ambient.g, LIGHT_STEP), snappedf(_ambient.b, LIGHT_STEP), snappedf(_night, 0.1), _spring, _blackout]
 	if light != _light_now:
 		# A sudden change (a saved game loaded, time skipped) is not spread out.
 		_all_at_once = _light_now.is_empty() or absf(float(light[2]) - float(_light_now[2])) > LIGHT_STEP * 4.0
@@ -2553,7 +2594,7 @@ func _redraw_static(index: int) -> void:
 ## What a house's picture depends on besides the light: lit windows (which
 ## flicker now and then, each house at its own moment), the door, the sign.
 func _building_state(id: String) -> Array:
-	var lit: bool = _night > 0.2 and _anyone_awake(id)
+	var lit: bool = _night > 0.2 and not _blackout and _anyone_awake(id)
 	var flicker: int = -1
 	if lit:
 		@warning_ignore("integer_division")
@@ -2855,7 +2896,7 @@ func _draw_shadows() -> void:
 
 
 func _draw_lamp_pools() -> void:
-	if _night < 0.25:
+	if _night < 0.25 or _blackout:
 		return
 	var strength: float = (_night - 0.25) / 0.75
 	for lamp: Dictionary in _lamps:
@@ -2972,7 +3013,7 @@ func _draw_building(building: Dictionary) -> void:
 	var siding: Color = store_wall(building) if store else _pick(SIDING, id)
 	var roof: Color = Color(0.40, 0.38, 0.36) if store else _pick(ROOFS, id + "roof")
 	var edge: Color = _tint(COLOR_OUTLINE.lerp(siding, 0.35))
-	var lit: bool = _night > 0.2 and _anyone_awake(id)
+	var lit: bool = _night > 0.2 and not _blackout and _anyone_awake(id)
 	var style: Dictionary = _styles.get(id, {})
 	var porch: bool = style.get("porch", false)
 	var door_seen: bool = _faces_viewer(style.get("out", Vector2(0, 1)))
@@ -3543,7 +3584,7 @@ func _draw_dormer(building: Dictionary, rect: Rect2, h: float, rise: float, sidi
 	var d_p: float = minf(half_depth, (zt + peak - h) / rise * half_depth)
 	var side: float = -1.0 if _faces_viewer(-along) else 1.0
 	var edge: Color = _tint(roof.darkened(0.35))
-	var lit: bool = _night > 0.2 and _anyone_awake(building["id"])
+	var lit: bool = _night > 0.2 and not _blackout and _anyone_awake(building["id"])
 	_face(PackedVector2Array([_on_slope(frame, u - side * (w + o), d_f - o, zt - 0.3 * FOOT), _on_slope(frame, u, d_f - o, zt + peak),
 			_on_slope(frame, u, d_p, zt + peak), _on_slope(frame, u - side * (w + o), d_e, zt - 0.3 * FOOT)]), _tint(roof.darkened(0.1)), edge)
 	_face(PackedVector2Array([_on_slope(frame, u + side * w, d_f, zs), _on_slope(frame, u + side * w, d_f, zt), _on_slope(frame, u + side * w, d_t, zt)]),
@@ -4013,7 +4054,7 @@ func _draw_lamp(lamp: Dictionary) -> void:
 	var head: Vector2 = at - Vector2(0, height)
 	_cv.draw_line(at, head, _tint(Color(0.22, 0.22, 0.24)), maxf(1.5, 1.2 * _zoom))
 	_cv.draw_line(head, head + Vector2(3.0 * _zoom, 1.0), _tint(Color(0.22, 0.22, 0.24)), maxf(1.5, 1.2 * _zoom))
-	var lit: bool = _night > 0.25
+	var lit: bool = _night > 0.25 and not _blackout
 	var bulb: Color = Color(1.0, 0.92, 0.62) if lit else _tint(Color(0.85, 0.85, 0.80))
 	if lit:
 		for ring: int in 3:
@@ -4175,7 +4216,22 @@ func _draw_cloud_shadows() -> void:
 
 
 ## Now and then a few small birds cross the sky by day.
+## Rain driven across the street by the wind.
+func _draw_rain() -> void:
+	var now: float = float(Time.get_ticks_msec()) / 1000.0
+	var ink: Color = Color(0.85, 0.90, 0.96, 0.34)
+	for drop: int in 150:
+		var speed: float = 620.0 + float(drop * 37 % 260)
+		var y: float = fposmod(float(drop * 97 % 733) + now * speed, map_rect.size.y + 40.0) - 20.0
+		var x: float = fposmod(float(drop * 211 % 1291) - now * speed * 0.55, map_rect.size.x + 40.0) - 20.0
+		var at: Vector2 = map_rect.position + Vector2(x, y)
+		_cv.draw_line(at, at + Vector2(-9.0, 16.0), ink, 1.1)
+
+
 func _draw_birds() -> void:
+	if _stormy:
+		_draw_rain()
+		return
 	if _night > 0.3:
 		return
 	var now: int = Time.get_ticks_msec()

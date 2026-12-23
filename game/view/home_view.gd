@@ -22,6 +22,7 @@ extends Control
 signal target_clicked(kind: String, id: String, at: Vector2)
 
 const Simulation := preload("res://sim/simulation.gd")
+const History := preload("res://sim/systems/history.gd")
 const Records := preload("res://sim/state/records.gd")
 const SimDate := preload("res://sim/clock/sim_date.gd")
 const FigureArt := preload("res://view/figure_art.gd")
@@ -148,7 +149,7 @@ func refresh() -> void:
 		_first_look = true
 	_night = WorldView.night_at(simulation.clock.minute_of_day)
 	_place_people()
-	var state: Array = [snappedf(_night, 0.05), size]
+	var state: Array = [snappedf(_night, 0.05), size, History.is_now(simulation, "lights_out")]
 	for room: Dictionary in _rooms:
 		state.append(room["beds"].size())
 	for id: String in _people:
@@ -1144,7 +1145,7 @@ func _paint_evening() -> void:
 		return
 	var up: Dictionary = {}
 	for id: String in _people:
-		if _people[id]["bed"] < 0:
+		if _people[id]["bed"] < 0 and not History.is_now(simulation, "lights_out"):
 			up[_people[id]["room"]] = true
 	for gap: Rect2 in _gaps:
 		_c.draw_rect(gap, Color(EVENING, 0.40 * dusk))

@@ -33,7 +33,7 @@ const IDEA: Array[Array] = [
 	["You", "You play one person, who has just moved in with their family. You're at the lower left: what you're doing, what you need, and the money at home."],
 	["What to do", "The card at the upper right has your next step. \"Show me\" points at it. There's no score and nothing is lost by taking your time."],
 	["How to do it", "Click the ground to walk there. Click a person, a house or a room to see what you can do. It happens at once."],
-	["Time", "Play and fast are at the upper left. Asleep or at work, press \"Skip ahead\"."],
+	["Time", "Play and fast are at the upper left. Asleep or at work, press \"Skip ahead\". \"Skip to\" passes over a day, a week, or the time until something happens; it stops if your family needs you."],
 ]
 
 ## Each row: the keys (shown as key caps) and what they do.

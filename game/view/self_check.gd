@@ -18,6 +18,7 @@ const BuildingInfo := preload("res://sim/reports/building_info.gd")
 const PersonPage := preload("res://view/person_page.gd")
 const BuildingPage := preload("res://view/building_page.gd")
 const WeekPaper := preload("res://view/week_paper.gd")
+const Life := preload("res://sim/systems/life.gd")
 const SidePanel := preload("res://view/side_panel.gd")
 const MAIN := preload("res://view/main.gd")
 
@@ -52,6 +53,7 @@ func run(owner_scene: Node) -> void:
 		await _save_and_load()
 		await _covers()
 		await _night_and_work()
+		await _time_goes_by()
 
 	if main.sounds.anything_playing():
 		problems.append("a sound was played")
@@ -452,3 +454,57 @@ func _night_and_work() -> void:
 	_check(await press("Skip ahead"), "at work, there was no Skip ahead to press")
 	await _wait(func() -> bool: return Pace.can_skip(simulation) != "at_work", 60.0, "skipping the working day did not end")
 	_say("asked about work once, went, and skipped to %s" % simulation.clock.describe())
+
+
+# --- Passing over time, choices and real news -----------------------------------------
+
+func _time_goes_by() -> void:
+	var simulation: RefCounted = _screen().simulation
+	for minute: int in 600:
+		if not _screen().is_held() and Pace.doing(simulation) != "talk":
+			break
+		if _screen().sheet.is_open():
+			_screen().sheet.close()
+		elif not _screen().is_held():
+			_screen().advance(1)
+		await frames(1)
+	var day: int = simulation.clock.day_index
+	if not _check(await press("Tomorrow"), "Skip to Tomorrow could not be pressed"):
+		return
+	await frames(2)
+	_check(_screen().is_skipping(), "pressing Tomorrow passed over nothing")
+	_check(find("Stop here") != null, "there is no way to stop while time goes by")
+	_badge("while time goes by")
+	await _wait(func() -> bool: return not _screen().is_skipping(), 90.0, "tomorrow never came")
+	_check(simulation.clock.day_index == day + 1, "tomorrow was not the next day")
+	await seconds(0.4)
+	_check(_screen().sheet.is_open(), "nothing told what happened meanwhile")
+	_badge("over what happened meanwhile")
+	await press("Carry on")
+	_check(await press("Next week"), "Skip to Next week could not be pressed")
+	await seconds(0.5)
+	await press("Stop here")
+	await _wait(func() -> bool: return not _screen().is_skipping(), 10.0, "Stop here did not stop")
+	await press("Carry on")
+	_say("passed over a day, and stopped a week partway on %s" % simulation.clock.describe())
+	if simulation.state.life.is_empty():
+		return
+	for event: Dictionary in simulation.world["timeline"]:
+		_screen().show_news(event["id"])
+		await frames(4)
+		_check(SCREEN.encloses(_screen().sheet.card_rect()), "%s does not fit on the screen" % event["id"])
+	_screen().sheet.close()
+	var member: String = simulation.state.households[simulation.state.player_household_id()]["member_ids"][0]
+	Life._ask(simulation, "better_job", member, "", ["take", "stay"], "stay")
+	var wage: int = simulation.state.people[member]["daily_wage_cents"]
+	for minute: int in 900:
+		if _screen().ask_card.is_open():
+			break
+		if not _screen().is_held():
+			_screen().advance(1)
+		await frames(1)
+	await seconds(0.4)
+	if _check(await press("Take it"), "a choice in the family was not put to the player"):
+		await frames(3)
+		_check(int(simulation.state.people[member]["daily_wage_cents"]) > wage, "taking the better job changed nothing")
+	_say("%d real events fit their page; a choice was put and answered" % simulation.world["timeline"].size())

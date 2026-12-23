@@ -8,6 +8,9 @@ const People := preload("res://view/people.gd")
 
 ## Money matters of the player's own household.
 const HOUSEHOLD: Array[String] = ["payday", "rent_paid", "shopping", "empty_pantry", "household_short_of_money"]
+## Turns in someone's life (sim/systems/life.gd).
+const LIFE: Array[String] = ["fell_ill", "got_better", "better_job", "shorter_hours", "laid_off", "left_job", "found_work", "courting", "engaged", "married",
+		"expecting", "born", "leaving_soon", "moved_away", "finished_school", "started_school"]
 ## Said only when the main character is the one it is about.
 const OWN: Array[String] = ["order_failed", "invitation", "invitation_declined", "guest_arrived", "helped_neighbor", "missed_work", "asked_family"]
 
@@ -20,6 +23,19 @@ static func line(sim: RefCounted, event: Dictionary) -> String:
 	if type == "birthday" and People.is_family(sim, event["person_id"]):
 		return "Happy birthday! " + Describe.event(sim, event)
 	if type == "visit_hosted" and event["household_id"] == sim.state.player_household_id():
+		return Describe.event(sim, event)
+	if type == "chose":
+		return Describe.event(sim, event)
+	if LIFE.has(type):
+		# The family's news, and that of people the main character knows.
+		for field: String in ["person_id", "other_id"]:
+			if sim.state.people.has(event.get(field, "")) and People.have_met(sim, event[field]):
+				return Describe.event(sim, event)
+		if type == "leaving_soon" or type == "moved_away":
+			for member_id: String in sim.state.households[event["household_id"]]["member_ids"]:
+				if People.have_met(sim, member_id):
+					return Describe.event(sim, event)
+	if type == "new_neighbors" or type == "school_out" or type == "school_back":
 		return Describe.event(sim, event)
 	if OWN.has(type) and event.get("person_id", "") == sim.state.main_character_id:
 		if type == "asked_family":

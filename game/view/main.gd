@@ -175,6 +175,10 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		return
 	if screen == null:
 		return
+	if screen.is_skipping():
+		if key == KEY_ESCAPE or key == KEY_SPACE:
+			screen.stop_skip()
+		return
 	match key:
 		KEY_SPACE:
 			screen.toggle_pause()

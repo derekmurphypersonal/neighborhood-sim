@@ -5,6 +5,8 @@ extends RefCounted
 const SimDate := preload("res://sim/clock/sim_date.gd")
 const Records := preload("res://sim/state/records.gd")
 const WeekSummary := preload("res://sim/reports/week_summary.gd")
+const History := preload("res://sim/systems/history.gd")
+const LifeWords := preload("res://view/life_words.gd")
 
 
 static func given_name(sim: RefCounted, person_id: String) -> String:
@@ -182,7 +184,10 @@ static func _talk(sim: RefCounted, entry: Dictionary, rich: bool) -> String:
 	elif least < 0:
 		went = ", a little stiffly"
 	var did: String = "played together" if entry.get("play", false) else ("met and talked" if entry["first_meeting"] else "talked")
-	return "%s and %s %s%s." % [_who(sim, first, rich, true), _who(sim, second, rich), did, went]
+	var about: String = ""
+	if entry.has("topic"):
+		about = " about %s" % str(History.event_by_id(sim.world, entry["topic"]).get("talk", "the news"))
+	return "%s and %s %s%s%s." % [_who(sim, first, rich, true), _who(sim, second, rich), did, about, went]
 
 
 static func _event(sim: RefCounted, entry: Dictionary, rich: bool) -> String:
@@ -246,7 +251,12 @@ static func _event(sim: RefCounted, entry: Dictionary, rich: bool) -> String:
 		"asked_family":
 			var favor: String = {"groceries": "to get the groceries", "come_home": "to come home", "go_out": "to get some air"}.get(entry["request"], "for something")
 			return "%s asked %s %s." % [_who(sim, entry["person_id"], rich, true), _who(sim, entry["other_id"], rich), favor]
-	return str(entry["type"])
+		"news":
+			return "In the news: %s." % str(History.event_by_id(sim.world, entry["event_id"]).get("headline", "")).trim_suffix(".")
+	return LifeWords.event(sim, entry,
+			_who(sim, entry["person_id"], rich, true) if entry.has("person_id") else "",
+			_who(sim, entry["other_id"], rich) if entry.get("other_id", "") != "" else "",
+			_house(sim, entry["household_id"]) if entry.has("household_id") else "")
 
 
 ## "Walter, Carol and you"
@@ -261,7 +271,11 @@ static func event_target(sim: RefCounted, entry: Dictionary) -> Array:
 	match entry["type"]:
 		"conversation":
 			return ["person", entry["b"] if entry["a"] == sim.state.main_character_id else entry["a"]]
-		"payday", "rent_paid", "empty_pantry", "household_short_of_money":
+		"news":
+			return ["news", entry["event_id"]]
+		"school_out", "school_back", "moved_away":
+			return []
+		"payday", "rent_paid", "empty_pantry", "household_short_of_money", "leaving_soon", "new_neighbors":
 			return ["building", sim.state.households[entry["household_id"]]["home_id"]]
 		"invitation", "invitation_declined", "guest_arrived", "visit_hosted":
 			return ["person", entry["guest_id"]]
@@ -296,6 +310,20 @@ static func event_icon(entry: Dictionary) -> String:
 			return "guest"
 		"invitation_declined":
 			return "away"
+		"courting", "engaged", "married":
+			return "friends"
+		"expecting", "born":
+			return "cake"
+		"fell_ill", "got_better":
+			return "plate"
+		"better_job", "found_work", "finished_school":
+			return "coin"
+		"laid_off", "left_job", "shorter_hours":
+			return "short"
+		"new_neighbors", "leaving_soon", "moved_away":
+			return "guest"
+		"news":
+			return "clock"
 		"order_failed":
 			match entry.get("reason", ""):
 				"closed": return "closed"

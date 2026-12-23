@@ -5,6 +5,7 @@ extends RefCounted
 
 const Art := preload("res://view/figure_art.gd")
 const Describe := preload("res://view/describe.gd")
+const LifeWords := preload("res://view/life_words.gd")
 const Records := preload("res://sim/state/records.gd")
 const SimDate := preload("res://sim/clock/sim_date.gd")
 
@@ -90,6 +91,12 @@ static func whereabouts(sim: RefCounted, person_id: String) -> String:
 				return "At your house"
 			return "Out visiting"
 	return "Not on the street just now"
+
+
+## Something about someone's life just now, or where they are.
+static func lately(sim: RefCounted, person_id: String) -> String:
+	var now: String = LifeWords.now(sim, person_id)
+	return now.left(1).to_upper() + now.substr(1) if now != "" else whereabouts(sim, person_id)
 
 
 ## The members of the player's household, the main character first.
