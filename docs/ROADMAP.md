@@ -1,6 +1,6 @@
 # Roadmap and First Playable Milestone
 
-Status: updated 2026-12-22. **M0, M1, M1-P, M1-C, M1-D and M1-E are done and accepted (D-048, D-058, D-068, D-074), and proposals P-030 to P-053 are confirmed (D-075 to D-098). Next is M2, which Derek has not yet authorized.** See [DECISIONS.md](../DECISIONS.md).
+Status: updated 2026-12-22. **M0, M1, M1-P, M1-C, M1-D and M1-E are done and accepted (D-048, D-058, D-068, D-074), and proposals P-030 to P-053 are confirmed (D-075 to D-098). The first stage of M2 (time skips, life events, real events of 1950) is authorized (D-099) and built, and awaits Derek's judgment.** Detail: [YEAR.md](YEAR.md). See [DECISIONS.md](../DECISIONS.md).
 
 Milestones are defined by what a player can do at the end of each, not by which systems exist.
 
@@ -15,8 +15,8 @@ Milestones are defined by what a player can do at the end of each, not by which 
 | M1-C | Neighbors who matter | see friends seek each other, help a neighbor, host a visit; on Fixture Street; no M2 systems | Accepted (D-068) |
 | M1-D | Maynard Street | play the same week on the real Oliver St. end of Maynard St., with fictional residents | Accepted with M1-E (D-074) |
 | M1-E | Your life at 62 Maynard | create one main character and their family, play that one person, and always know what to do next | Accepted (D-074) |
-| M2 | A Year on the Block | play through 1950 continuously, fast-forwarding at will, with birthdays, life events and summaries of skipped time | |
-| M3 | The Decade on the Block | play 1950–1959 on that block, with documented changes arriving on their dates | |
+| M2 | A Year on the Block | play through 1950 continuously, fast-forwarding at will, with birthdays, life events and summaries of skipped time | First stage built (D-099), not yet judged |
+| M3 | The Decade on the Block | play 1950–1959 on that block, with documented changes arriving on their dates | Real events of 1950 brought forward into M2 (D-099) |
 | M4+ | Widening Linden | play on a growing map, block by researched block | |
 
 ## M0: Groundwork

@@ -6,7 +6,7 @@ Instructions for Claude (and any other AI assistant) working in this repository.
 
 An original historical neighborhood life-simulation game set in Linden, Malden, Massachusetts, played through 1950–1959. Real place, fictional people. Gameplay and emergent stories come first; history supplies the stage and must not be falsified.
 
-Current phase: **M1-E, "Your life at 62 Maynard", is accepted (D-074), and every proposal so far is confirmed (D-075 to D-098). The player creates one main character and family at 62 Maynard St. and the whole game follows that person; see `docs/MAIN_CHARACTER.md`. No milestone is in progress: M2 needs Derek's authorization. The game is set on the researched Maynard St. area (D-069); Fixture Street stays for tests and development.** See `docs/ROADMAP.md` and `docs/HANDOFF.md`.
+Current phase: **M1-E, "Your life at 62 Maynard", is accepted (D-074), and every proposal so far is confirmed (D-075 to D-098). The player creates one main character and family at 62 Maynard St. and the whole game follows that person; see `docs/MAIN_CHARACTER.md`. The first stage of M2 (time skips, life events, real events of 1950) is authorized (D-099) and built, see `docs/YEAR.md`; it awaits Derek's judgment, and P-054 to P-060 are proposals. The game is set on the researched Maynard St. area (D-069); Fixture Street stays for tests and development.** See `docs/ROADMAP.md` and `docs/HANDOFF.md`.
 
 ## Read before working
 
@@ -16,7 +16,7 @@ Current phase: **M1-E, "Your life at 62 Maynard", is accepted (D-074), and every
 | Game features or scope | `docs/GAME_DESIGN.md`, `docs/ROADMAP.md` |
 | Anything historical, or anything in `data/historical/` | `docs/HISTORICAL_RESEARCH_PLAN.md`, `docs/research/SOURCES.md`, `docs/research/FINDINGS.md` |
 | Data files or schemas | `docs/WORLD_DATA_MODEL.md` |
-| Clock, aging, life events, timeline | `docs/TIME_AND_LIFECYCLE.md` |
+| Clock, aging, life events, timeline | `docs/TIME_AND_LIFECYCLE.md`, `docs/YEAR.md` |
 | Code structure, dependencies, tests | `docs/ARCHITECTURE.md` |
 
 ## Historical accuracy requirements

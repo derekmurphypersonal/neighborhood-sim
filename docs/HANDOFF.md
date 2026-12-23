@@ -1,8 +1,16 @@
 # Handoff
 
-Last updated: 2026-12-22, by Claude (Opus 5.6). **M1-E is accepted (D-074)** and P-030 to P-053 are confirmed (D-075 to D-098: add 45 to the P-number). Nothing is in progress; the next milestone, M2, awaits Derek's authorization.
+Last updated: 2026-12-22, by Claude (Opus 5.6). **The first stage of M2 is built (D-099) and awaits Derek's judgment:** time skips, life events, everyday happenings and real events of 1950. Read [YEAR.md](YEAR.md). Nothing else is in progress.
 
 This file says what is in progress and what is next. Settled matters are in [DECISIONS.md](../DECISIONS.md) and [ROADMAP.md](ROADMAP.md) and are not repeated here. Read `DECISIONS.md` first, then this.
+
+## 00. Done: M2, first stage, "A Year on the Block"
+
+- **What it is, its rules and its limits:** [YEAR.md](YEAR.md). Proposals P-054 to P-060 and questions Q-022 to Q-024 await Derek.
+- **Where it is:** `sim/systems/skip.gd`, `life.gd`, `history.gd`; `sim/reports/while_away.gd`; `view/skip_card.gd`, `away_page.gd`, `news_page.gd`, `life_words.gd`; data in `historical/timeline/`, `fiction/life/`, `tuning/life.json`; tests in `test_life.gd`.
+- **Checked:** a run from April 1950 to June 1951 by "next event" (84 stops, no errors), the tests, and the self-check, which skips a day, stops a week partway, opens all 24 news pages and answers a choice. The storm, the smoke and the blackout were looked at in pictures.
+- **Not checked by a person:** any of it in play; the sources of the 24 events.
+- **Watch for:** in the test runner a script error in the middle of a test is printed but counts as a failure only if the test had made no checks yet. Look for `SCRIPT ERROR` in the output.
 
 ## 0. Done: M1-E, "Your life at 62 Maynard"
 
@@ -105,11 +113,11 @@ Known from the rounds, not acted on:
 
 ## 3. Test status
 
-Run in the cloud on Linux, Godot 4.7.2 stable, on 2026-12-22 with the new screen. Everything below was run after the last change (the pace of walking and waiting), and every hash is unchanged by the screen work:
+Run in the cloud on Linux, Godot 4.7.2 stable, on 2026-12-22 with M2's first stage:
 
 | Command | Result |
 |---|---|
-| `godot --headless --path game --script res://tests/run_tests.gd` | `217 tests, 6424 checks, 0 failed` (exit 0) |
+| `godot --headless --path game --script res://tests/run_tests.gd` | `237 tests, 8232 checks, 0 failed` (exit 0) |
 | `godot --headless --path game --script res://tools/validate_data.gd` | `Data validation: 0 error(s).` |
 | `xvfb-run -a -s "-screen 0 1600x900x24" godot --path game -- --self-check` (Maynard Street) | `SELF-CHECK  passed` (exit 0) |
 | the same with `--scenario fixture_street_spring_1950` | `SELF-CHECK  passed` (exit 0) |
@@ -117,17 +125,19 @@ Run in the cloud on Linux, Godot 4.7.2 stable, on 2026-12-22 with the new screen
 | `run_days.gd -- --days 3 --seed 1950` | `befd8ee994d735d0764dd647f30cc4ce8462906dc4a462b5c12b2d0b964a6825` |
 | `run_decade.gd -- --seed 1950` | `Events logged: 5388`, `24e2dab9d34093b10e14f0aec0cdf5aa4119d606c99173810e911cd69e7f48aa` |
 | `playtest_week.gd` | `d295cc18bd804e65117dbee2dfca30c5df7658c52a82249ebb88c680b9c976c8` |
-| `run_days.gd -- --days 3 --seed 1950 --scenario maynard_street_spring_1950` | `51b416f252a9c185654ec311624280573cc5122c07a10cc0b46a4995e4c3df87` |
-| `run_decade.gd -- --seed 1950 --scenario maynard_street_spring_1950` | `Events logged: 19314`, `aac710bfdbb2985de7da6d89527e174396b22980cc322b7c4b7f417560f12842` |
-| `playtest_week.gd -- --scenario maynard_street_spring_1950` | `e430acb658f730ebfeba0b9bf36242dcd237dafa76e531d18087500a5cb9f4eb` |
+| `run_days.gd -- --days 3 --seed 1950 --scenario maynard_street_spring_1950` | `b6d379ca05376cdc027a7a41962ab173f65dc115a0ea8d1fb1ce38fbbec5ec03` |
+| `run_decade.gd -- --seed 1950 --scenario maynard_street_spring_1950` | `Events logged: 20838`, `81b831743007d9d6e5669690775df86964af096e5ca9f56f0e396b65e03b8ba4` |
+| `playtest_week.gd -- --scenario maynard_street_spring_1950` | `3ab90d7d774714070294e58e0e0f52b40602131ed47454f0325ee6754d8a7847` |
 
-**Why the hashes changed.** Fixture Street: new fields in the records only. With those fields left out, its state at the end of every day of a week is identical to the state before M1-E, with seeds 1950, 3 and 11; the hunger rule (P-051) never came into play in those runs. Maynard Street: the family moved to No. 62, the game starts at 07:00, and the main character lives by the new rules.
+**Why the hashes changed at M2's first stage.** Only Maynard Street's did: its state now holds life events, and its people have holidays, illnesses and news to talk about.
+
+**At M1-E.** Fixture Street: new fields in the records only. With those fields left out, its state at the end of every day of a week is identical to the state before M1-E, with seeds 1950, 3 and 11; the hunger rule (P-051) never came into play in those runs. Maynard Street: the family moved to No. 62, the game starts at 07:00, and the main character lives by the new rules.
 
 **The unattended week on Maynard Street** (`playtest_week.gd`): nobody starves any more (lowest hunger 10 of 100; before, one resident reached 0); 15 person-hours of hunger below 20 (23 before). The main character left alone goes to work, eats and sleeps, but her company and fun fall to 0, because left alone she looks for neither (MAIN_CHARACTER.md §4): that is the player's part. A week's things to try: 3 of 7 done unattended (5 before).
 
 ## 4. Remaining tasks, in order
 
-1. Derek: say what comes next. M2, "A Year on the Block", is next in the roadmap and is not authorized.
+1. Derek: play a stretch of 1950 and judge it; answer P-054 to P-060 and Q-022 to Q-024.
 2. Optionally check the measured geometry against the overlay picture (§1) and run the checks on the Mac (§3).
 
 Known, not acted on: the storekeeper misses a day's pay on Saturday because she spends too much of it talking (talk does not count as minutes at work; seen before M1-E too); friendship forms more slowly on a street of 53.

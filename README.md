@@ -2,7 +2,7 @@
 
 An original historical neighborhood life-simulation game set in the Linden neighborhood of Malden, Massachusetts, played across the whole decade from 1950 through 1959.
 
-**Status (2026-12-22): M1-E "Your life at 62 Maynard" (D-070) is accepted (D-074): you create one main character and their family and play that one person. M1 is accepted (D-048), the M1-P polish pass is done, and M1-C "Neighbors who matter" is accepted (D-068). M1-D "Maynard Street" (D-069) is built: the game runs on the real Oliver St. end of Maynard St., Linden, as drawn on the Sanborn fire insurance map corrected to March 1951 (with the changes on the 1957 sheet), entered as sourced historical data under `data/historical/`. The street, lots and building exteriors come from that map, each reading with its research status; every resident, household, interior, job, wage and opening hour is invented and labelled so on screen.** The fictional Fixture Street stays for tests and development.
+**Status (2026-12-22): the first stage of M2, "A Year on the Block" (D-099), is built and awaits Derek's judgment: skip through 1950, with life events and real news of the year ([docs/YEAR.md](docs/YEAR.md)). M1-E "Your life at 62 Maynard" (D-070) is accepted (D-074): you create one main character and their family and play that one person. M1 is accepted (D-048), the M1-P polish pass is done, and M1-C "Neighbors who matter" is accepted (D-068). M1-D "Maynard Street" (D-069) is built: the game runs on the real Oliver St. end of Maynard St., Linden, as drawn on the Sanborn fire insurance map corrected to March 1951 (with the changes on the 1957 sheet), entered as sourced historical data under `data/historical/`. The street, lots and building exteriors come from that map, each reading with its research status; every resident, household, interior, job, wage and opening hour is invented and labelled so on screen.** The fictional Fixture Street stays for tests and development.
 
 ## Where to start
 
@@ -14,6 +14,7 @@ An original historical neighborhood life-simulation game set in the Linden neigh
 | Which sources exist and what has been found so far | [docs/research/SOURCES.md](docs/research/SOURCES.md), [docs/research/FINDINGS.md](docs/research/FINDINGS.md), [docs/research/CANDIDATE_BLOCKS.md](docs/research/CANDIDATE_BLOCKS.md) |
 | How the world is represented as data | [docs/WORLD_DATA_MODEL.md](docs/WORLD_DATA_MODEL.md) |
 | How 1950–1959 passes and how people and places change | [docs/TIME_AND_LIFECYCLE.md](docs/TIME_AND_LIFECYCLE.md) |
+| How a year is skipped through, life events and real events | [docs/YEAR.md](docs/YEAR.md) |
 | Engine choice and code structure | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
 | What has been built and what comes next | [docs/ROADMAP.md](docs/ROADMAP.md), [docs/M1_PLAN.md](docs/M1_PLAN.md), [docs/M1_PLAYTEST.md](docs/M1_PLAYTEST.md) |
 | What is in progress right now | [docs/HANDOFF.md](docs/HANDOFF.md) |
@@ -67,7 +68,9 @@ godot --path game
 - **You are one person.** Lower left: your face, what you are doing, your needs, and the household's money. Click it for what you can do.
 - **What to do next** is on the card at the upper right, one step at a time, with a "Show me" button that points it out. Nothing is failed or lost by doing something else.
 - **How to do it:** click the ground to walk there; click a person, a house, or a room in your home to see what you can do. It happens at once.
-- **Time** is at the upper left. The clock stands still while a menu or page is open, asks before work whether you are going, and slows down when you have nothing left to do. Asleep or at work, press "Skip ahead".
+- **Time** is at the upper left. The clock stands still while a menu or page is open, asks before work whether you are going, and slows down when you have nothing left to do. Asleep or at work, press "Skip ahead". **Skip to** passes over time to tomorrow, by a week, or to the next event: your character lives on by themselves meanwhile, it stops when your family needs you, and a page tells what happened.
+- **Life goes on:** after a quiet first week people fall ill and recover, lose and find work, court, marry, have babies and move away. In your own family the game asks you first.
+- **Real history:** 24 events of 1950 appear as news on their day, marked REAL HISTORY with their source; neighbors talk about them, and a few are felt on the street.
 - **The buttons at the lower right** open one thing at a time: Home (it also opens by itself when you come in), Family (what they are doing and what you can ask of them), Neighbors (whom you know), News, This week (the paper about your week), and Menu. Esc or a second press closes it.
 
 | Key or action | What it does |
@@ -86,7 +89,7 @@ godot --path game
 - **Settings:** music and sound volume, full screen, text size, names on the street, tips, pause in the background. They are kept in the engine's per-user data folder.
 - **Saving:** there is one saved game, in the engine's per-user data folder, replaced each time you save from the menu.
 
-All money in the game is invented for play and is not a historical price, wage or rent. There is no ending yet: the game is built and tuned for one week, though it carries on after it.
+All money in the game is invented for play and is not a historical price, wage or rent. There is no ending yet. The news covers 1950; life on the street carries on after it.
 
 ### Run the automated tests
 
@@ -94,7 +97,7 @@ All money in the game is invented for play and is not a historical price, wage o
 godot --headless --path game --script res://tests/run_tests.gd
 ```
 
-Prints one line per test and a summary (currently `215 tests, 6414 checks, 0 failed`; it takes about four minutes). The process exits with code 0 if all tests pass and 1 if any fail. To run only some test files, add a name filter: `-- save_load`.
+Prints one line per test and a summary (currently `237 tests, 8232 checks, 0 failed`; it takes about five minutes). The process exits with code 0 if all tests pass and 1 if any fail. To run only some test files, add a name filter: `-- save_load`.
 
 ### Check the main scene without playing
 
@@ -120,7 +123,7 @@ Needs a display (on Linux, prefix `xvfb-run`). Starts a new game, runs the given
 godot --headless --path game --script res://tools/run_days.gd -- --days 3 --seed 1950
 ```
 
-Prints the conversations that happened, how neighbors now regard each other, and a state hash. The command-line tools run Fixture Street unless told otherwise, so their reference hashes stay comparable. With seed 1950 and 3 days the hash should be `befd8ee994d735d0764dd647f30cc4ce8462906dc4a462b5c12b2d0b964a6825` (since M1-E, 2026-12-22). On Maynard Street (`-- --days 3 --seed 1950 --scenario maynard_street_spring_1950`) it should be `51b416f252a9c185654ec311624280573cc5122c07a10cc0b46a4995e4c3df87` (since M1-E, 2026-12-22).
+Prints the conversations that happened, how neighbors now regard each other, and a state hash. The command-line tools run Fixture Street unless told otherwise, so their reference hashes stay comparable. With seed 1950 and 3 days the hash should be `befd8ee994d735d0764dd647f30cc4ce8462906dc4a462b5c12b2d0b964a6825` (since M1-E, 2026-12-22). On Maynard Street (`-- --days 3 --seed 1950 --scenario maynard_street_spring_1950`) it should be `b6d379ca05376cdc027a7a41962ab173f65dc115a0ea8d1fb1ce38fbbec5ec03` (since M2's first stage, 2026-12-22).
 
 ### Run the whole decade headless
 
@@ -128,9 +131,9 @@ Prints the conversations that happened, how neighbors now regard each other, and
 godot --headless --path game --script res://tools/run_decade.gd -- --seed 1950
 ```
 
-Advances from 1 January 1950 to the end of 1959 day by day and prints `Events logged: 5388` and a state hash. With seed 1950 the hash should be `24e2dab9d34093b10e14f0aec0cdf5aa4119d606c99173810e911cd69e7f48aa` (since M1-E, 2026-12-22). On Maynard Street (`-- --seed 1950 --scenario maynard_street_spring_1950`) it prints `Events logged: 19314` and the hash `aac710bfdbb2985de7da6d89527e174396b22980cc322b7c4b7f417560f12842` (since M1-E, 2026-12-22; the area's records are those valid on the scenario's start date for the whole run, so No. 63 never appears, P-038). The same seed always gives the same hash.
+Advances from 1 January 1950 to the end of 1959 day by day and prints `Events logged: 5388` and a state hash. With seed 1950 the hash should be `24e2dab9d34093b10e14f0aec0cdf5aa4119d606c99173810e911cd69e7f48aa` (since M1-E, 2026-12-22). On Maynard Street (`-- --seed 1950 --scenario maynard_street_spring_1950`) it prints `Events logged: 20838` and the hash `81b831743007d9d6e5669690775df86964af096e5ca9f56f0e396b65e03b8ba4` (since M2's first stage, 2026-12-22; the area's records are those valid on the scenario's start date for the whole run, so No. 63 never appears, P-038). The same seed always gives the same hash.
 
-M1-E changed every hash. On Fixture Street people do exactly what they did before (checked over a week with three seeds, leaving out the new fields); only the records gained fields: a person's sex, look, role and job, the main character and their day off, and how a conversation went. On Maynard Street the family lives at No. 62, the game starts at 07:00, and the player's household has a main character.
+M2's first stage changed only Maynard Street's hashes (life events, news, holidays); Fixture Street has none of these and its hashes are as they were. M1-E changed every hash. On Fixture Street people do exactly what they did before (checked over a week with three seeds, leaving out the new fields); only the records gained fields: a person's sex, look, role and job, the main character and their day off, and how a conversation went. On Maynard Street the family lives at No. 62, the game starts at 07:00, and the player's household has a main character.
 
 ### Measure the first week
 
@@ -138,7 +141,7 @@ M1-E changed every hash. On Fixture Street people do exactly what they did befor
 godot --headless --path game --script res://tools/playtest_week.gd
 ```
 
-Runs the scenario's first week with nobody giving orders and prints where the time went, how low each need fell, how many conversations there were, and each household's money. With the scenario's own seed (1950) the hash at the end should be `d295cc18bd804e65117dbee2dfca30c5df7658c52a82249ebb88c680b9c976c8` (since M1-E, 2026-12-22). On Maynard Street (`-- --scenario maynard_street_spring_1950`) it should be `e430acb658f730ebfeba0b9bf36242dcd237dafa76e531d18087500a5cb9f4eb` (since M1-E, 2026-12-22). It also prints the M1-C figures: calls at friendly and other households, sitting out beside a Friend, children playing together, and the week's things to try. Add `-- --scripted` to run the week and a day again with a player bringing meals to a neighbor and inviting one over, and print what changed (its own hash is printed separately; the last line is still the unattended week's). It measures the simulation; it is not a substitute for a person playing.
+Runs the scenario's first week with nobody giving orders and prints where the time went, how low each need fell, how many conversations there were, and each household's money. With the scenario's own seed (1950) the hash at the end should be `d295cc18bd804e65117dbee2dfca30c5df7658c52a82249ebb88c680b9c976c8` (since M1-E, 2026-12-22). On Maynard Street (`-- --scenario maynard_street_spring_1950`) it should be `3ab90d7d774714070294e58e0e0f52b40602131ed47454f0325ee6754d8a7847` (since M2's first stage, 2026-12-22). It also prints the M1-C figures: calls at friendly and other households, sitting out beside a Friend, children playing together, and the week's things to try. Add `-- --scripted` to run the week and a day again with a player bringing meals to a neighbor and inviting one over, and print what changed (its own hash is printed separately; the last line is still the unattended week's). It measures the simulation; it is not a substitute for a person playing.
 
 ### Play the story without a player
 

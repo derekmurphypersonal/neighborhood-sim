@@ -32,11 +32,13 @@ There is no mandatory structure of chapters, seasons or turns. The player decide
 - **Fast-forward can stop itself.** Events above an importance threshold that involve the player's household interrupt fast-forward so the player can respond. The threshold is a setting.
 - **Nothing is skipped; it is simulated more coarsely** (see §3).
 
+**As built (M2, first stage):** skip to tomorrow, next week or the next event (D-103). For now every minute is simulated during a skip, not more coarsely, because a day takes only about a second (P-054). The main character lives on by themselves meanwhile. What stops a skip is a fixed list, not a setting: [YEAR.md §2](YEAR.md).
+
 ### Summaries
 
 Whenever the player has passed over a stretch of time, the game can present a summary of what happened in their household and around the neighborhood. Summaries are generated from the life-event log (§7), the same log that feeds residents' memories, so a summary never reports something that did not happen in the simulation.
 
-**As built (M1-B):** the first summary is the week summary. When the clock passes into a new Monday, the game opens a summary of the player's household's Monday-to-Sunday week, and the player can open the current week's so far at any time. It is computed from the event log alone (plus who is in the household): wages and other income, rent paid and still owed, groceries, days of work missed, days with an empty pantry, times the household was short of money, conversations with people outside the household and how regard changed, first meetings, and birthdays. It changes nothing in the simulation (P-021). Summaries of skipped time under fast-forward wait for fast-forward itself (M2).
+**As built (M1-B):** the first summary is the week summary. When the clock passes into a new Monday, the game opens a summary of the player's household's Monday-to-Sunday week, and the player can open the current week's so far at any time. It is computed from the event log alone (plus who is in the household): wages and other income, rent paid and still owed, groceries, days of work missed, days with an empty pantry, times the household was short of money, conversations with people outside the household and how regard changed, first meetings, and birthdays. It changes nothing in the simulation (P-021). Since M2's first stage a page about skipped time follows every skip (`sim/reports/while_away.gd`).
 
 ## 3. Levels of detail *(confirmed requirements D-026, D-027, D-028)*
 
@@ -120,6 +122,8 @@ Not every transition falls on a birthday. A stage changes on the birthday that c
 
 These apply to every household, not only the player's (D-014): other residents have their own routines, goals, finances, relationships and life events, and those proceed whether or not the player is watching.
 
+**As built (M2, first stage):** birth, starting and finishing school, courtship and marriage, getting, changing and losing a job, illness and recovery, moving away and moving in. Not built: leaving home other than by marriage, retirement, death (none in 1950, D-101), buying a home. In the player's family the game asks first (D-100). Rules: [YEAR.md §3](YEAR.md).
+
 ### Where the numbers come from
 
 Every rate that drives a life event is labeled in `data/tuning/` as one of:
@@ -156,6 +160,8 @@ A timeline event is data: a date, a description with provenance, and a list of e
 ### Divergence keeps its provenance *(confirmed requirement, D-024)*
 
 If play departs from an anchored record, the historical record is **not edited**. A divergence entry is added to the simulation state that points to the historical record, states what the record documents (with its sources), what happened in this playthrough instead, when, and why. The player can always see both: what the record says and what their neighborhood did. Details in [WORLD_DATA_MODEL.md §8](WORLD_DATA_MODEL.md).
+
+**As built:** 24 events of 1950 (`data/historical/timeline/1950.json`), shown as news, talked about, and in a few cases felt in daily life ([YEAR.md §4](YEAR.md)). All are external events of the fixed kind.
 
 No timeline events have been verified yet. One lead from the first research pass illustrates the idea: the reported end of passenger trains through Linden in May 1958 (F-013 in [research/FINDINGS.md](research/FINDINGS.md)). If confirmed, residents who commute by train would have to find another way to work that spring.
 

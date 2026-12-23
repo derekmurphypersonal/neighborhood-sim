@@ -72,13 +72,15 @@ Listed in the order they are expected to be built. Each must justify itself by w
 | Your own family | The people at No. 62 are mine: I named them and chose how they look | M1-E (D-073, P-048) | `family.gd`, with twelve invented occupations to choose from; any adult job is open to anyone. The creation screen (`view/create_family.gd`): you, your family, moving in |
 | The settling-in story | I always know one thing to do next, why, and how | M1-E (P-052) | A week's steps from the first breakfast to a Sunday meal, fitted to the family, then daily suggestions; nothing is failed. Worked out read-only from the log |
 | Life-event log and summaries | "While you were away" news; residents' memories | M1 (log), M2 (summaries) | The log; the end-of-week summary for the player's household (P-021). No summaries of skipped time yet. |
-| Lifecycle | Birthdays, growing up, births, marriage, death, moving | M2 | Birthdays only |
+| Lifecycle | Birthdays, growing up, births, marriage, moving, illness that passes; choices when it is my family | M2 | Built except growing old and death (P-055, P-056, [YEAR.md](YEAR.md) §3); nobody dies in 1950 (D-101) |
+| Everyday happenings | Small things to decide: a lost dog, a leaking sink, a school play | M2 (P-057) | Twelve, each with two or three answers |
+| Passing over time | "Skip to tomorrow, next week or the next event", and a page about what happened meanwhile | M2 (D-103, P-054) | Built; every minute is simulated |
 | Detail levels | A neighborhood that carries on out of sight without slowing the game | M2 | Close and abstract levels; money agrees between them only roughly (P-020). No routine level or hand-off. |
-| Employment | Getting, losing and changing jobs; commuting | M2 | Fixed jobs from the scenario only |
+| Employment | Getting, losing and changing jobs; commuting | M2 | Lost jobs, better jobs, shorter hours, looking for work, a first job after school (P-055). No employers |
 | Businesses | Shops with owners, staff, customers and fortunes | M2 | One store with a storekeeper and customers; no fortunes. On Maynard St. it is the store mapped at 178 Oliver St., named only by that description, with invented kind and hours (P-039) |
 | Hosting a neighbor | Invite a neighbor you know over for an evening hour: they may send regrets, or come in, eat a meal from your pantry, and leave everyone at home in better company and on warmer terms | M1-C (D-063) | "Invite over" from their menu (greyed with the reason when not allowed): 19:00 today if asked before 17:00, otherwise tomorrow; one invitation at a time, saved; regrets if away, asleep by timetable or no longer on speaking terms; one hour in the player's living room, shown in the home cutaway as "(guest)"; one meal from the pantry; company and fun for the household at home; an hour's conversation settled with each host present. A note in the household panel, feed lines, a story card when the guest arrives |
 | Community events | Recurring traditions and one-off gatherings | M2 | Not started |
-| Historical timeline | Documented changes arrive on their dates | M3 | Not started |
+| Historical timeline | Documented changes arrive on their dates; real news of the day, talked about by neighbors, sometimes felt in daily life | M3, part in M2 (D-099) | 24 real events of 1950, all `probable` (P-058 to P-060, [YEAR.md](YEAR.md) §4); no changes to buildings yet |
 | Neighborhood memory | Reputation, gossip, shared history | M4 | Not started |
 
 ### Residents
