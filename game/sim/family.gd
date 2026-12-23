@@ -9,6 +9,7 @@ extends RefCounted
 ## A saved game holds its people itself and does not need the family again.
 
 const SimDate := preload("res://sim/clock/sim_date.gd")
+const Economy := preload("res://sim/systems/economy.gd")
 
 const MAX_MEMBERS: int = 6
 const NAME_MAX_LENGTH: int = 20
@@ -150,9 +151,11 @@ static func apply(world: Dictionary, family: Dictionary) -> Dictionary:
 	var size: int = (family["members"] as Array).size()
 	household["name"] = "%s household" % family_name
 	household["pantry_meals"] = size * int(tuning["family_pantry_meals_each"])
-	# Enough to live on: what wages do not cover of the rent and the food.
+	# Enough to live on: what wages do not cover of the rent, food and bills.
 	var needed: int = int(household["weekly_rent_cents"]) + int(tuning["family_spare_cents"]) \
 			+ size * int(tuning["meals_per_person_per_day"]) * DAYS_PER_WEEK * int(tuning["meal_price_cents"])
+	if world["scenario"].get("household_bills", false):
+		needed += Economy.usual_weekly_bills(tuning, size)
 	household["other_weekly_income_cents"] = maxi(needed - weekly_wages, 0)
 	var households: Array = []
 	for other: Dictionary in world["households"]:

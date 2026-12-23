@@ -254,10 +254,11 @@ static func _courtship_of(sim: RefCounted, person_id: String) -> String:
 	return ""
 
 
-## Pairs who could begin courting: a man and a woman of different households,
-## near enough in age, on friendly terms. with_family: pairs with one of the
+## Pairs who could begin courting: two grown-ups of different households, near
+## enough in age, on friendly terms; two women or two men if alike, otherwise
+## a woman and a man. Everything after that is the same (D-112). with_family: pairs with one of the
 ## player's family in them (first in the pair); otherwise neighbors only.
-static func _could_court(sim: RefCounted, with_family: bool) -> Array:
+static func _could_court(sim: RefCounted, with_family: bool, alike: bool) -> Array:
 	var free: Array = sim.state.sorted_person_ids().filter(func(id: String) -> bool:
 		return _is_free_to_court(sim, id) and not sim.state.life["leaving"].has(sim.state.people[id]["household_id"]))
 	var pairs: Array = []
@@ -267,12 +268,17 @@ static func _could_court(sim: RefCounted, with_family: bool) -> Array:
 			var two: Dictionary = sim.state.people[b]
 			if _is_family(sim, a) != with_family or _is_family(sim, b) or (not with_family and a >= b):
 				continue
-			if one["household_id"] == two["household_id"] or one["sex"] == two["sex"] or one["sex"] == "" or two["sex"] == "":
+			if one["household_id"] == two["household_id"] or (one["sex"] == two["sex"]) != alike or one["sex"] == "" or two["sex"] == "":
 				continue
 			if absi(_age(sim, a) - _age(sim, b)) <= int(sim.tuning["court_age_gap"]) \
 					and sim.state.mutual_regard(a, b) >= int(sim.tuning["regard_friendly"]):
 				pairs.append([a, b])
 	return pairs
+
+
+## Which sort of courtship may begin this time (same_sex_percent).
+static func _alike(sim: RefCounted, generator: RandomNumberGenerator) -> bool:
+	return generator.randi_range(1, 100) <= int(sim.tuning["same_sex_percent"])
 
 
 static func _begin_courting(sim: RefCounted, a: String, b: String) -> void:
@@ -344,12 +350,20 @@ static func _set_up_home(sim: RefCounted, a: String, b: String, own_home: bool) 
 
 # --- Babies ------------------------------------------------------------------------
 
+## Two women or two men adopt; the first of them by ID stands for both where
+## a mother otherwise does.
+static func adopts(sim: RefCounted, person_id: String) -> bool:
+	var other: String = sim.state.life["partners"].get(person_id, "")
+	return other != "" and sim.state.people[person_id]["sex"] != "" and sim.state.people[person_id]["sex"] == sim.state.people[other]["sex"]
+
+
 static func _could_expect(sim: RefCounted, family: bool) -> Array[String]:
 	var found: Array[String] = []
 	var life: Dictionary = sim.state.life
 	for person_id: String in _sorted(life["partners"]):
 		var person: Dictionary = sim.state.people[person_id]
-		if person["sex"] != "female" or life["gone_people"].has(person_id) or life["expecting"].has(person_id) \
+		if (person_id > life["partners"][person_id] if adopts(sim, person_id) else person["sex"] != "female") \
+				or life["gone_people"].has(person_id) or life["expecting"].has(person_id) \
 				or _is_family(sim, person_id) != family or life["leaving"].has(person["household_id"]):
 			continue
 		var age: int = _age(sim, person_id)
@@ -367,7 +381,7 @@ static func _could_expect(sim: RefCounted, family: bool) -> Array[String]:
 static func _expect(sim: RefCounted, mother_id: String) -> void:
 	var other: String = sim.state.life["partners"][mother_id]
 	sim.state.life["expecting"][mother_id] = {"other_id": other, "due": sim.clock.day_index + int(sim.tuning["expect_told_days"])}
-	_log(sim, "expecting", 2, mother_id, {"other_id": other, "due_day": sim.state.life["expecting"][mother_id]["due"]})
+	_log(sim, "expecting", 2, mother_id, {"other_id": other, "due_day": sim.state.life["expecting"][mother_id]["due"], "adopted": int(adopts(sim, mother_id))})
 
 
 static func _births(sim: RefCounted, generator: RandomNumberGenerator) -> void:
@@ -392,7 +406,7 @@ static func _births(sim: RefCounted, generator: RandomNumberGenerator) -> void:
 			baby["role"] = "child" if [mother_id, due["other_id"]].has(sim.state.main_character_id) else "relative"
 			baby["job_id"] = LITTLE
 		_settle_in(sim, baby)
-		_log(sim, "born", 3, baby["id"], {"other_id": mother_id})
+		_log(sim, "born", 3, baby["id"], {"other_id": mother_id, "partner_id": due["other_id"], "adopted": int(adopts(sim, mother_id))})
 		if family and life["choice"].is_empty():
 			var offered: Array[String] = []
 			for index: int in 3:
@@ -584,7 +598,7 @@ static func _new_things(sim: RefCounted, generator: RandomNumberGenerator) -> vo
 		else:
 			_change_wage(sim, _pick(generator, workers), int(sim.tuning["raise_cents"]))
 	if _chance(sim, generator, "court_per_mille"):
-		var pairs: Array = _could_court(sim, false)
+		var pairs: Array = _could_court(sim, false, _alike(sim, generator))
 		if not pairs.is_empty():
 			var pair: Array = _pick(generator, pairs)
 			_begin_courting(sim, pair[0], pair[1])
@@ -661,7 +675,7 @@ static func _ask_family(sim: RefCounted, generator: RandomNumberGenerator) -> vo
 		# The question is for the couple the player is one of.
 		if [mother_id, life["partners"][mother_id]].has(sim.state.main_character_id):
 			kinds.append(["baby", mother_id, life["partners"][mother_id], ["yes", "not_now"], "not_now"])
-	for pair: Array in _could_court(sim, true):
+	for pair: Array in _could_court(sim, true, _alike(sim, generator)):
 		kinds.append(["court", pair[0], pair[1], ["yes", "no"], "no"])
 	kinds = kinds.filter(func(one: Array) -> bool:
 		return sim.clock.day_index - int(life["asked"].get(one[0], -1000)) >= int(ASK_AGAIN.get(one[0], 30)))

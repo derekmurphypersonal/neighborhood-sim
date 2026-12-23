@@ -197,6 +197,8 @@ static func _event(sim: RefCounted, entry: Dictionary, rich: bool) -> String:
 		"birthday":
 			return "%s turned %d." % [_who(sim, entry["person_id"], rich, true), entry["age"]]
 		"household_short_of_money":
+			if entry["reason"] == "heating":
+				return "%s could not pay all of the heating: the house is chilly." % _capital(_house(sim, entry["household_id"]))
 			return "%s is short of money for %s." % [_capital(_house(sim, entry["household_id"])), entry["reason"]]
 		"payday":
 			var other: String = "" if entry["other_cents"] == 0 else " and %s besides" % money(entry["other_cents"])
@@ -204,6 +206,9 @@ static func _event(sim: RefCounted, entry: Dictionary, rich: bool) -> String:
 		"rent_paid":
 			var paid: String = "Rent day: %s paid %s" % [_house(sim, entry["household_id"]), money(entry["paid_cents"])]
 			return paid + (" and still owes %s." % money(entry["short_cents"]) if entry["short_cents"] > 0 else ".")
+		"bill_paid":
+			var bill: String = {"heating": "Heating", "clothes": "Clothes and things for the house"}[entry["bill"]]
+			return "%s: %s paid %s." % [bill, _house(sim, entry["household_id"]), money(entry["paid_cents"])]
 		"shopping":
 			if entry["meals"] < entry["wanted_meals"]:
 				return "%s could afford only %d of %d meals at the store (%s)." % [
@@ -275,7 +280,7 @@ static func event_target(sim: RefCounted, entry: Dictionary) -> Array:
 			return ["news", entry["event_id"]]
 		"school_out", "school_back", "moved_away":
 			return []
-		"payday", "rent_paid", "empty_pantry", "household_short_of_money", "leaving_soon", "new_neighbors":
+		"payday", "rent_paid", "bill_paid", "empty_pantry", "household_short_of_money", "leaving_soon", "new_neighbors":
 			return ["building", sim.state.households[entry["household_id"]]["home_id"]]
 		"invitation", "invitation_declined", "guest_arrived", "visit_hosted":
 			return ["person", entry["guest_id"]]
@@ -294,7 +299,7 @@ static func event_icon(entry: Dictionary) -> String:
 			return "cake"
 		"payday":
 			return "coin"
-		"rent_paid":
+		"rent_paid", "bill_paid":
 			return "rent"
 		"shopping":
 			return "basket"

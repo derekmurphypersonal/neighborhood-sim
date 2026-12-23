@@ -243,7 +243,6 @@ func _build() -> void:
 	badge = PlaceBadge.new()
 	_root.add_child(badge)
 	_root.add_child(_veil)
-	_root.move_child(skip_card, -1)
 	badge.setup(Describe.place(simulation.area, Choices.home_of(simulation)))
 
 
@@ -366,6 +365,7 @@ func start_skip(kind: String) -> void:
 	_news_due.clear()
 	_skip = Skip.begin(simulation, kind)
 	_veil.visible = true
+	_root.move_child(skip_card, -1)  # its Stop must be over the veil
 	_veil_day.text = Describe.long_date(simulation.clock.day_index)
 	# The street holds still: drawing every passing night would only slow it.
 	world_view.set_process(false)
@@ -398,6 +398,7 @@ func _end_skip() -> void:
 	var done: Dictionary = _skip
 	_skip = {}
 	_veil.visible = false
+	_root.move_child(skip_card, clock_card.get_index() + 1)  # under the sheets again
 	Skip.end(simulation)
 	skip_card.show_choices()
 	pace.start(simulation)

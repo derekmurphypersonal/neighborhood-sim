@@ -46,7 +46,7 @@ static func own_line(sim: RefCounted, facts: Dictionary) -> String:
 		for person_id: String in facts["met"]:
 			names.append(Describe.given_name(sim, person_id))
 		parts[0] += " and met %s" % ", ".join(names.slice(0, 5)) + (" and others" if names.size() > 5 else "")
-	parts.append("%s came in, and %s went on rent and food" % [Describe.money(facts["income_cents"]), Describe.money(facts["spent_cents"])])
+	parts.append("%s came in, and %s went on rent, food and bills" % [Describe.money(facts["income_cents"]), Describe.money(facts["spent_cents"])])
 	return ". ".join(PackedStringArray(parts)) + "."
 
 

@@ -9,6 +9,9 @@ const SaveGame := preload("res://sim/io/save_game.gd")
 const DataValidator := preload("res://sim/io/data_validator.gd")
 const Life := preload("res://sim/systems/life.gd")
 const History := preload("res://sim/systems/history.gd")
+const Family := preload("res://sim/family.gd")
+const People := preload("res://view/people.gd")
+const Economy := preload("res://sim/systems/economy.gd")
 const Skip := preload("res://sim/systems/skip.gd")
 const Behavior := preload("res://sim/systems/behavior.gd")
 const WhileAway := preload("res://sim/reports/while_away.gd")
@@ -298,3 +301,98 @@ func test_weeks_with_life_events_are_reproducible_and_save_exactly() -> void:
 	check(not _has_fraction(restored.to_save()), "whole numbers only")
 	for event: Dictionary in restored.state.event_log:
 		check(event["type"] == "main_did" or Describe.event(restored, event) != "", "%s can be told" % event["type"])
+
+
+# --- Bills ----------------------------------------------------------------------------------------
+
+func test_bills_come_on_mondays_and_only_where_asked_for() -> void:
+	var simulation: Simulation = _new()
+	_jump_to(simulation, 1950, 5, 1)
+	var home: Dictionary = simulation.state.households[HOME]
+	home["funds_cents"] = 10000
+	Economy._collect_bills(simulation)
+	var paid: Array = _events(simulation, "bill_paid").filter(func(e: Dictionary) -> bool: return e["household_id"] == HOME)
+	check_eq(paid.map(func(e: Dictionary) -> String: return e["bill"]), ["heating", "clothes"], "both on the first Monday of a month")
+	check_eq(10000 - int(home["funds_cents"]), int(paid[0]["paid_cents"]) + int(paid[1]["paid_cents"]), "and the money is gone")
+	for event: Dictionary in paid:
+		check(Describe.event(simulation, event) != "", "told in words")
+	_jump_to(simulation, 1950, 5, 8)
+	Economy._collect_bills(simulation)
+	check_eq(_events(simulation, "bill_paid").filter(func(e: Dictionary) -> bool: return e["household_id"] == HOME).size(), 3, "heating alone the week after")
+	check(Economy.heating_cents(simulation.tuning, 1) > Economy.heating_cents(simulation.tuning, 7), "dearer in winter")
+	check(not WorldLoader.load_world(FIXTURE)["scenario"].get("household_bills", false), "none on the fixture")
+
+
+func test_bills_never_take_the_rent_or_go_below_nothing() -> void:
+	var simulation: Simulation = _new()
+	_jump_to(simulation, 1950, 12, 4)
+	var home: Dictionary = simulation.state.households[HOME]
+	home["funds_cents"] = 300
+	var fun: int = simulation.state.people[ME]["needs"]["fun"]
+	Economy._collect_bills(simulation)
+	check_eq(home["funds_cents"], 0, "all there was")
+	check(int(simulation.state.people[ME]["needs"]["fun"]) < fun, "a chilly house")
+	home["funds_cents"] = 2000
+	check_eq(Economy.clothes_cents(simulation, home), 0, "clothes wait until rent and food are safe")
+
+
+# --- Couples of every kind (D-112) ------------------------------------------------------------------
+
+func test_two_women_court_marry_and_live_together_like_anyone() -> void:
+	var simulation: Simulation = _new()
+	simulation.tuning["court_age_gap"] = 60
+	var pairs: Array = []
+	for one: String in simulation.state.sorted_person_ids():
+		for two: String in simulation.state.sorted_person_ids():
+			if one < two:
+				simulation.state.add_regard(one, two, 60)
+				simulation.state.add_regard(two, one, 60)
+	pairs = Life._could_court(simulation, false, true)
+	check(not pairs.is_empty(), "there are pairs to be had")
+	for pair: Array in pairs:
+		check_eq(simulation.state.people[pair[0]]["sex"], simulation.state.people[pair[1]]["sex"], "alike")
+	for pair: Array in Life._could_court(simulation, false, false):
+		check(simulation.state.people[pair[0]]["sex"] != simulation.state.people[pair[1]]["sex"], "or not")
+	var a: String = pairs[0][0]
+	var b: String = pairs[0][1]
+	Life._begin_courting(simulation, a, b)
+	var key: String = Records.relationship_key(a, b)
+	Life._engage(simulation, key, true)
+	simulation.clock.day_index = simulation.state.life["courting"][key]["wedding_day"]
+	Life._weddings(simulation)
+	check_eq(simulation.state.life["partners"][a], b, "married")
+	check_eq(simulation.state.people[a]["household_id"], simulation.state.people[b]["household_id"], "under one roof")
+	check(Life.adopts(simulation, a), "and would adopt")
+	for event: Dictionary in simulation.state.event_log:
+		check(Describe.event(simulation, event) != "", "told like any other")
+
+
+func test_a_couple_of_the_players_own_can_adopt() -> void:
+	var simulation: Simulation = _new()
+	simulation.state.people[HUSBAND]["sex"] = "female"
+	simulation.state.people[HUSBAND]["birth_day"] = simulation.state.people[ME]["birth_day"]
+	var able: Array[String] = Life._could_expect(simulation, true)
+	check_eq(able, [HUSBAND] as Array[String], "one of the two stands for both")
+	Life._ask(simulation, "baby", able[0], ME, ["yes", "not_now"], "not_now")
+	check(LifeWords.question(simulation)["text"].contains("adopting"), "asked in the right words")
+	Life.decide(simulation, "yes")
+	check(LifeWords.now(simulation, ME).begins_with("adopting"), "and said of them")
+	simulation.clock.day_index = simulation.state.life["expecting"][HUSBAND]["due"]
+	Life._births(simulation, simulation.rng.stream("life"))
+	var baby: String = simulation.state.life["choice"]["person_id"]
+	check_eq(simulation.state.people[baby]["role"], "child", "their own child")
+	check(LifeWords.question(simulation)["text"].begins_with("You and "), "theirs together")
+	check(Describe.event(simulation, _events(simulation, "born")[0]).contains("was adopted by"), "and told so")
+
+
+func test_a_family_may_be_made_with_two_women_or_two_men() -> void:
+	var world: Dictionary = WorldLoader.load_world(SCENARIO)
+	var family: Dictionary = Family.default_family(world)
+	for member: Dictionary in family["members"]:
+		if member["role"] == "spouse":
+			member["sex"] = family["members"][0]["sex"]
+	check_eq(Family.problems(family, world).size(), 0, "nothing against it")
+	var simulation: Simulation = Simulation.new_game(Family.apply(world, family), 1950)
+	var me: String = simulation.state.main_character_id
+	check(simulation.state.life["partners"].has(me) and Life.adopts(simulation, me), "a couple from the start")
+	check(People.relation(simulation, simulation.state.life["partners"][me]) == "your wife", "and called so")

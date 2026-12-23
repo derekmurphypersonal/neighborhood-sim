@@ -230,21 +230,24 @@ func _draw_people(font: Font, x: float, w: float) -> void:
 
 func _draw_money(font: Font, x: float, w: float) -> void:
 	var y: float = _column_head(x, w, "Money at home")
+	var bills: int = _summary["heating_cents"] + _summary["clothes_cents"]
 	var income: int = _summary["wages_cents"] + _summary["other_income_cents"]
-	if income + int(_summary["rent_paid_cents"]) + int(_summary["groceries_cents"]) == 0:
+	if income + int(_summary["rent_paid_cents"]) + int(_summary["groceries_cents"]) + bills == 0:
 		_para(font, x, y, w, "Nothing in or out yet. Wages come on Friday.", 13, INK_SOFT)
 		return
 	var bars: Array = [
 		["In", income, Look.LEAF], ["Rent", _summary["rent_paid_cents"], Look.CHERRY],
 		["Food", _summary["groceries_cents"], Look.MUSTARD],
 	]
+	if bills > 0:
+		bars.append(["Bills", bills, Look.TEAL])
 	var largest: int = 1
 	for bar: Array in bars:
 		largest = maxi(largest, bar[1])
 	var chart_h: float = 62.0
 	y += 4.0
 	var base: float = y + chart_h
-	var slot: float = w / 3.0
+	var slot: float = w / float(bars.size())
 	draw_line(Vector2(x, base), Vector2(x + w, base), INK_SOFT, 1.0)
 	for index: int in bars.size():
 		var bar: Array = bars[index]
@@ -263,6 +266,8 @@ func _draw_money(font: Font, x: float, w: float) -> void:
 	y += 20.0
 	var notes: Array[String] = []
 	notes.append("%d meals bought in %d %s." % [_summary["meals_bought"], _summary["shopping_trips"], "trip" if _summary["shopping_trips"] == 1 else "trips"])
+	if _summary["clothes_cents"] > 0:
+		notes.append("Clothes and things for the house: %s." % Describe.money(_summary["clothes_cents"]))
 	if _summary["rent_short_cents"] > 0:
 		notes.append("Rent still owed: %s." % Describe.money(_summary["rent_short_cents"]))
 	if _summary["days_missed"] > 0:

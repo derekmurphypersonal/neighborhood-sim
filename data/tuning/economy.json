@@ -14,6 +14,13 @@
     {"id": "help_regard_helper", "value": 8, "label": "gameplay_tuned", "note": "Regard each member of a helped household gains toward the one who brought the meals (D-062)."},
     {"id": "help_regard_household", "value": 4, "label": "gameplay_tuned", "note": "Regard each member of a helped household gains toward the rest of the helper's household (D-062)."},
     {"id": "family_pantry_meals_each", "value": 7, "label": "gameplay_tuned", "note": "Meals in the pantry for each member of a family the player creates (P-048)."},
-    {"id": "family_spare_cents", "value": 200, "label": "gameplay_tuned", "note": "When a created family's wages do not cover rent and food, an invented weekly income makes up the difference with this much to spare (P-048)."}
+    {"id": "family_spare_cents", "value": 200, "label": "gameplay_tuned", "note": "When a created family's wages do not cover rent and food, an invented weekly income makes up the difference with this much to spare (P-048)."},
+    {"id": "heating_cold_cents", "value": 900, "label": "gameplay_tuned", "note": "Weekly heating bill of a household from November to March. Invented for play."},
+    {"id": "heating_mild_cents", "value": 500, "label": "gameplay_tuned", "note": "Weekly heating bill in April, May, September and October. Invented for play."},
+    {"id": "heating_warm_cents", "value": 200, "label": "gameplay_tuned", "note": "Weekly bill in June, July and August. Invented for play."},
+    {"id": "chilly_home_fun_loss", "value": 15000, "label": "gameplay_tuned", "note": "What a week without the full heating bill paid takes from the fun of each person at home."},
+    {"id": "clothes_cents_each", "value": 800, "label": "gameplay_tuned", "note": "Clothes and things for the house, for each member of a household, on the first Monday of a month. Invented for play."},
+    {"id": "clothes_spare_percent", "value": 30, "label": "gameplay_tuned", "note": "Of what a household has beyond its cushion, how much in 100 goes on better clothes and things for the house, so that savings grow slowly instead of without end."},
+    {"id": "clothes_cushion_cents", "value": 6000, "label": "gameplay_tuned", "note": "The cushion a household keeps before it buys anything better."}
   ]
 }

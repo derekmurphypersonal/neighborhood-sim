@@ -50,7 +50,7 @@ static func _worded(sim: RefCounted, choice: Dictionary) -> Dictionary:
 				"accept": ["Stay for less pay", "%s less for each day worked" % less], "leave": ["Leave and look for work", "No wage until something turns up, a few weeks perhaps"]}}
 		"baby":
 			var partner: String = Describe.given_name(sim, sim.state.life["partners"][sim.state.main_character_id])
-			return {"title": "You two have been talking", "text": "You and %s have been wondering about having a baby." % partner, "answers": {
+			return {"title": "You two have been talking", "text": "You and %s have been wondering about %s a baby." % [partner, "adopting" if Life.adopts(sim, choice["person_id"]) else "having"], "answers": {
 				"yes": ["Yes, let's", "A baby in about five months, by the game's calendar"], "not_now": ["Not just now", "There's time to think again"]}}
 		"court":
 			return {"title": "%s would like to see more of %s" % [other, "you" if me else who],
@@ -66,6 +66,13 @@ static func _worded(sim: RefCounted, choice: Dictionary) -> Dictionary:
 			var names: Dictionary = {}
 			for option: String in choice["options"]:
 				names[option] = [option, ""]
+			if Life.adopts(sim, choice["other_id"]):
+				var both: Array[String] = [Describe.given_name(sim, choice["other_id"]), Describe.given_name(sim, sim.state.life["partners"][choice["other_id"]])]
+				for at: int in 2:
+					if [choice["other_id"], sim.state.life["partners"][choice["other_id"]]][at] == sim.state.main_character_id:
+						both = ["You", both[1 - at]]
+				return {"title": "She's here!" if girl else "He's here!", "text": "%s and %s have adopted a baby %s. What will you call %s?" % [
+					both[0], both[1], "girl" if girl else "boy", "her" if girl else "him"], "answers": names}
 			return {"title": "It's a %s!" % ("girl" if girl else "boy"), "text": "%s had a baby %s. What will you call %s?" % [
 				"You've" if choice["other_id"] == sim.state.main_character_id else other + " has", "girl" if girl else "boy", "her" if girl else "him"], "answers": names}
 	return {"title": "Something to decide", "text": "", "answers": {}}
@@ -104,7 +111,7 @@ static func now(sim: RefCounted, person_id: String) -> String:
 			return ("engaged to %s" if int(pair["wedding_day"]) >= 0 else "courting %s") % other
 	for mother_id: String in life["expecting"]:
 		if mother_id == person_id or life["expecting"][mother_id]["other_id"] == person_id:
-			return "expecting a baby in %s" % Describe.MONTH_NAMES[int(SimDate.from_day_index(int(life["expecting"][mother_id]["due"]))["month"]) - 1]
+			return ("adopting a baby in %s" if Life.adopts(sim, mother_id) else "expecting a baby in %s") % Describe.MONTH_NAMES[int(SimDate.from_day_index(int(life["expecting"][mother_id]["due"]))["month"]) - 1]
 	return "looking for work" if life["looking"].has(person_id) else ""
 
 
@@ -123,8 +130,12 @@ static func event(sim: RefCounted, entry: Dictionary, who: String, other: String
 		"courting": return "%s and %s are courting." % [who, other]
 		"engaged": return "%s and %s are engaged. The wedding is on %s." % [who, other, _day(int(entry["wedding_day"]))]
 		"married": return "%s and %s were married." % [who, other]
-		"expecting": return "%s and %s are expecting a baby in %s." % [who, other, Describe.MONTH_NAMES[int(SimDate.from_day_index(int(entry["due_day"]))["month"]) - 1]]
-		"born": return "%s was born to %s." % [who, other]
+		"expecting": return "%s and %s are %s a baby in %s." % [who, other, "adopting" if entry.get("adopted", 0) == 1 else "expecting", Describe.MONTH_NAMES[int(SimDate.from_day_index(int(entry["due_day"]))["month"]) - 1]]
+		"born":
+			if entry.get("adopted", 0) == 1:
+				var me: String = sim.state.main_character_id
+				return "%s was adopted by %s and %s." % [who, other, "you" if entry["partner_id"] == me else Describe.given_name(sim, entry["partner_id"])]
+			return "%s was born to %s." % [who, other]
 		"leaving_soon": return "The %s is moving away on %s." % [home, _day(int(entry["leaving_day"]))]
 		"moved_away": return "The %s has moved away." % home
 		"new_neighbors": return "New neighbors: the %s moved in at %s." % [home, str(sim.area.buildings[sim.state.households[entry["household_id"]]["home_id"]]["label"]).trim_suffix(".")]

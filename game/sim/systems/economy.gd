@@ -5,6 +5,10 @@ extends RefCounted
 ##              their household that day's wage, paid out on Friday.
 ##   Rent       Due every Monday. A household pays what it can; the rest is
 ##              carried forward as rent owed.
+##   Bills      Where the scenario asks for them ("household_bills"), Mondays
+##              bring heating, dearer in the cold months, and the first Monday
+##              of a month clothes and things for the house. Unpaid heating is
+##              not carried forward: the home is chilly that week.
 ##   Groceries  Meals come out of the pantry. When it runs low, an adult goes
 ##              to the store and buys what the household can afford.
 ##   Shortfall  A household that cannot cover rent or groceries is short of
@@ -26,6 +30,8 @@ static func on_day_start(sim: RefCounted) -> void:
 	_settle_attendance(sim)
 	if sim.clock.weekday() == RENT_WEEKDAY:
 		_collect_rent(sim)
+		if sim.world["scenario"].get("household_bills", false):
+			_collect_bills(sim)
 	if sim.clock.weekday() == PAYDAY_WEEKDAY:
 		_pay_out(sim)
 
@@ -83,6 +89,59 @@ static func _collect_rent(sim: RefCounted) -> void:
 		})
 		if paid < due:
 			_short(sim, household_id, "rent")
+
+
+# --- Bills (P-061) -------------------------------------------------------------
+
+static func heating_cents(tuning: Dictionary, month: int) -> int:
+	if month >= 11 or month <= 3:
+		return int(tuning["heating_cold_cents"])
+	return int(tuning["heating_warm_cents"]) if month >= 6 and month <= 8 else int(tuning["heating_mild_cents"])
+
+
+## What clothes and things for the house come to this month: a basic sum for
+## each member, and more when there is money beyond the cushion. A household
+## puts off what would leave it without a week's rent and food.
+static func clothes_cents(sim: RefCounted, household: Dictionary) -> int:
+	var tuning: Dictionary = sim.tuning
+	var funds: int = household["funds_cents"]
+	@warning_ignore("integer_division")
+	var better: int = maxi(funds - int(tuning["clothes_cushion_cents"]), 0) * int(tuning["clothes_spare_percent"]) / 100
+	var wanted: int = household["member_ids"].size() * int(tuning["clothes_cents_each"]) + better
+	var kept: int = int(household["weekly_rent_cents"]) + meals_per_day(sim, household) * 7 * int(tuning["meal_price_cents"])
+	return clampi(wanted, 0, maxi(funds - kept, 0))
+
+
+## What bills come to in an ordinary week for a household of a size, without
+## anything better: for working out what a family needs to live on.
+static func usual_weekly_bills(tuning: Dictionary, size: int) -> int:
+	@warning_ignore("integer_division")
+	return int(tuning["heating_cold_cents"]) + size * int(tuning["clothes_cents_each"]) * 12 / 52
+
+
+static func _collect_bills(sim: RefCounted) -> void:
+	var date: Dictionary = SimDate.from_day_index(sim.clock.day_index)
+	for household_id: String in sim.state.sorted_household_ids():
+		var household: Dictionary = sim.state.households[household_id]
+		var due: int = heating_cents(sim.tuning, int(date["month"]))
+		var paid: int = mini(household["funds_cents"], due)
+		_pay_bill(sim, household, "heating", paid, due - paid)
+		if paid < due:
+			_short(sim, household_id, "heating")
+			for member_id: String in household["member_ids"]:
+				var needs: Dictionary = sim.state.people[member_id]["needs"]
+				needs["fun"] = maxi(int(needs["fun"]) - int(sim.tuning["chilly_home_fun_loss"]), 0)
+		if int(date["day"]) <= 7:
+			var clothes: int = clothes_cents(sim, household)
+			if clothes > 0:
+				_pay_bill(sim, household, "clothes", clothes, 0)
+
+
+static func _pay_bill(sim: RefCounted, household: Dictionary, bill: String, paid: int, short: int) -> void:
+	household["funds_cents"] -= paid
+	sim.state.log_event(sim.clock.day_index, 0, "bill_paid", 1, {
+		"household_id": household["id"], "bill": bill, "paid_cents": paid, "short_cents": short,
+	})
 
 
 static func _pay_out(sim: RefCounted) -> void:

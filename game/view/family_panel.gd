@@ -5,6 +5,8 @@ extends "res://view/side_panel.gd"
 const Portrait := preload("res://view/portrait.gd")
 const People := preload("res://view/people.gd")
 const Describe := preload("res://view/describe.gd")
+const Economy := preload("res://sim/systems/economy.gd")
+const SimDate := preload("res://sim/clock/sim_date.gd")
 const Choices := preload("res://view/action_choices.gd")
 
 signal order_chosen(choice: Dictionary)
@@ -35,8 +37,11 @@ func _fill() -> void:
 	for person_id: String in members:
 		if not People.is_main(_sim, person_id):
 			_add_member(person_id)
-	var money: Label = Look.wrapped("At home: %d meals in the pantry and %s. Rent is %s on Mondays; wages come on Fridays." % [
+	var bills: bool = _sim.world["scenario"].get("household_bills", false)
+	var heating: int = Economy.heating_cents(_sim.tuning, int(SimDate.from_day_index(_sim.clock.day_index)["month"]))
+	var money: Label = Look.wrapped("At home: %d meals in the pantry and %s. Rent is %s%s on Mondays; wages come on Fridays.%s" % [
 		int(household["pantry_meals"]), Describe.money(int(household["funds_cents"])), Describe.money(int(household["weekly_rent_cents"])),
+		" and heating %s" % Describe.money(heating) if bills else "", " Clothes and things for the house come on the first Monday of the month." if bills else "",
 	], 12, _list_width(), Look.INK_SOFT)
 	_list.add_child(money)
 

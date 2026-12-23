@@ -341,7 +341,8 @@ func test_shopping_by_hand() -> void:
 	_run_to(simulation, 0, 490)
 	var household: Dictionary = simulation.state.households["mn_hh_01"]
 	check_eq(simulation.give_order(ME, {"kind": "shop"}), "", "the store is open")
-	check(_until(simulation, func() -> bool: return not _events(simulation, "shopping").is_empty(), 60), "the groceries are bought")
+	check(_until(simulation, func() -> bool:
+		return _events(simulation, "shopping").any(func(e: Dictionary) -> bool: return e["person_id"] == ME), 60), "the groceries are bought")
 	check_eq(household["pantry_meals"], 48, "four days' food for four")
 	check(simulation.order_refusal(ME, {"kind": "shop"}).contains("full"), "and no more is needed")
 	simulation.advance_minutes(5)

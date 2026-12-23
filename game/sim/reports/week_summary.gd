@@ -20,6 +20,7 @@ static func summarize(state: RefCounted, household_id: String, first_day: int, l
 		"household_id": household_id, "first_day": first_day, "last_day": last_day,
 		"wages_cents": 0, "other_income_cents": 0,
 		"rent_paid_cents": 0, "rent_short_cents": 0,
+		"heating_cents": 0, "clothes_cents": 0,
 		"groceries_cents": 0, "meals_bought": 0, "shopping_trips": 0,
 		"net_cents": 0,
 		"days_missed": 0, "wages_lost_cents": 0,
@@ -49,6 +50,8 @@ static func summarize(state: RefCounted, household_id: String, first_day: int, l
 			"rent_paid":
 				summary["rent_paid_cents"] += event["paid_cents"]
 				summary["rent_short_cents"] = event["short_cents"]  # what is still owed after the latest rent day
+			"bill_paid":
+				summary[event["bill"] + "_cents"] += event["paid_cents"]
 			"shopping":
 				summary["groceries_cents"] += event["cost_cents"]
 				summary["meals_bought"] += event["meals"]
@@ -61,7 +64,7 @@ static func summarize(state: RefCounted, household_id: String, first_day: int, l
 			"household_short_of_money":
 				summary["times_short"] += 1
 	summary["net_cents"] = summary["wages_cents"] + summary["other_income_cents"] \
-			- summary["rent_paid_cents"] - summary["groceries_cents"]
+			- summary["rent_paid_cents"] - summary["groceries_cents"] - summary["heating_cents"] - summary["clothes_cents"]
 	var keys: Array = pairs.keys()
 	keys.sort()
 	for key: String in keys:

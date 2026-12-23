@@ -9,7 +9,7 @@ const SimDate := preload("res://sim/clock/sim_date.gd")
 const LINES: int = 40
 ## Logged for the story, or said at once where it matters; not news.
 const History := preload("res://sim/systems/history.gd")
-const MONEY: Array[String] = ["payday", "rent_paid"]
+const MONEY: Array[String] = ["payday", "rent_paid", "bill_paid"]
 const NOT_NEWS: Array[String] = ["main_did", "order_failed", "choice"]
 
 

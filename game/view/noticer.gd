@@ -7,7 +7,7 @@ const Describe := preload("res://view/describe.gd")
 const People := preload("res://view/people.gd")
 
 ## Money matters of the player's own household.
-const HOUSEHOLD: Array[String] = ["payday", "rent_paid", "shopping", "empty_pantry", "household_short_of_money"]
+const HOUSEHOLD: Array[String] = ["payday", "rent_paid", "bill_paid", "shopping", "empty_pantry", "household_short_of_money"]
 ## Turns in someone's life (sim/systems/life.gd).
 const LIFE: Array[String] = ["fell_ill", "got_better", "better_job", "shorter_hours", "laid_off", "left_job", "found_work", "courting", "engaged", "married",
 		"expecting", "born", "leaving_soon", "moved_away", "finished_school", "started_school"]

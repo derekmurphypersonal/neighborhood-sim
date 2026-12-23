@@ -43,7 +43,7 @@ static func facts(sim: RefCounted, first_event: int, from_day: int) -> Dictionar
 					made["met"].append(event["b"] if event["a"] == me else event["a"])
 		elif ours and type == "payday":
 			made["income_cents"] += int(event["wages_cents"]) + int(event["other_cents"])
-		elif ours and type == "rent_paid":
+		elif ours and (type == "rent_paid" or type == "bill_paid"):
 			made["spent_cents"] += int(event["paid_cents"])
 		elif ours and type == "shopping":
 			made["spent_cents"] += int(event["cost_cents"])

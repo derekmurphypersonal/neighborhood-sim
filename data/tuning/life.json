@@ -14,6 +14,7 @@
     {"id": "raise_cents", "value": 150, "label": "gameplay_tuned", "note": "What a better job adds to a day's wage."},
     {"id": "short_hours_cents", "value": 200, "label": "gameplay_tuned", "note": "What shorter hours take off a day's wage."},
     {"id": "court_per_mille", "value": 70, "label": "gameplay_tuned", "note": "Chance in 1000 each day that two neighbors who like each other and are free begin courting."},
+    {"id": "same_sex_percent", "value": 25, "label": "gameplay_tuned", "note": "Of the courtships that begin, how many in 100 are between two women or two men. Chosen so that such couples are seen on a small street; not a statistic."},
     {"id": "court_age_gap", "value": 14, "label": "gameplay_tuned", "note": "Greatest difference in age between people who court."},
     {"id": "court_max_age", "value": 45, "label": "gameplay_tuned", "note": "Oldest age at which a neighbor begins courting."},
     {"id": "court_min_days", "value": 45, "label": "gameplay_tuned", "note": "Fewest days of courting before an engagement."},
