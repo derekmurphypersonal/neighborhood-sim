@@ -9,7 +9,7 @@ Rules for this file:
 - A proposal becomes confirmed only when Derek says so. It then gets a new D-number; the proposal row stays, pointing to it.
 - Each entry has an ID, a date and a source. Longer reasoning lives in the linked doc.
 
-Last updated: 2026-12-23 (P-054 to P-060 confirmed; bills and same-sex couples; P-061 and P-062 open)
+Last updated: 2026-12-23 (P-054 to P-060 confirmed; bills and same-sex couples; arrow keys; P-061 to P-063 open)
 
 ## Confirmed
 
@@ -196,6 +196,12 @@ Derek answered three questions with "1. Yes. 2. Yes. 3. All fine.": bills, same-
 | D-111 | 2026-12-23 | **Households have bills besides rent and food:** heating, and clothes. Amounts and rules are proposal P-061. Resolves Q-023. | Derek |
 | D-112 | 2026-12-23 | **Same-sex couples appear, and are treated the same as everyone:** courting, engagement, wedding, home and children work alike, among the neighbors by themselves and in the player's own family by choice. This is a deliberate departure from history in favor of play (D-004). It says nothing about how such couples lived in 1950, which has not been researched. Resolves Q-022. | Derek |
 
+### From the request for arrow keys
+
+| ID | Date | Decision | Source |
+|---|---|---|---|
+| D-113 | 2026-12-23 | **The arrow keys move the main character** up, down, left and right. Dragging with the mouse still moves the map. | Derek |
+
 ## Proposals
 
 None is a confirmed decision until Derek confirms it.
@@ -204,6 +210,7 @@ None is a confirmed decision until Derek confirms it.
 |---|---|---|
 | P-061 | **How bills work** (D-111). Mondays bring heating: $9 from November to March, $5 in spring and fall, $2 in summer. The first Monday of a month brings clothes and things for the house: $8 a person, plus 30% of what the household has beyond $60. Clothes wait when they would leave less than a week's rent and food; unpaid heating is not carried forward, but the home is chilly and everyone in it enjoys the week less. Three households without wages get a little more invented income. All invented, `gameplay_tuned`. | The 30% makes savings level off instead of growing without end, so a lost job is felt; no neighbor is ruined. |
 | P-062 | **How same-sex couples come about** (D-112). A quarter of the courtships that begin are between two women or two men (`same_sex_percent`, not a statistic). Two single adults join the street, Evelyn Hollinby and Martin Lorrow (55 residents instead of 53, D-087), because only two neighbors were free to court. Two of the now eight invented households who may move in are such couples. A same-sex couple who want a baby adopt one, after the same wait. | Seen on a small street, by the same rules as everyone. |
+| P-063 | **How steering by hand works** (D-113): directions are those of the screen; steps act at once through `steer` orders and time passes as on any walk; pushing at a door goes in; indoors an arrow goes to the next room or out; W, A, S, D keep moving the view. [MAIN_CHARACTER.md](docs/MAIN_CHARACTER.md) §6 "As built". | Walking feels direct, and a tap of a key does not use up a whole minute. |
 
 ### Closed proposals
 
@@ -345,3 +352,4 @@ Kept so that older references resolve.
 | 2026-12-22 | Derek played and accepted M1-E (D-074) and confirmed P-030 to P-053 as D-075 to D-098. Q-017 and Q-021 resolved. No proposals are open. M2 is not authorized. |
 | 2026-12-22 | First stage of M2 authorized by Derek (D-099) with four answers (D-100 to D-103), and built: time skips, life events, everyday happenings and 24 real events of 1950. Proposals P-054 to P-060; questions Q-022 to Q-024 opened. Detail in [YEAR.md](docs/YEAR.md). |
 | 2026-12-23 | Derek confirmed P-054 to P-060 as D-104 to D-110, asked for bills (D-111) and for same-sex couples treated the same as everyone (D-112). Both built; their details are P-061 and P-062. Q-022 and Q-023 resolved. |
+| 2026-12-23 | Derek asked to move the main character with the arrow keys (D-113). Built; the details are P-063. |

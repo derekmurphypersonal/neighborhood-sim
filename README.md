@@ -67,7 +67,7 @@ godot --path game
 - **Fixture Street, for development:** `godot --path game -- --scenario fixture_street_spring_1950` starts the fictional test street instead (five households, seventeen residents, the Fixture Store), with its red "FICTIONAL TEST STREET" badge. A saved game always continues on the street it was saved on.
 - **You are one person.** Lower left: your face, what you are doing, your needs, and the household's money. Click it for what you can do.
 - **What to do next** is on the card at the upper right, one step at a time, with a "Show me" button that points it out. Nothing is failed or lost by doing something else.
-- **How to do it:** click the ground to walk there; click a person, a house, or a room in your home to see what you can do. It happens at once.
+- **How to do it:** walk with the arrow keys, or click the ground to go there; click a person, a house, or a room in your home to see what you can do. It happens at once.
 - **Time** is at the upper left. The clock stands still while a menu or page is open, asks before work whether you are going, and slows down when you have nothing left to do. Asleep or at work, press "Skip ahead". **Skip to** passes over time to tomorrow, by a week, or to the next event: your character lives on by themselves meanwhile, it stops when your family needs you, and a page tells what happened.
 - **Life goes on:** after a quiet first week people fall ill and recover, lose and find work, court, marry, have babies and move away. In your own family the game asks you first.
 - **Real history:** 24 events of 1950 appear as news on their day, marked REAL HISTORY with their source; neighbors talk about them, and a few are felt on the street.
@@ -77,7 +77,8 @@ godot --path game
 |---|---|
 | Click | Walk there, or see what you can do |
 | Space; 1, 2, 3 | Pause or play; play (1 minute a second, less while you walk and more while you eat), fast (10), faster still (60) |
-| Drag, arrows or W A S D; two fingers on a trackpad | Look around the street |
+| Arrow keys | Walk that way for as long as they are held; two together walk along the street. Pushing at your own door, or the open store's, goes in. At home, each press goes to the room on that side, and right or down from the living room goes out |
+| Drag, or W A S D; two fingers on a trackpad | Look around the street |
 | Scroll or pinch; + and - | Come closer or go further away |
 | F, or "Back to you" | Bring yourself back to the middle of the view |
 | R | Put the view back |
@@ -97,7 +98,7 @@ All money in the game is invented for play and is not a historical price, wage o
 godot --headless --path game --script res://tests/run_tests.gd
 ```
 
-Prints one line per test and a summary (currently `242 tests, 8349 checks, 0 failed`; it takes about five minutes). The process exits with code 0 if all tests pass and 1 if any fail. To run only some test files, add a name filter: `-- save_load`.
+Prints one line per test and a summary (currently `244 tests, 8545 checks, 0 failed`; it takes about five minutes). The process exits with code 0 if all tests pass and 1 if any fail. To run only some test files, add a name filter: `-- save_load`.
 
 ### Check the main scene without playing
 

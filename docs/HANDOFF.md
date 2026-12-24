@@ -1,12 +1,12 @@
 # Handoff
 
-Last updated: 2026-12-23, by Claude (Opus 5.6). **The first stage of M2 is built (D-099) and awaits Derek's judgment in play:** time skips, life events, everyday happenings and real events of 1950, and since 2026-12-23 household bills (D-111) and same-sex couples treated the same as everyone (D-112). Read [YEAR.md](YEAR.md). Nothing else is in progress.
+Last updated: 2026-12-23, by Claude (Opus 5.6). **The first stage of M2 is built (D-099) and awaits Derek's judgment in play:** time skips, life events, everyday happenings and real events of 1950, and since 2026-12-23 household bills (D-111) and same-sex couples treated the same as everyone (D-112), and walking with the arrow keys (D-113). Read [YEAR.md](YEAR.md). Nothing else is in progress.
 
 This file says what is in progress and what is next. Settled matters are in [DECISIONS.md](../DECISIONS.md) and [ROADMAP.md](ROADMAP.md) and are not repeated here. Read `DECISIONS.md` first, then this.
 
 ## 00. Done: M2, first stage, "A Year on the Block"
 
-- **What it is, its rules and its limits:** [YEAR.md](YEAR.md). P-054 to P-060 are confirmed (D-104 to D-110). Proposals P-061 (bills) and P-062 (couples) and question Q-024 (who reads the 1950 sources) await Derek.
+- **What it is, its rules and its limits:** [YEAR.md](YEAR.md). P-054 to P-060 are confirmed (D-104 to D-110). Proposals P-061 (bills) and P-062 (couples), P-063 (arrow keys) and question Q-024 (who reads the 1950 sources) await Derek.
 - **Where it is:** `sim/systems/skip.gd`, `life.gd`, `history.gd`; `sim/reports/while_away.gd`; `view/skip_card.gd`, `away_page.gd`, `news_page.gd`, `life_words.gd`; data in `historical/timeline/`, `fiction/life/`, `tuning/life.json`; tests in `test_life.gd`.
 - **Checked:** a run from April 1950 to June 1951 by "next event" (84 stops, no errors), the tests, and the self-check, which skips a day, stops a week partway, opens all 24 news pages and answers a choice. The storm, the smoke and the blackout were looked at in pictures.
 - **Not checked by a person:** any of it in play; the sources of the 24 events.
@@ -36,6 +36,7 @@ Authorized as D-070; the specification is [MAIN_CHARACTER.md](MAIN_CHARACTER.md)
 | Order | Suggested words |
 |---|---|
 | `{"kind": "walk_to", "x": inches, "y": inches}` | click on the ground (area coordinates; ends beside a building, never in it) |
+| `{"kind": "steer", "x": inches, "y": inches}`, `{"kind": "stand_in", "room_id": id}`, `{"kind": "step_out"}` | the arrow keys (P-063): a step to a spot outdoors, at once; into a room without doing anything there; out of the door |
 | `{"kind": "go_home"}`, `{"kind": "stop"}` | Go home; Stop |
 | `{"kind": "go_to", "place_id": building}` | Walk to the front |
 | `{"kind": "enter", "place_id": store}`, `{"kind": "shop"}` | Look around; Buy groceries |
@@ -117,7 +118,7 @@ Run in the cloud on Linux, Godot 4.7.2 stable, on 2026-12-23, with bills and cou
 
 | Command | Result |
 |---|---|
-| `godot --headless --path game --script res://tests/run_tests.gd` | `242 tests, 8349 checks, 0 failed` (exit 0) |
+| `godot --headless --path game --script res://tests/run_tests.gd` | `244 tests, 8545 checks, 0 failed` (exit 0) |
 | `godot --headless --path game --script res://tools/validate_data.gd` | `Data validation: 0 error(s).` |
 | `xvfb-run -a -s "-screen 0 1600x900x24" godot --path game -- --self-check` (Maynard Street) | `SELF-CHECK  passed` (exit 0) |
 | the same with `--scenario fixture_street_spring_1950` | `SELF-CHECK  passed` (exit 0) |
@@ -139,7 +140,7 @@ Run in the cloud on Linux, Godot 4.7.2 stable, on 2026-12-23, with bills and cou
 
 ## 4. Remaining tasks, in order
 
-1. Derek: play a stretch of 1950 and judge it; answer P-061, P-062 and Q-024.
+1. Derek: play a stretch of 1950 and judge it; answer P-061 to P-063 and Q-024.
 2. Optionally check the measured geometry against the overlay picture (§1) and run the checks on the Mac (§3).
 
 Known, not acted on: the storekeeper misses a day's pay on Saturday because she spends too much of it talking (talk does not count as minutes at work; seen before M1-E too); friendship forms more slowly on a street of 53.
