@@ -36,6 +36,8 @@ const IDLE_KINDS: Array[String] = ["wait", "walk_to", "go_to", "be_home"]
 ## 0 paused, 1 play, 2 fast, 3 very fast: what the clock's buttons show.
 var speed: int = 0
 var skipping: bool = false
+## The player is steering by hand: time goes by as for any walk.
+var steering: bool = false
 var _idle_since: int = -1
 var _asked_day: int = -1
 var _seen_events: int = 0
@@ -56,6 +58,8 @@ func rate(sim: RefCounted) -> float:
 	var now: float = RATES[speed]
 	if speed == 0:
 		return now
+	if steering:
+		return steer_speed() / float(sim.tuning["walk_inches_per_minute"])
 	var action: Dictionary = sim.state.main_character().get("action", {})
 	if action.get("started", false):
 		if action["kind"] == "talk":
@@ -67,6 +71,11 @@ func rate(sim: RefCounted) -> float:
 		if walked > 0.0:
 			now = minf(now, WALK_SEEN[speed] / walked)
 	return now
+
+
+## How fast someone steered by hand is seen to go, in inches a real second.
+func steer_speed() -> float:
+	return WALK_SEEN[clampi(speed, 1, WALK_SEEN.size() - 1)]
 
 
 ## The player chose a speed: that ends a skip, and gives time to pass even
@@ -130,7 +139,7 @@ func after_minute(sim: RefCounted) -> String:
 		skipping = false
 		_idle_since = sim.clock.abs_minute() if is_idle(sim) else -1
 		return "skipped"
-	if not is_idle(sim):
+	if steering or not is_idle(sim):
 		_idle_since = -1
 		return ""
 	var just_now: bool = _idle_since < 0

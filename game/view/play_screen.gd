@@ -51,6 +51,7 @@ const AwayPage := preload("res://view/away_page.gd")
 const NewsPage := preload("res://view/news_page.gd")
 const LifeWords := preload("res://view/life_words.gd")
 const MainCharacter := preload("res://sim/systems/main_character.gd")
+const Footpaths := preload("res://sim/world/footpaths.gd")
 const Skip := preload("res://sim/systems/skip.gd")
 const WhileAway := preload("res://sim/reports/while_away.gd")
 const History := preload("res://sim/systems/history.gd")
@@ -127,6 +128,13 @@ var _slowed_day: int = -1
 var _skip: Dictionary = {}
 ## What the open question is: "work" or "life".
 var _asked: String = ""
+## The arrow keys held down, each as a side of the screen.
+var _held: Dictionary = {}
+## Something else has begun (a talk, going indoors, work): the arrows do
+## nothing until all are let go.
+var _arrows_spent: bool = false
+## Where the player is steering to, with its fractions; INF when not.
+var _steer_at: Vector2 = Vector2.INF
 ## Lies over the street while time is passed over, so that nothing is clicked.
 var _veil: ColorRect
 var _veil_day: Label
@@ -336,6 +344,7 @@ func _process(delta: float) -> void:
 			_pass_time()
 	elif not is_held():
 		_ask_or_tell()
+	_steer(delta)
 	if not is_held():
 		_pending += delta * pace.rate(simulation)
 		var ticks: int = mini(int(_pending), MAX_TICKS_PER_FRAME)
@@ -585,6 +594,145 @@ func give(order: Dictionary) -> void:
 	_after_change(false)
 
 
+# --- The arrow keys (P-063) ----------------------------------------------------------
+
+const ARROWS: Dictionary = {KEY_LEFT: Vector2.LEFT, KEY_RIGHT: Vector2.RIGHT, KEY_UP: Vector2.UP, KEY_DOWN: Vector2.DOWN}
+## How near a door, in inches, pushing against the wall goes in.
+const DOOR_REACH: float = 66.0
+
+
+## A key let go is noticed whatever is open.
+func _input(event: InputEvent) -> void:
+	if event is InputEventKey and not event.is_pressed() and ARROWS.has((event as InputEventKey).keycode):
+		_held.erase((event as InputEventKey).keycode)
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	var key: Key = (event as InputEventKey).keycode if event is InputEventKey else KEY_NONE
+	if not ARROWS.has(key) or not event.is_pressed():
+		return
+	get_viewport().set_input_as_handled()
+	if event.is_echo() or is_held():
+		return
+	if _held.is_empty():
+		_arrows_spent = false
+	_held[key] = ARROWS[key]
+	if not _arrows_spent and simulation.state.main_character()["at"] == Records.AT_INSIDE:
+		_arrow_indoors(ARROWS[key])
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		_held.clear()
+
+
+## One press is one move: to the room on that side, or out of the street door
+## where the front room has none. Asleep or in the middle of the shopping an
+## arrow does nothing.
+func _arrow_indoors(toward: Vector2) -> void:
+	var me: Dictionary = simulation.state.main_character()
+	if me["action"].get("started", false) and ["sleep", "shop"].has(me["action"]["kind"]):
+		return
+	if Choices.at_home(simulation) and simulation.area.has_interior(me["place_id"]):
+		var here: String = me["spot"] if me["spot"] != "" else home_view.front_room()
+		var room: String = home_view.room_beside(here, toward)
+		if room != "":
+			give({"kind": "stand_in", "room_id": room})
+			return
+		# The door is on the right of the front room, toward the street.
+		if here != home_view.front_room() or not [Vector2.RIGHT, Vector2.DOWN].has(toward):
+			return
+	give({"kind": "step_out"})
+	_arrows_spent = true
+
+
+## Walks the main character while arrows are held, straight to where the hand
+## says, with no waiting for the next minute.
+func _steer(delta: float) -> void:
+	var toward: Vector2 = Vector2.ZERO
+	for side: Vector2 in _held.values():
+		toward += side
+	if is_held():
+		_arrows_spent = true
+	var me: Dictionary = simulation.state.main_character()
+	if toward == Vector2.ZERO or _arrows_spent or me["at"] == Records.AT_INSIDE:
+		_stop_steering()
+		return
+	if _steer_at == Vector2.INF:
+		if not _begin_steering():
+			_arrows_spent = true
+			return
+	elif me["action"].get("kind", "") != "walk_to" or not me["action"]["started"]:
+		# A neighbor has begun a talk, or it is time for work.
+		_arrows_spent = true
+		_stop_steering()
+		return
+	if toward.x != 0.0 and toward.y != 0.0:
+		toward.y *= 0.5  # two keys: along the way the streets are drawn
+	var way: Vector2 = world_view.ground_direction(toward)
+	var reach: float = pace.steer_speed() * minf(delta, 0.1)
+	var next: Vector2 = Footpaths.step(simulation.area, _steer_at, way * reach)
+	if next.distance_to(_steer_at) < reach * 0.9 and _go_in(way):
+		return
+	_steer_at = next
+	simulation.give_order(main_id(), {"kind": "steer", "x": roundi(next.x), "y": roundi(next.y)})
+	world_view.steer(main_id(), toward, delta)
+
+
+## Takes over from whatever the main character was doing, where they are seen.
+func _begin_steering() -> bool:
+	var order: Dictionary = {"kind": "stop"}
+	if _pending < 1.0:
+		order["walked_percent"] = roundi(_pending * 100.0)
+	var refusal: String = simulation.give_order(main_id(), order)
+	if refusal != "":
+		notices.say(refusal)
+		return false
+	world_view.turn_walk(main_id())
+	world_view.clear_pointer()
+	if pace.speed == 0 or waiting:
+		choose_speed(1)
+	pace.skipping = false
+	if not world_view.is_following():
+		world_view.follow_person(main_id())
+	var me: Dictionary = simulation.state.main_character()
+	var at: Array = Footpaths.clear_point(simulation.area, int(me["x"]), int(me["y"]))
+	_steer_at = Vector2(at[0], at[1])
+	simulation.give_order(main_id(), {"kind": "steer", "x": at[0], "y": at[1]})
+	pace.steering = true
+	_after_change(false)
+	return true
+
+
+func _stop_steering() -> void:
+	if _steer_at == Vector2.INF:
+		return
+	_steer_at = Vector2.INF
+	pace.steering = false
+	world_view.stop_steering()
+	_after_change(false)
+
+
+## Pushing against the wall beside a door one may use goes in: home, or the
+## store while it is open.
+func _go_in(way: Vector2) -> bool:
+	for place: String in [Choices.home_of(simulation), simulation.area.institution_of_kind("store")]:
+		if place == "":
+			continue
+		var door: Array = simulation.area.door_of(place)
+		var to_door: Vector2 = Vector2(door[0], door[1]) - _steer_at
+		if to_door.length() > DOOR_REACH or to_door.dot(way) <= 0.0:
+			continue
+		var order: Dictionary = {"kind": "go_home"} if place == Choices.home_of(simulation) else {"kind": "enter", "place_id": place}
+		if simulation.order_refusal(main_id(), order) != "":
+			continue
+		_arrows_spent = true
+		_stop_steering()
+		give(order)
+		return true
+	return false
+
+
 func _on_ground_clicked(x: int, y: int) -> void:
 	give({"kind": "walk_to", "x": x, "y": y})
 
@@ -756,7 +904,8 @@ func _open_sheet(title: String, page: Control, actions: Array = [], close_label:
 func _after_change(quietly: bool) -> void:
 	var me: Dictionary = simulation.state.main_character()
 	for person_id: String in simulation.state.sorted_person_ids():
-		world_view.show_activity(person_id, Describe.activity(simulation, simulation.state.people[person_id]))
+		var doing: String = "Walking" if person_id == main_id() and pace.steering else Describe.activity(simulation, simulation.state.people[person_id])
+		world_view.show_activity(person_id, doing)
 	var log: Array = simulation.state.event_log
 	for index: int in range(_seen_events, log.size()):
 		if not quietly:
@@ -767,7 +916,7 @@ func _after_change(quietly: bool) -> void:
 	_last_doing = Pace.doing(simulation)
 	_last_at = me["at"]
 	_follow_home(quietly)
-	you_card.refresh()
+	you_card.refresh("Walking" if pace.steering else "")
 	talk_card.refresh()
 	_refresh_left()
 	if home_view.visible:

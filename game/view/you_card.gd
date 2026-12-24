@@ -77,9 +77,9 @@ func setup(sim: RefCounted) -> void:
 	refresh()
 
 
-func refresh() -> void:
+func refresh(doing: String = "") -> void:
 	var me: Dictionary = _sim.state.main_character()
-	_doing.text = Describe.activity(_sim, me)
+	_doing.text = doing if doing != "" else Describe.activity(_sim, me)
 	_money.text = Describe.money(int(_sim.state.households[me["household_id"]]["funds_cents"]))
 	var lowest: String = ""
 	for need: String in Records.NEED_NAMES:

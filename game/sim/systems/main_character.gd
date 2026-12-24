@@ -87,6 +87,21 @@ static func refusal(sim: RefCounted, person_id: String, order: Dictionary) -> St
 		"walk_to":
 			if not _whole(order.get("x")) or not _whole(order.get("y")):
 				return "There is nowhere to walk to there."
+		"steer":
+			if person["at"] != Records.AT_OUTSIDE:
+				return "You're indoors."
+			if not _whole(order.get("x")) or not _whole(order.get("y")) or not Footpaths.can_stand(sim.area, int(order["x"]), int(order["y"])):
+				return "There is something in the way."
+			if Vector2(person["x"], person["y"]).distance_to(Vector2(order["x"], order["y"])) > float(sim.tuning["walk_inches_per_minute"]):
+				return "That is too far for a step."
+		"stand_in":
+			if person["at"] != Records.AT_INSIDE or person["place_id"] != home:
+				return "You're not at home."
+			if not sim.area.has_interior(home) or not sim.area.interiors[home]["rooms"].has(order.get("room_id", "")):
+				return "No such room at home."
+		"step_out":
+			if person["at"] != Records.AT_INSIDE:
+				return "You're outside already."
 		"go_home", "stop", "pastime":
 			pass
 		"decide":
@@ -136,6 +151,9 @@ static func refusal(sim: RefCounted, person_id: String, order: Dictionary) -> St
 static func give(sim: RefCounted, order: Dictionary) -> void:
 	var person: Dictionary = sim.state.main_character()
 	match order["kind"]:
+		"steer":
+			_steer(sim, person, int(order["x"]), int(order["y"]))
+			return
 		"decide":
 			Life.decide(sim, order["option"])
 			return
@@ -156,6 +174,27 @@ static func give(sim: RefCounted, order: Dictionary) -> void:
 	if action["room_kind"] == "":
 		action["room_kind"] = Behavior.ROOM_FOR.get(action["kind"], "")
 	person["action"] = action
+
+
+## Someone steered by hand is simply where their step took them. All the while
+## they are out walking, as after a walk to that spot; how fast they go is the
+## screen's affair, as it is for how a walk is seen.
+static func _steer(sim: RefCounted, person: Dictionary, x: int, y: int) -> void:
+	var action: Dictionary = person["action"]
+	if action.get("kind", "") != "walk_to" or not action["started"]:
+		_interrupt(sim, person)
+		action = Records.new_action("walk_to", "player", Records.AT_OUTSIDE, "")
+		action["routed"] = true
+		action["started"] = true
+		action["minutes"] = int(sim.tuning["order_stay_minutes"])
+		person["action"] = action
+		_did(sim, person, "walk", "")
+	action["ends_at"] = sim.clock.abs_minute() + int(action["minutes"])
+	action["tx"] = x
+	action["ty"] = y
+	person["x"] = x
+	person["y"] = y
+	sim.trails.erase(person["id"])
 
 
 static func _interrupt(sim: RefCounted, person: Dictionary) -> void:
@@ -223,6 +262,16 @@ static func _action_for(sim: RefCounted, person: Dictionary, order: Dictionary) 
 			walk["ty"] = goal[1]
 			walk["minutes"] = int(sim.tuning["order_stay_minutes"])
 			return walk
+		"stand_in":
+			person["spot"] = order["room_id"]
+			return _wait(sim, person, "player", int(sim.tuning["order_stay_minutes"]))
+		"step_out":
+			var door: Array = sim.area.door_of(person["place_id"])
+			Behavior.step_outside(sim, person)
+			var step: Array = Footpaths.clear_point(sim.area, int(door[0]), int(door[1]))
+			person["x"] = step[0]
+			person["y"] = step[1]
+			return _wait(sim, person, "player", int(sim.tuning["order_stay_minutes"]))
 		"stop":
 			return _wait(sim, person, "player", int(sim.tuning["order_stay_minutes"]))
 		"shop":

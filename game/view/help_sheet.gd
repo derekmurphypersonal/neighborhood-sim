@@ -32,7 +32,7 @@ const LARGE_WIDEN: float = 1.2
 const IDEA: Array[Array] = [
 	["You", "You play one person, who has just moved in with their family. You're at the lower left: what you're doing, what you need, and the money at home."],
 	["What to do", "The card at the upper right has your next step. \"Show me\" points at it. There's no score and nothing is lost by taking your time."],
-	["How to do it", "Click the ground to walk there. Click a person, a house or a room to see what you can do. It happens at once."],
+	["How to do it", "Walk with the arrow keys, or click the ground to go there. Click a person, a house or a room to see what you can do. It happens at once."],
 	["Time", "Play and fast are at the upper left. Asleep or at work, press \"Skip ahead\". \"Skip to\" passes over a day, a week, or the time until something happens; it stops if your family needs you."],
 ]
 
@@ -41,7 +41,8 @@ const KEYS: Array[Array] = [
 	[["Click"], "Walk there, or see what you can do"],
 	[["Space"], "Pause or play"],
 	[["1", "2", "3"], "Play, fast, faster still"],
-	[["Drag", "Arrows"], "Look around the street"],
+	[["Arrows"], "Walk, or go from room to room"],
+	[["Drag"], "Look around the street"],
 	[["Pinch", "Scroll"], "Come closer or go further away"],
 	[["F"], "Back to you"],
 	[["Esc"], "Close what's open, or the menu"],

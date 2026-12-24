@@ -91,6 +91,14 @@ func key(code: Key) -> void:
 	await frames(1)
 
 
+## Presses a key down, or lets it go.
+func hold(code: Key, down: bool) -> void:
+	var event: InputEventKey = InputEventKey.new()
+	event.keycode = code
+	event.pressed = down
+	get_viewport().push_input(event)
+
+
 func picture(path: String) -> void:
 	await RenderingServer.frame_post_draw
 	await RenderingServer.frame_post_draw

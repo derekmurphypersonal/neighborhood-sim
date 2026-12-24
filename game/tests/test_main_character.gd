@@ -516,3 +516,44 @@ func test_a_day_off_is_saved() -> void:
 	simulation.advance_minutes(DAY)
 	again.advance_minutes(DAY)
 	check_eq(again.state_hash(), simulation.state_hash(), "the same day off after loading")
+
+
+# --- Steering by hand (P-063) -----------------------------------------------------------
+
+func test_steps_by_hand_move_at_once_and_take_no_time() -> void:
+	var simulation: Simulation = _new()
+	check(simulation.order_refusal(ME, {"kind": "steer", "x": 0, "y": 0}) != "", "not while indoors")
+	check_eq(simulation.give_order(ME, {"kind": "stand_in", "room_id": "kitchen"}), "", "into the kitchen")
+	check_eq(_me(simulation)["spot"], "kitchen", "and standing there")
+	check(_doing(_me(simulation)) == "wait", "without eating")
+	check_eq(simulation.give_order(ME, {"kind": "step_out"}), "", "out of the door")
+	check_eq(_events(simulation, "main_did").filter(func(e: Dictionary) -> bool: return e["what"] == "go_out").size(), 1, "which the story sees")
+	var minute: int = simulation.clock.abs_minute()
+	var logged: int = simulation.input_log.size()
+	var at: Vector2 = Vector2(_me(simulation)["x"], _me(simulation)["y"])
+	var from: Vector2 = at
+	for step: int in 40:
+		at = Footpaths.step(simulation.area, at, Vector2(9.0, 9.0))
+		check_eq(simulation.give_order(ME, {"kind": "steer", "x": roundi(at.x), "y": roundi(at.y)}), "", "a step")
+	check(at.distance_to(from) > 100.0, "somewhere else")
+	check_eq(_me(simulation)["x"], roundi(at.x), "at once")
+	check_eq(simulation.clock.abs_minute(), minute, "in no time at all")
+	check_eq(simulation.input_log.size(), logged + 1, "remembered as one walk")
+	simulation.advance_minutes(3)
+	check_eq(_me(simulation)["x"], roundi(at.x), "and they stay there")
+	var other: Simulation = SaveGame.restore(SaveGame.to_text(simulation), WorldLoader.load_world(SCENARIO))["simulation"]
+	simulation.advance_minutes(60)
+	other.advance_minutes(60)
+	check_eq(other.state_hash(), simulation.state_hash(), "saved exactly")
+
+
+func test_steps_never_enter_a_building_or_leave_the_area() -> void:
+	var area: Footpaths.Area = _new().area
+	for building_id: String in area.sorted_building_ids():
+		var front: Array = area.front_of(building_id)
+		var at: Vector2 = Vector2(Footpaths.clear_point(area, front[0], front[1])[0], Footpaths.clear_point(area, front[0], front[1])[1])
+		for way: Vector2 in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1), Vector2(1, 0), Vector2(0, 1)]:
+			var here: Vector2 = at
+			for step: int in 120:
+				here = Footpaths.step(area, here, way * 30.0)
+			check(Footpaths.can_stand(area, roundi(here.x), roundi(here.y)), "%s, going %s" % [building_id, way])

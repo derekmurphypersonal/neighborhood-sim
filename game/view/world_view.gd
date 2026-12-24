@@ -240,6 +240,9 @@ var _subjects: Dictionary = {}
 var _figures: Dictionary = {}
 ## person_id -> which way they last faced, -1 or 1.
 var _faces_to: Dictionary = {}
+## Who is being steered by hand ("" for nobody), and where in their stride.
+var _steered: String = ""
+var _stride: float = 0.0
 ## How tall a grown man is drawn now, and what his pictures are drawn at.
 var _figure_height: float = 40.0
 var _figure_baked: float = 40.0
@@ -820,7 +823,26 @@ func _step_walkers(delta: float) -> void:
 
 
 func _is_walking(person_id: String) -> bool:
-	return _walkers.has(person_id)
+	return _walkers.has(person_id) or person_id == _steered
+
+
+## Someone is being steered by hand, toward a side of the screen: shown just
+## where they are, walking, until stop_steering().
+func steer(person_id: String, toward: Vector2, delta: float) -> void:
+	_steered = person_id
+	_walkers.erase(person_id)
+	_stride += delta * 11.0
+	if absf(toward.x) > 0.01:
+		_faces_to[person_id] = signf(toward.x)
+
+
+func stop_steering() -> void:
+	_steered = ""
+
+
+## A direction on the screen as one on the ground, of length 1.
+func ground_direction(toward: Vector2) -> Vector2:
+	return _area_of(toward).normalized()
 
 
 ## Everything the view does each frame. It runs after the main scene's own
@@ -2131,14 +2153,14 @@ func _place_people() -> void:
 	var before: Dictionary = _places.duplicate()
 	_places.clear()
 	for person_id: String in simulation.state.people:
-		if _walkers.has(person_id):
+		if _walkers.has(person_id) and before.has(person_id):
 			_places[person_id] = before[person_id]
 			continue
 		var person: Dictionary = simulation.state.people[person_id]
 		if person["at"] != Records.AT_OUTSIDE:
 			continue
 		var at: Vector2 = _shown(person["x"], person["y"])
-		if before.has(person_id) and (before[person_id] as Vector2).distance_to(_off_the_porch(at)) > 2.0 * FOOT:
+		if person_id != _steered and before.has(person_id) and (before[person_id] as Vector2).distance_to(_off_the_porch(at)) > 2.0 * FOOT:
 			_places[person_id] = before[person_id]
 			_walk_on(person_id, PackedVector2Array([before[person_id], _off_the_porch(at)]))
 			continue
@@ -2172,7 +2194,7 @@ func _layout_people() -> void:
 	for person_id: String in _places:
 		var place: Vector2 = _places[person_id]
 		var at: Vector2 = _iso(place.x, place.y)
-		if not _walkers.has(person_id):
+		if not _is_walking(person_id):
 			var spot: Vector2i = Vector2i((place / (1.5 * FOOT)).round())
 			var count: int = taken.get(spot, 0)
 			taken[spot] = count + 1
@@ -4448,7 +4470,7 @@ func _update_figures() -> void:
 		figure.position = at
 		figure.scale = Vector2(size, size)
 		var mine: bool = person_id == me
-		var porch: String = _porch_at(_places[person_id]) if _walkers.has(person_id) else ""
+		var porch: String = _porch_at(_places[person_id]) if _is_walking(person_id) else ""
 		var hidden_now: bool = mine and (porch != "" or _stands_behind(at))
 		# In front of the last still thing that stands behind them; the main
 		# character, when something hides them, is shown over it as a shape.
@@ -4479,9 +4501,9 @@ func _pose_of(person: Dictionary, now: int) -> int:
 	var facing: int = 1 if float(_faces_to.get(id, 1.0)) < 0.0 else 2   # half turned, left or right
 	var action: Dictionary = person["action"]
 	var kind: String = action["kind"] if not action.is_empty() else ""
-	if _walkers.has(id):
+	if _is_walking(id):
 		pose = POSE_WALK
-		step = int(float(_walkers[id]["step"]) / TAU * float(WALK_FRAMES)) % WALK_FRAMES
+		step = int((float(_walkers[id]["step"]) if _walkers.has(id) else _stride) / TAU * float(WALK_FRAMES)) % WALK_FRAMES
 		facing = 0 if facing == 1 else 3
 	elif kind == "talk" and _screen_positions.has(action["other_id"]):
 		facing = 0 if (_screen_positions[action["other_id"]] as Vector2).x < (_screen_positions[id] as Vector2).x else 3
@@ -5397,13 +5419,13 @@ func _on_motion(motion: InputEventMouseMotion) -> void:
 ## Moves or zooms the view by a key; false if the key means nothing here.
 func _on_key(key: Key) -> bool:
 	match key:
-		KEY_LEFT, KEY_A:
+		KEY_A:
 			_slide(Vector2(40, 0))
-		KEY_RIGHT, KEY_D:
+		KEY_D:
 			_slide(Vector2(-40, 0))
-		KEY_UP, KEY_W:
+		KEY_W:
 			_slide(Vector2(0, 40))
-		KEY_DOWN, KEY_S:
+		KEY_S:
 			_slide(Vector2(0, -40))
 		KEY_EQUAL, KEY_PLUS, KEY_KP_ADD:
 			_zoom_by(ZOOM_STEP, map_rect.get_center())

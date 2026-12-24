@@ -50,6 +50,7 @@ func run(owner_scene: Node) -> void:
 		_check_place()
 		await _look_at_everything()
 		await _pages()
+		await _arrows()
 		await _save_and_load()
 		await _covers()
 		await _night_and_work()
@@ -156,6 +157,64 @@ func _first_steps() -> void:
 	_badge("on the street")
 	_say("clicked the ground and stepped outside; the home closed by itself")
 	await _say_hello()
+
+
+## The arrow keys walk each way on the screen, go in at the door, from room to
+## room, and out again.
+func _arrows() -> void:
+	var screen: MAIN.PlayScreen = _screen()
+	var sim: RefCounted = screen.simulation
+	if _me()["at"] != Records.AT_OUTSIDE:
+		screen.give({"kind": "step_out"})
+	screen.give({"kind": "stop"})
+	await seconds(0.3)
+	for arrow: Key in screen.ARROWS:
+		var before: Vector2 = screen.world_view._flat(screen.world_view._shown(_me()["x"], _me()["y"]))
+		var minute: int = sim.clock.abs_minute()
+		await hold(arrow, true)
+		await seconds(0.5)
+		await hold(arrow, false)
+		await frames(2)
+		var moved: Vector2 = screen.world_view._flat(screen.world_view._shown(_me()["x"], _me()["y"])) - before
+		_check(moved.dot(screen.ARROWS[arrow]) > 40.0 or _me()["at"] == Records.AT_INSIDE, "an arrow key did not walk its way (%s)" % moved)
+		_check(sim.clock.abs_minute() - minute <= 2, "a few steps took %d minutes" % (sim.clock.abs_minute() - minute))
+		var rests: Array = [_me()["x"], _me()["y"]]
+		await seconds(0.2)
+		_check([_me()["x"], _me()["y"]] == rests or _me()["at"] != Records.AT_OUTSIDE, "they walked on after the key was let go")
+	# In at the door: from in front of it, toward it.
+	var home: String = Choices.home_of(sim)
+	if _me()["at"] == Records.AT_OUTSIDE:
+		screen.give({"kind": "go_home"})
+		await _wait(func() -> bool: return _me()["at"] == Records.AT_INSIDE, 20.0, "going home did not get there")
+	screen.give({"kind": "stop"})
+	if screen.simulation.area.has_interior(home):
+		await hold(KEY_UP, true)
+		await hold(KEY_UP, false)
+		await frames(3)
+		_check(_me()["at"] == Records.AT_INSIDE and _me()["spot"] != screen.home_view.front_room(), "up did not go to another room")
+		await hold(KEY_DOWN, true)
+		await hold(KEY_DOWN, false)
+		await frames(3)
+		_check(_me()["spot"] == screen.home_view.front_room(), "down did not come back to the front room")
+	await hold(KEY_DOWN, true)
+	await hold(KEY_DOWN, false)
+	await frames(3)
+	_check(_me()["at"] == Records.AT_OUTSIDE, "down did not go out of the door")
+	var door: Array = sim.area.door_of(home)
+	var best: Key = KEY_UP
+	var most: float = -1.0
+	for arrow: Key in screen.ARROWS:
+		var toward: float = screen.world_view.ground_direction(screen.ARROWS[arrow]).dot(Vector2(door[0] - _me()["x"], door[1] - _me()["y"]).normalized())
+		if toward > most:
+			most = toward
+			best = arrow
+	await hold(best, true)
+	await _wait(func() -> bool: return _me()["at"] == Records.AT_INSIDE, 6.0, "pushing at the door did not go in")
+	await hold(best, false)
+	await frames(2)
+	screen.give({"kind": "step_out"})
+	await seconds(0.3)
+	_say("walked with the arrow keys, went in at the door, from room to room and out")
 
 
 func _have_breakfast() -> void:

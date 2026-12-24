@@ -190,6 +190,8 @@ func _on_day_start() -> void:
 ## With a main character (D-071) only they take orders, and an order acts at
 ## once (systems/main_character.gd):
 ##   {"kind": "walk_to", "x": <inches>, "y": <inches>}
+##   {"kind": "steer", "x": <inches>, "y": <inches>}  a step taken by hand
+##   {"kind": "stand_in", "room_id": <room at home>}   {"kind": "step_out"}
 ##   {"kind": "go_home"}   {"kind": "stop"}
 ##   {"kind": "go_to", "place_id": <building>}  to its front
 ##   {"kind": "enter", "place_id": <institution building>}  to look around
@@ -217,6 +219,9 @@ func give_order(person_id: String, order: Dictionary) -> String:
 		Visits.invite(self, state.people[person_id], order["other_id"])
 	else:
 		state.people[person_id]["orders"].append(order.duplicate())
+	# Steps taken by hand come many to a minute: where they led is enough.
+	if order["kind"] == "steer" and not input_log.is_empty() and input_log[-1]["at"] == clock.abs_minute() and input_log[-1]["order"]["kind"] == "steer":
+		input_log.pop_back()
 	input_log.append({"at": clock.abs_minute(), "person_id": person_id, "order": order.duplicate()})
 	return ""
 

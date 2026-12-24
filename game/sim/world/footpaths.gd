@@ -43,6 +43,23 @@ static func clear_point(area: Area, x: int, y: int) -> Array:
 	return _whole(best)
 
 
+## One small step from a point, for someone steered by hand (P-063): the whole
+## of it, or as much as slides along a wall in the way. A step never goes into
+## a building or off the area. Fractions in and out: the caller keeps them.
+static func step(area: Area, from: Vector2, by: Vector2) -> Vector2:
+	var boxes: Array[Rect2] = _boxes(area)
+	for part: Vector2 in [by, Vector2(by.x, 0.0), Vector2(0.0, by.y)]:
+		var to: Vector2 = clamp_to_area(area, from + part)
+		if part != Vector2.ZERO and _is_clear(to, boxes):
+			return to
+	return from
+
+
+static func can_stand(area: Area, x: int, y: int) -> bool:
+	var at: Vector2 = Vector2(x, y)
+	return _is_clear(at, _boxes(area)) and clamp_to_area(area, at).distance_to(at) < 2.0
+
+
 ## A point moved to the nearest place inside the area: its boundary where the
 ## area has one, otherwise the ground its lots and streets cover.
 static func clamp_to_area(area: Area, at: Vector2) -> Vector2:

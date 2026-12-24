@@ -265,6 +265,35 @@ func _room(room_id: String) -> Dictionary:
 	return _rooms[0]
 
 
+## The room next to another on a side of the picture ("" for none): the one
+## beside it with the longest stretch of wall in common.
+func room_beside(room_id: String, toward: Vector2) -> String:
+	var here: Rect2 = _room(room_id if room_id != "" else _front_room)["rect"]
+	var best: String = ""
+	var longest: float = WALL
+	for room: Dictionary in _rooms:
+		var there: Rect2 = room["rect"]
+		var gap: Vector2 = there.get_center() - here.get_center()
+		var across: bool = absf(toward.x) > 0.0
+		var between: float = 0.0
+		var shared: float = 0.0
+		if across:
+			between = there.position.x - here.end.x if toward.x > 0.0 else here.position.x - there.end.x
+			shared = minf(there.end.y, here.end.y) - maxf(there.position.y, here.position.y)
+		else:
+			between = there.position.y - here.end.y if toward.y > 0.0 else here.position.y - there.end.y
+			shared = minf(there.end.x, here.end.x) - maxf(there.position.x, here.position.x)
+		if gap.dot(toward) > 0.0 and absf(between) < WALL * 3.0 and shared > longest:
+			best = room["id"]
+			longest = shared
+	return best
+
+
+## The room the street door is in.
+func front_room() -> String:
+	return _front_room
+
+
 func _room_of_kind(kind: String) -> Dictionary:
 	for room: Dictionary in _rooms:
 		if room["kind"] == kind:
