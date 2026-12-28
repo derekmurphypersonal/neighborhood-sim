@@ -885,6 +885,15 @@ func add_float(point: Array, lift: float, text: String, color: Color) -> void:
 		_floats.pop_front()
 
 
+## Someone says a few words to the main character, with a wave.
+func greet(person_id: String, words: String) -> void:
+	var person: Dictionary = simulation.state.people[person_id]
+	if person["at"] != Records.AT_OUTSIDE:
+		return  # in the store: the notice of who is about is enough
+	add_float([person["x"], person["y"]], 74.0, words, TEAL)
+	_waves[person_id] = Time.get_ticks_msec()  # seen unless they are walking
+
+
 ## A notice across the bottom of the map.
 func add_toast(text: String) -> void:
 	_toasts.append({"text": text, "since": Time.get_ticks_msec()})

@@ -40,6 +40,16 @@
     {"id": "first_wage_cents", "value": 850, "label": "gameplay_tuned", "note": "A school leaver's daily wage."},
     {"id": "topic_percent", "value": 35, "label": "gameplay_tuned", "note": "Chance that two people talking bring up a recent event in the news."},
     {"id": "topic_min_age", "value": 10, "label": "gameplay_tuned", "note": "Youngest age at which people talk about the news."},
-    {"id": "skip_event_days", "value": 28, "label": "gameplay_tuned", "note": "\"Until something happens\" looks no further ahead than this many days."}
+    {"id": "skip_event_days", "value": 28, "label": "gameplay_tuned", "note": "\"Until something happens\" looks no further ahead than this many days."},
+    {"id": "friend_gap_days", "value": 2, "label": "gameplay_tuned", "note": "Fewest days between a friend coming by of their own accord."},
+    {"id": "friend_per_mille", "value": 450, "label": "gameplay_tuned", "note": "After that, chance in 1000 each day that one of the main character's friends comes by, if there are any."},
+    {"id": "friend_from_minute", "value": 600, "label": "gameplay_tuned", "note": "Earliest time of day a friend comes by (10:00)."},
+    {"id": "friend_until_minute", "value": 1230, "label": "gameplay_tuned", "note": "A friend who has not found you at home by this time (20:30) leaves it for another day."},
+    {"id": "friend_wait_minutes", "value": 20, "label": "gameplay_tuned", "note": "How long a friend waits at the door."},
+    {"id": "friend_favor_percent", "value": 50, "label": "gameplay_tuned", "note": "Of those calls, the share in which the friend asks a favor."},
+    {"id": "friend_favor_again_days", "value": 60, "label": "gameplay_tuned", "note": "Days before the same favor is asked again."},
+    {"id": "friend_news_days", "value": 10, "label": "gameplay_tuned", "note": "How old news of the neighbors can be when a friend passes it on."},
+    {"id": "away_regard_cap", "value": 5, "label": "gameplay_tuned", "note": "While time is passed over, talks bring nobody's regard for the main character, or theirs, past this; below Friendly."},
+    {"id": "story_skip_days", "value": 3, "label": "gameplay_tuned", "note": "Passing over this many days at once closes the first week's story."}
   ]
 }

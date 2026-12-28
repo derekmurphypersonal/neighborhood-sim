@@ -152,7 +152,7 @@ func test_only_what_matters_to_you_is_noticed() -> void:
 		var line: String = Noticer.line(simulation, event)
 		if line == "":
 			continue
-		check(event.get("household_id", "") == home or event.get("person_id", "") == me or People.is_family(simulation, event.get("person_id", me)), "about you or yours: %s" % line)
+		check(event.get("household_id", "") == home or event.get("person_id", "") == me or event.get("other_id", "") == me or People.is_family(simulation, event.get("person_id", me)), "about you or yours: %s" % line)
 	for event: Dictionary in simulation.state.event_log:
 		var told: String = Describe.event(simulation, event)
 		if event["type"] == "conversation":

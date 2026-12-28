@@ -51,6 +51,7 @@ func run(owner_scene: Node) -> void:
 		await _look_at_everything()
 		await _pages()
 		await _arrows()
+		await _one_key()
 		await _save_and_load()
 		await _covers()
 		await _night_and_work()
@@ -161,6 +162,34 @@ func _first_steps() -> void:
 
 ## The arrow keys walk each way on the screen, go in at the door, from room to
 ## room, and out again.
+## E does what its button says, at home and outdoors.
+func _one_key() -> void:
+	var screen: MAIN.PlayScreen = _screen()
+	for place: String in ["go_home", "step_out"]:
+		if screen.simulation.order_refusal(_me()["id"], {"kind": place}) == "":
+			screen.give({"kind": place})
+		await _wait(func() -> bool: return _me()["at"] == (Records.AT_INSIDE if place == "go_home" else Records.AT_OUTSIDE), 20.0, "%s led nowhere" % place)
+		screen.give({"kind": "stop"})
+		await seconds(0.3)
+		var near: Dictionary = Choices.nearby(screen.simulation)
+		if near.is_empty():
+			continue
+		_check(find("E   " + str(near["label"])) != null, "nothing on screen says that E would \"%s\"" % near["label"])
+		await key(KEY_E)
+		if near.has("order"):
+			_check(_me()["action"]["kind"] != "wait", "E did not \"%s\"" % near["label"])
+			continue
+		await frames(3)
+		if _check(screen.menu.is_open(), "E did not open the menu for \"%s\"" % near["label"]):
+			await key(KEY_DOWN)
+			await key(KEY_UP)
+			await key(KEY_E)
+			await frames(2)
+			_check(not screen.menu.is_open(), "E did not take the choice it was on")
+	_say("one key does what is in front of you")
+	screen.give({"kind": "stop"})
+
+
 func _arrows() -> void:
 	var screen: MAIN.PlayScreen = _screen()
 	var sim: RefCounted = screen.simulation
@@ -416,6 +445,8 @@ func _pages() -> void:
 # --- Saving, settings, help -----------------------------------------------------------
 
 func _save_and_load() -> void:
+	_screen().choose_speed(0)  # not a minute more until it is saved
+	await frames(3)  # but for one an order has just begun
 	var saved_hash: String = _screen().simulation.state_hash()
 	await press("Menu")
 	await seconds(0.4)

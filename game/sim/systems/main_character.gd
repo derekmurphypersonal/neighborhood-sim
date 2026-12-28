@@ -136,6 +136,8 @@ static func refusal(sim: RefCounted, person_id: String, order: Dictionary) -> St
 			return _day_off_refusal(sim, person)
 		"bring_meals":
 			return Economy.bring_meals_refusal(sim, person, str(order.get("household_id", "")))
+		"ask_in":
+			return _ask_in_refusal(sim, person, str(order.get("other_id", "")))
 		"invite":
 			var guest_id: String = str(order.get("other_id", ""))
 			if state.people.has(guest_id) and state.people[guest_id]["household_id"] != person["household_id"] \
@@ -159,6 +161,11 @@ static func give(sim: RefCounted, order: Dictionary) -> void:
 			return
 		"invite":
 			Visits.invite(sim, person, order["other_id"])
+			return
+		"ask_in":
+			# An invitation for this very minute (visits.gd); nobody holds them up.
+			sim.state.people[order["other_id"]]["action"] = {}
+			sim.state.invitation = Records.new_invitation(order["other_id"], person["id"], person["household_id"], sim.clock.abs_minute())
 			return
 		"ask":
 			_ask(sim, person, sim.state.people[order["other_id"]], order["request"])
@@ -423,6 +430,26 @@ static func _ask_refusal(sim: RefCounted, person: Dictionary, other_id: String, 
 			if Behavior.is_sleep_time(Behavior.plan_today(sim, other), sim.clock.minute_of_day + int(sim.tuning["order_stay_minutes"])):
 				return "It's too late for %s to go out." % given
 	return ""
+
+
+## Someone standing at the front door can be asked in while you are at home.
+static func _ask_in_refusal(sim: RefCounted, person: Dictionary, other_id: String) -> String:
+	if not is_at_your_door(sim, other_id):
+		return "Nobody by that name is at your door."
+	if person["at"] != Records.AT_INSIDE or person["place_id"] != _home(sim):
+		return "You're not at home."
+	if not sim.state.have_met(person["id"], other_id):
+		return "You haven't met %s yet. Say hello first." % sim.state.people[other_id]["given_name"]
+	return Visits.invite_refusal(sim, person, other_id)
+
+
+## True for a neighbor who has walked up to the player's home to call.
+static func is_at_your_door(sim: RefCounted, person_id: String) -> bool:
+	if not sim.state.people.has(person_id):
+		return false
+	var person: Dictionary = sim.state.people[person_id]
+	var action: Dictionary = person["action"]
+	return person["at"] == Records.AT_OUTSIDE and action.get("kind", "") == "visit" and action["started"] and action["place_id"] == _home(sim)
 
 
 static func _ask(sim: RefCounted, person: Dictionary, other: Dictionary, request: String) -> void:

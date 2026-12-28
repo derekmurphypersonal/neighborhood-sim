@@ -105,7 +105,7 @@ func test_next_event_stops_for_the_news() -> void:
 	check_eq(simulation.state.event_log[skip["found"]]["type"], "news", "the first thing to happen is in the news")
 	check_eq(simulation.clock.day_index, SimDate.to_day_index(1950, 4, 5), "on the day it is shown")
 	var facts: Dictionary = WhileAway.facts(simulation, skip["first_event"], SimDate.to_day_index(1950, 4, 3))
-	check(facts["talks"] > 0, "she saw people meanwhile")
+	check(not facts["moments"].is_empty(), "there is something to tell of the days between")
 
 
 func test_a_family_choice_ends_a_skip() -> void:

@@ -13,6 +13,7 @@ const People := preload("res://view/people.gd")
 const TalkWords := preload("res://view/talk_words.gd")
 const Describe := preload("res://view/describe.gd")
 const Records := preload("res://sim/state/records.gd")
+const MainCharacter := preload("res://sim/systems/main_character.gd")
 
 const ASKS: Array[Array] = [
 	["groceries", "Get the groceries"], ["come_home", "Come home"], ["go_out", "Get some air"],
@@ -39,6 +40,90 @@ static func menu_for(sim: RefCounted, kind: String, id: String) -> Dictionary:
 static func approaches(sim: RefCounted, person_id: String) -> Dictionary:
 	var choices: Array[Dictionary] = _talks(sim, person_id)
 	return {"title": "Call on %s" % Describe.given_name(sim, person_id), "line": _standing_line(sim, person_id), "person_id": person_id, "choices": choices}
+
+
+## How near something is to be right in front of you, in inches.
+const BESIDE: int = 150
+const AT_A_DOOR: int = 110
+## What the one key does not break off.
+const IN_THE_MIDDLE: Array[String] = ["talk", "sleep", "shop", "work", "eat", "call_on"]
+
+
+## What is in front of the main character, for the one key that does it
+## (P-064): {label, order} to do it at once, {label, kind, id} for a menu to
+## open, or {} when there is nothing. Nearest and most pressing first.
+static func nearby(sim: RefCounted) -> Dictionary:
+	var me: Dictionary = sim.state.main_character()
+	var doing: Dictionary = me["action"]
+	if me["at"] == Records.AT_OFFMAP or (not doing.is_empty() and (IN_THE_MIDDLE.has(doing["kind"]) or not doing["started"])):
+		return {}
+	if at_home(sim):
+		return _nearby_at_home(sim, me)
+	if me["at"] == Records.AT_INSIDE:
+		if refusal(sim, {"kind": "shop"}) == "":
+			return {"label": "Buy groceries", "order": {"kind": "shop"}}
+		return _someone(sim, func(other: Dictionary) -> int: return 0 if other["at"] == Records.AT_INSIDE and other["place_id"] == me["place_id"] else -1)
+	var here: Array = [me["x"], me["y"]]
+	var person: Dictionary = _someone(sim, func(other: Dictionary) -> int:
+		return sim.area.distance_between(here, [other["x"], other["y"]]) if other["at"] == Records.AT_OUTSIDE else -1)
+	if not person.is_empty():
+		return person
+	var nearest: String = ""
+	var least: int = AT_A_DOOR
+	for building_id: String in sim.area.sorted_building_ids():
+		if sim.state.household_at(building_id) == "" and not sim.area.is_institution(building_id):
+			continue
+		var away: int = mini(sim.area.distance_between(here, sim.area.door_of(building_id)), sim.area.distance_between(here, sim.area.front_of(building_id)))
+		if away <= least:
+			nearest = building_id
+			least = away - 1
+	if nearest == "":
+		return {}
+	if nearest == home_of(sim):
+		return {"label": "Go in", "order": {"kind": "go_home"}}
+	if sim.area.is_institution(nearest):
+		var enter: Dictionary = {"kind": "enter", "place_id": nearest}
+		return {"label": "Go in", "order": enter} if refusal(sim, enter) == "" else {}
+	return {"label": "Knock at %s" % str(sim.area.buildings[nearest]["label"]).trim_suffix("."), "kind": "building", "id": nearest}
+
+
+static func _nearby_at_home(sim: RefCounted, me: Dictionary) -> Dictionary:
+	for person_id: String in sim.state.sorted_person_ids():
+		if not People.is_family(sim, person_id) and MainCharacter.is_at_your_door(sim, person_id):
+			return {"label": "Answer the door to %s" % _called(sim, person_id), "kind": "person", "id": person_id}
+	var home: String = home_of(sim)
+	if not sim.area.has_interior(home):
+		return {}
+	var living: String = sim.area.room_of_kind(home, "living")
+	var room: String = me["spot"] if me["spot"] != "" else living
+	for one: Array in [["kitchen", "Have %s" % Describe.meal_name(sim.clock.minute_of_day), "eat"], ["bedroom", "Lie down", "sleep"]]:
+		if sim.area.interiors[home]["rooms"][room]["kind"] == one[0] and refusal(sim, {"kind": one[2]}) == "":
+			return {"label": one[1], "order": {"kind": one[2]}}
+	var person: Dictionary = _someone(sim, func(other: Dictionary) -> int:
+		return 0 if other["at"] == Records.AT_INSIDE and other["place_id"] == home and (other["spot"] if other["spot"] != "" else living) == room else -1)
+	if not person.is_empty() or room != living:
+		return person
+	return {"label": "Enjoy a pastime", "order": {"kind": "pastime"}}
+
+
+## The nearest person who can be talked with. how_far gives inches, or less
+## than 0 for someone who is not here.
+static func _someone(sim: RefCounted, how_far: Callable) -> Dictionary:
+	var nearest: String = ""
+	var least: int = BESIDE
+	for person_id: String in sim.state.sorted_person_ids():
+		if People.is_main(sim, person_id):
+			continue
+		var away: int = how_far.call(sim.state.people[person_id])
+		if away < 0 or away > least or refusal(sim, {"kind": "talk_to", "other_id": person_id, "approach": "chat"}) != "":
+			continue
+		nearest = person_id
+		least = away - 1
+	return {} if nearest == "" else {"label": "Talk with %s" % _called(sim, nearest), "kind": "person", "id": nearest}
+
+
+static func _called(sim: RefCounted, person_id: String) -> String:
+	return Describe.given_name(sim, person_id) if People.have_met(sim, person_id) else "someone new"
 
 
 static func refusal(sim: RefCounted, order: Dictionary) -> String:
@@ -106,7 +191,10 @@ static func asks(sim: RefCounted, person_id: String) -> Array[Dictionary]:
 
 
 static func _neighbor(sim: RefCounted, person_id: String) -> Dictionary:
-	var choices: Array[Dictionary] = _talks(sim, person_id)
+	var choices: Array[Dictionary] = []
+	if MainCharacter.is_at_your_door(sim, person_id):
+		_add(sim, choices, "ask_in", "Ask them in", "To sit down with you for an hour", {"kind": "ask_in", "other_id": person_id})
+	choices.append_array(_talks(sim, person_id))
 	if People.have_met(sim, person_id):
 		var hour: int = int(sim.tuning["invite_minute"])
 		var day: String = "this evening" if sim.clock.minute_of_day < int(sim.tuning["invite_same_day_before_minute"]) else "tomorrow evening"

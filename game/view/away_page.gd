@@ -24,9 +24,8 @@ func setup(sim: RefCounted, facts: Dictionary) -> void:
 	column.add_child(Look.label("%s  to  %s" % [Describe.long_date(facts["from_day"]), Describe.long_date(facts["to_day"])], 14, Look.INK_SOFT))
 	_part(column, sim, "Your family", facts["family"], width)
 	column.add_child(Look.wrapped(own_line(sim, facts), 14, width, Look.INK))
-	_part(column, sim, "On the street", facts["street"], width)
-	if facts["street"].is_empty():
-		column.add_child(Look.wrapped("A quiet time for the neighbors.", 14, width, Look.INK_SOFT))
+	if not facts["street"].is_empty():
+		_part(column, sim, "On the street", facts["street"], width)
 	if facts["ahead"]:
 		column.add_child(Look.wrapped("Today is a day people will remember. See what it brings.", 14, width, Look.CHERRY, true))
 	if not facts["news"].is_empty():
@@ -39,15 +38,38 @@ func setup(sim: RefCounted, facts: Dictionary) -> void:
 			column.add_child(button)
 
 
+## The moments and the money, a sentence each.
 static func own_line(sim: RefCounted, facts: Dictionary) -> String:
-	var parts: Array[String] = ["You talked with people %d times" % facts["talks"] if facts["talks"] != 1 else "You talked with someone once"]
-	if not facts["met"].is_empty():
-		var names: PackedStringArray = []
-		for person_id: String in facts["met"]:
-			names.append(Describe.given_name(sim, person_id))
-		parts[0] += " and met %s" % ", ".join(names.slice(0, 5)) + (" and others" if names.size() > 5 else "")
-	parts.append("%s came in, and %s went on rent, food and bills" % [Describe.money(facts["income_cents"]), Describe.money(facts["spent_cents"])])
-	return ". ".join(PackedStringArray(parts)) + "."
+	var said: PackedStringArray = []
+	for moment: Dictionary in facts["moments"]:
+		said.append(_moment(sim, moment))
+	var saved: int = facts["saved_cents"]
+	if absi(saved) >= 100:
+		said.append("There's %s %s in the house than before." % [Describe.money(absi(saved)), "more" if saved > 0 else "less"])
+	return " ".join(said) if not said.is_empty() else "One day was much like another."
+
+
+static func _moment(sim: RefCounted, moment: Dictionary) -> String:
+	var names: Array[String] = []
+	for person_id: String in moment["person_ids"]:
+		names.append(Describe.given_name(sim, person_id))
+	var count: int = moment["count"]
+	match moment["kind"]:
+		"meals": return "%s brought you meals when you could use them." % names[0]
+		"guest": return "%s spent %s at your house." % [names[0], "an evening" if count == 1 else "%s evenings" % _number(count)]
+		"came": return "%s came by to see you%s." % [names[0], "" if count == 1 else (", twice" if count == 2 else ", %s times" % _number(count))]
+		"met":
+			if names.size() > 3:
+				return "You met %s and some others on the street." % ", ".join(PackedStringArray(names.slice(0, 2)))
+			return "You met %s." % Describe.listed(names)
+		"company": return "You ran into %s more than anyone." % names[0]
+		"together": return "You sat down to %s meals with the family." % _number(count)
+		"work": return "You put in %s days at work." % _number(count)
+	return ""
+
+
+static func _number(count: int) -> String:
+	return ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"][count] if count <= 10 else "%d" % count
 
 
 func _head(text: String) -> Label:

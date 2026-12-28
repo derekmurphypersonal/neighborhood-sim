@@ -234,7 +234,7 @@ static func _event(sim: RefCounted, entry: Dictionary, rich: bool) -> String:
 			var hosts: Array[String] = []
 			for host_id: String in entry["host_ids"]:
 				hosts.append(_who(sim, host_id, rich))
-			var hosted_by: String = "with " + _listed(hosts) if not hosts.is_empty() else "though nobody was at home"
+			var hosted_by: String = "with " + listed(hosts) if not hosts.is_empty() else "though nobody was at home"
 			return "%s spent an hour at %s, %s." % [_who(sim, entry["guest_id"], rich, true), _house(sim, entry["household_id"]).replace("your household", "your house"), hosted_by]
 		"helped_neighbor":
 			return "%s brought %d meals to the %s. They will remember it." % [
@@ -253,6 +253,16 @@ static func _event(sim: RefCounted, entry: Dictionary, rich: bool) -> String:
 			return failed % [tried, _who(sim, entry["other_id"], rich)]
 		"moved_in":
 			return "%s moved in at %s." % [_who(sim, entry["person_id"], rich, true), str(sim.area.buildings[entry["place_id"]]["label"]).trim_suffix(".")]
+		"greeted":
+			return "%s knocked at your door." % _who(sim, entry["person_id"], rich, true) if entry["how"] == "knock" else "%s said hello to you." % _who(sim, entry["person_id"], rich, true)
+		"friend_came":
+			var friend: String = _who(sim, entry["person_id"], rich, true)
+			var out: String = " You were out." if int(entry["missed"]) == 1 else ""
+			if entry["reason"] == "meals":
+				return "%s brought you %d meals, as a friend would.%s" % [friend, entry["meals"], out]
+			return "%s came by to see you.%s" % [friend, out]
+		"time_passed":
+			return "%d days went by." % entry["days"]
 		"asked_family":
 			var favor: String = {"groceries": "to get the groceries", "come_home": "to come home", "go_out": "to get some air"}.get(entry["request"], "for something")
 			return "%s asked %s %s." % [_who(sim, entry["person_id"], rich, true), _who(sim, entry["other_id"], rich), favor]
@@ -265,7 +275,7 @@ static func _event(sim: RefCounted, entry: Dictionary, rich: bool) -> String:
 
 
 ## "Walter, Carol and you"
-static func _listed(names: Array[String]) -> String:
+static func listed(names: Array[String]) -> String:
 	if names.size() < 2:
 		return "".join(PackedStringArray(names))
 	return ", ".join(PackedStringArray(names.slice(0, -1))) + " and " + names[-1]
@@ -311,7 +321,7 @@ static func event_icon(entry: Dictionary) -> String:
 			return "short"
 		"helped_neighbor":
 			return "basket"
-		"invitation", "guest_arrived", "visit_hosted":
+		"invitation", "guest_arrived", "visit_hosted", "friend_came":
 			return "guest"
 		"invitation_declined":
 			return "away"

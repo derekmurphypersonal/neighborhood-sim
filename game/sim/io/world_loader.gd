@@ -13,7 +13,7 @@ extends RefCounted
 ##   jobs          {id: job record}, in the order of the file (family.gd)
 ##   story         {chapter, steps, suggestions, free_time}: the main character's story
 ##                 (reports/story.gd)
-##   life          {happenings, newcomers, baby_names}: what can happen to people
+##   life          {happenings, favors, newcomers, baby_names}: what can happen to people
 ##                 (systems/life.gd)
 ##   timeline      dated real events, each with "day" and "shown_day" as day
 ##                 indexes, in order (systems/history.gd); [] if the scenario
@@ -70,7 +70,7 @@ static func load_world(scenario_id: String) -> Dictionary:
 	var world: Dictionary = {
 		"scenario": {}, "area": null, "schedules": {}, "tuning": {}, "jobs": {},
 		"story": {"chapter": {}, "steps": [], "suggestions": [], "free_time": {}},
-		"life": {"happenings": [], "newcomers": [], "baby_names": {}}, "timeline": [],
+		"life": {"happenings": [], "favors": [], "newcomers": [], "baby_names": {}}, "timeline": [],
 		"households": [], "persons": [], "fingerprints": {}, "errors": [],
 	}
 	var root: String = DataFiles.data_root()
@@ -119,6 +119,7 @@ static func load_world(scenario_id: String) -> Dictionary:
 			for record: Dictionary in life_doc["records"]:
 				match record["type"]:
 					"happening": world["life"]["happenings"].append(record)
+					"favor": world["life"]["favors"].append(record)
 					"newcomers": world["life"]["newcomers"].append(record)
 					"baby_names": world["life"]["baby_names"] = record
 	if str(world["scenario"].get("timeline", "")) != "":

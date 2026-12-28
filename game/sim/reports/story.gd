@@ -7,7 +7,9 @@ extends RefCounted
 ## is stored, failed or rewarded. The words and the order of the steps are
 ## invented and live in data/fiction/story/.
 ##
-## A step is offered from its day on and stays until it is done. A step that
+## A step is offered from its day on and stays until it is done, but not for
+## ever: the chapter closes a few days after its week, or when the player has
+## passed over a stretch of days (P-064). A step that
 ## does not suit the family (nobody to eat with, no job) is never offered.
 
 const Records := preload("res://sim/state/records.gd")
@@ -16,6 +18,8 @@ const Economy := preload("res://sim/systems/economy.gd")
 
 const SHOWN: int = 3
 const CHAPTER_DAYS: int = 7
+## How long after its week the chapter still waits for steps not done.
+const GRACE_DAYS: int = 3
 const EVENING_MINUTE: int = 18 * 60
 const DINNER_MINUTE: int = 13 * 60
 const NUMBER_WORDS: Array[String] = ["nobody", "one", "two", "three"]
@@ -37,8 +41,9 @@ static func current(state: RefCounted, world: Dictionary, clock: RefCounted) -> 
 	var open: Array = []
 	var ahead: bool = false
 	var midnight: int = clock.day_index * SimDate.MINUTES_PER_DAY
+	var closed: bool = facts["skipped"] or day > CHAPTER_DAYS + GRACE_DAYS
 	for step: Dictionary in world["story"]["steps"]:
-		if not _suits(facts, step):
+		if closed or not _suits(facts, step):
 			continue
 		var done_at: int = _done_at(facts, step["done"], 0)
 		if int(step["day"]) > day:
@@ -96,6 +101,7 @@ static func current(state: RefCounted, world: Dictionary, clock: RefCounted) -> 
 static func _facts(state: RefCounted, world: Dictionary, clock: RefCounted, me: Dictionary) -> Dictionary:
 	var household: Dictionary = state.households[me["household_id"]]
 	var start_day: int = clock.day_index
+	var skipped: bool = false
 	var talks: Array = []         # with neighbors: {at, other, approach, place_id}
 	var family_talks: Array = []  # absolute minutes, as in times below
 	var deeds: Array = []
@@ -106,6 +112,8 @@ static func _facts(state: RefCounted, world: Dictionary, clock: RefCounted, me: 
 		match event["type"]:
 			"moved_in":
 				start_day = event["day"]
+			"time_passed":
+				skipped = true
 			"main_did":
 				deeds.append([at, event])
 			"conversation":
@@ -138,7 +146,7 @@ static func _facts(state: RefCounted, world: Dictionary, clock: RefCounted, me: 
 			neighbors.append(person)
 	return {
 		"state": state, "world": world, "clock": clock, "me": me, "household": household, "home": household["home_id"],
-		"start_day": start_day, "today": clock.day_index, "talks": talks, "family_talks": family_talks, "deeds": deeds, "times": times,
+		"start_day": start_day, "skipped": skipped, "today": clock.day_index, "talks": talks, "family_talks": family_talks, "deeds": deeds, "times": times,
 		"met": met, "family": family, "neighbors": neighbors, "since": clock.day_index * SimDate.MINUTES_PER_DAY,
 	}
 
@@ -247,7 +255,15 @@ static func _suggestions(facts: Dictionary) -> Array:
 
 
 ## A suggestion much like a step of the chapter waits until that step's day.
+## One with "rest_days" is not made again so soon after it was last done.
 static func _is_time_for(facts: Dictionary, suggestion: Dictionary) -> bool:
+	if suggestion.has("rest_days"):
+		var lately: int = (int(facts["today"]) - int(suggestion["rest_days"])) * SimDate.MINUTES_PER_DAY
+		var last: int = _done_at(facts, suggestion["done"], lately)
+		if last >= 0 and last < int(facts["since"]):
+			return false
+	if facts["skipped"]:
+		return true
 	for step: Dictionary in facts["world"]["story"]["steps"]:
 		if step["id"] == suggestion.get("after", "") and _suits(facts, step):
 			return int(facts["today"]) >= int(facts["start_day"]) + int(step["day"]) - 1

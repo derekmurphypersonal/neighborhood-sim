@@ -37,7 +37,7 @@ const HISTORICAL_STATUSES: Array[String] = ["verified", "probable", "hypothesis"
 ## How well a validity date is known (WORLD_DATA_MODEL §4).
 const DATE_PRECISIONS: Array[String] = ["exact", "month", "year", "between_sources", "before_start", "unknown"]
 ## What a happening's option may do, and what a real event may do in play.
-const HAPPENING_EFFECTS: Array[String] = ["money", "meals", "fun", "company", "rest", "regard_other", "regard_neighbor", "regard_family"]
+const HAPPENING_EFFECTS: Array[String] = ["money", "meals", "fun", "company", "rest", "regard_other", "regard_neighbor", "regard_friend", "regard_family"]
 const TIMELINE_EFFECTS: Array[String] = ["day_off", "stay_in", "lights_out", "dim_sky"]
 ## Real place names that must never appear in the fictional fixture.
 const FIXTURE_FORBIDDEN_WORDS: Array[String] = ["linden", "malden"]
@@ -134,7 +134,7 @@ static func validate_document(
 				errors.append_array(_require_status(record, where, "fictional"))
 				if record.get("type", "") == "job":
 					errors.append_array(_validate_job(record, where))
-				if record.get("type", "") == "happening":
+				if ["happening", "favor"].has(record.get("type", "")):
 					errors.append_array(_validate_happening(record, where))
 				if ["step", "suggestion", "free_time"].has(record.get("type", "")):
 					errors.append_array(_validate_story_step(record, where))
@@ -199,6 +199,11 @@ static func _validate_happening(record: Dictionary, where: String) -> Array[Stri
 		for effect: String in option.get("effects", {}):
 			if not HAPPENING_EFFECTS.has(effect):
 				errors.append("%s has an unknown effect \"%s\"." % [where, effect])
+		var for_friends: bool = option.get("needs", "") == "friend"
+		if not ["", "friend"].has(option.get("needs", "")) or (for_friends and option == options[-1]):
+			errors.append(where + ": an option may need only a friend, and the last, which stands if nothing is chosen, needs nobody.")
+		if not for_friends and (str(option).contains("{friend}") or option.get("effects", {}).has("regard_friend")):
+			errors.append(where + " speaks of a friend in an option that does not need one.")
 	return errors
 
 

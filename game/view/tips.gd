@@ -12,8 +12,9 @@ const Look := preload("res://view/look.gd")
 ## What each tip says: only what the story does not teach by doing. The keys
 ## are the moments play_screen.gd watches for.
 const TIPS: Dictionary = {
-	"look": "Walk with the arrow keys. Drag to look around the street, and pinch or scroll to come closer. \"Back to you\" brings you back.",
+	"look": "Walk with the arrow keys, and press E to talk, go in or do what is in front of you. Drag to look around; pinch or scroll to come closer.",
 	"talk": "People differ. Some love a joke, some like to be asked about themselves. How they take it tells you.",
+	"hello": "Neighbors say hello as you pass. Stop and talk if you like: friends are made by what you do, not by waiting.",
 	"payday": "Wages come in on Friday for the days worked, and the rent and any bills go out on Monday.",
 	"night": "You go to bed by yourself when it's late. Once you're asleep, press \"Skip ahead\".",
 }

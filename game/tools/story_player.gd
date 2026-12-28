@@ -126,7 +126,7 @@ func _order_for(step: Dictionary, me: Dictionary) -> Dictionary:
 			return {"kind": "pastime"}
 		"lend_a_hand":
 			return {"kind": "bring_meals", "household_id": step["target"]["household_id"]}
-		"have_someone_over":
+		"have_someone_over", "company_over":
 			if step["target"]["kind"] == "building":
 				return {} if at_home else {"kind": "go_home"}
 			if (simulation.state.relationships.get(Records.relationship_key(me["id"], target), {}) as Dictionary).is_empty():

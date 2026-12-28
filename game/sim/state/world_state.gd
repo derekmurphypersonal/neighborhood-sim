@@ -31,6 +31,13 @@ var life: Dictionary = {}
 ## True while time is being passed over (systems/skip.gd): the main character
 ## lives as the other residents do. Saved only when true.
 var living_on: bool = false
+## When each neighbor last greeted the main character, as an absolute minute
+## (systems/social.gd). Saved only when there are any.
+var greetings: Dictionary = {}
+## What the main character's friends have in mind (systems/friends.gd): the
+## errand of the day, when one last came, favors asked and news told. {} until
+## there is a friend, and then not saved.
+var friends: Dictionary = {}
 ## The sorted IDs, kept between changes: they are asked for many times a
 ## minute. Not part of the state.
 var _person_ids: Array = []
@@ -157,6 +164,10 @@ func to_save() -> Dictionary:
 		saved["life"] = life
 	if living_on:
 		saved["living_on"] = 1
+	if not greetings.is_empty():
+		saved["greetings"] = greetings
+	if not friends.is_empty():
+		saved["friends"] = friends
 	return saved
 
 
@@ -174,6 +185,8 @@ func load_save(data: Dictionary) -> void:
 	day_off = data.get("day_off", {})
 	life = data.get("life", {})
 	living_on = int(data.get("living_on", 0)) == 1
+	greetings = data.get("greetings", {})
+	friends = data.get("friends", {})
 	_ids_for = []
 	for person_id: String in people:
 		Records.complete_person(people[person_id])

@@ -69,7 +69,7 @@ const HOME_HEIGHT: float = 520.0
 ## The story's facts come from the whole log; often enough, not every frame.
 const STORY_EVERY_MS: int = 200
 ## Orders that send the main character nowhere.
-const STAYING: Array[String] = ["ask", "invite", "take_day_off", "stop", "decide"]
+const STAYING: Array[String] = ["ask", "invite", "ask_in", "take_day_off", "stop", "decide"]
 ## How long before a guest is due the player is reminded, in minutes.
 const GUEST_NOTICE_MINUTES: int = 45
 const NIGHT_TIP_MINUTE: int = 22 * 60
@@ -103,6 +103,10 @@ var _fx: ScreenFx
 var _left: VBoxContainer
 var _skip_button: Button
 var _find_me: Button
+## What the one key would do now (P-064), as a button that does it too.
+var _nearby_button: Button
+var _nearby: Dictionary = {}
+var _nearby_ms: int = 0
 var _panel: SidePanel
 ## What is open on the right: "", "home", "family", "neighbors" or "news".
 var _open_panel: String = ""
@@ -270,6 +274,11 @@ func _build_left() -> void:
 	_find_me.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_find_me.visible = false
 	_left.add_child(_find_me)
+	_nearby_button = Look.button("", interact, "", 15)
+	_nearby_button.tooltip_text = "Press E, or Enter"
+	_nearby_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_nearby_button.visible = false
+	_left.add_child(_nearby_button)
 	_skip_button = Look.button("", _on_skip_pressed, "GoButton", 16)
 	_skip_button.custom_minimum_size = Vector2(0, 40)
 	_skip_button.visible = false
@@ -408,7 +417,7 @@ func _end_skip() -> void:
 	_skip = {}
 	_veil.visible = false
 	_root.move_child(skip_card, clock_card.get_index() + 1)  # under the sheets again
-	Skip.end(simulation)
+	Skip.end(simulation, done)
 	skip_card.show_choices()
 	pace.start(simulation)
 	pace.choose(simulation, 1)
@@ -596,6 +605,8 @@ func give(order: Dictionary) -> void:
 
 # --- The arrow keys (P-063) ----------------------------------------------------------
 
+## The one key for whatever is in front of you.
+const DO_KEYS: Array[Key] = [KEY_E, KEY_ENTER, KEY_KP_ENTER]
 const ARROWS: Dictionary = {KEY_LEFT: Vector2.LEFT, KEY_RIGHT: Vector2.RIGHT, KEY_UP: Vector2.UP, KEY_DOWN: Vector2.DOWN}
 ## How near a door, in inches, pushing against the wall goes in.
 const DOOR_REACH: float = 66.0
@@ -609,7 +620,20 @@ func _input(event: InputEvent) -> void:
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	var key: Key = (event as InputEventKey).keycode if event is InputEventKey else KEY_NONE
+	if DO_KEYS.has(key) and event.is_pressed() and not event.is_echo() and not covered and not is_skipping():
+		get_viewport().set_input_as_handled()
+		if menu.is_open():
+			menu.take()
+		elif sheet.is_open():
+			sheet.close()
+		elif not is_held():
+			interact()
+		return
 	if not ARROWS.has(key) or not event.is_pressed():
+		return
+	if menu.is_open() and not covered and [KEY_UP, KEY_DOWN].has(key):
+		get_viewport().set_input_as_handled()
+		menu.move_on(-1 if key == KEY_UP else 1)
 		return
 	get_viewport().set_input_as_handled()
 	if event.is_echo() or is_held():
@@ -677,6 +701,9 @@ func _steer(delta: float) -> void:
 	_steer_at = next
 	simulation.give_order(main_id(), {"kind": "steer", "x": roundi(next.x), "y": roundi(next.y)})
 	world_view.steer(main_id(), toward, delta)
+	if Time.get_ticks_msec() - _nearby_ms >= STORY_EVERY_MS:
+		_nearby_ms = Time.get_ticks_msec()
+		_refresh_nearby()
 
 
 ## Takes over from whatever the main character was doing, where they are seen.
@@ -733,18 +760,40 @@ func _go_in(way: Vector2) -> bool:
 	return false
 
 
+## Does what is in front of the main character: talk, go in, eat, sleep.
+func interact() -> void:
+	_nearby = Choices.nearby(simulation)
+	if _nearby.is_empty():
+		return
+	if _nearby.has("order"):
+		give(_nearby["order"])
+		return
+	var at: Vector2 = Look.SCREEN / 2.0
+	if simulation.state.main_character()["at"] == Records.AT_OUTSIDE and _nearby["kind"] == "person":
+		var person: Dictionary = simulation.state.people[_nearby["id"]]
+		at = world_view.to_screen([person["x"], person["y"]])
+	open_menu(_nearby["kind"], _nearby["id"], at, true)
+
+
+func _refresh_nearby() -> void:
+	_nearby = Choices.nearby(simulation)
+	_nearby_button.visible = not _nearby.is_empty()
+	if not _nearby.is_empty():
+		_nearby_button.text = "E   %s" % _nearby["label"]
+
+
 func _on_ground_clicked(x: int, y: int) -> void:
 	give({"kind": "walk_to", "x": x, "y": y})
 
 
 ## The menu for something clicked, on the street, in the home or in a panel.
-func open_menu(kind: String, id: String, at: Vector2) -> void:
+func open_menu(kind: String, id: String, at: Vector2, by_key: bool = false) -> void:
 	var made: Dictionary = Choices.menu_for(simulation, kind, id)
 	if made.is_empty():
 		return
 	_menu_target = [kind, id]
 	_menu_at = at
-	menu.open(made, at)
+	menu.open(made, at, by_key)
 
 
 ## What the menu is about: [kind, id].
@@ -929,6 +978,13 @@ func _after_change(quietly: bool) -> void:
 
 
 func _announce(event: Dictionary) -> void:
+	if event["type"] == "greeted" and event["how"] == "hello":
+		if simulation.state.main_character()["at"] == Records.AT_INSIDE:
+			notices.say(Describe.event(simulation, event) if People.have_met(simulation, event["person_id"]) else "Someone in here says hello.")
+		else:
+			world_view.greet(event["person_id"], _hello(event["person_id"]))
+		tips.offer("hello")
+		return
 	if Noticer.is_conversation_of(event, main_id()):
 		var other: String = event["b"] if event["a"] == main_id() else event["a"]
 		talk_card.show_result(TalkWords.result(simulation, event, _words.get(other, "Stranger")))
@@ -942,6 +998,18 @@ func _announce(event: Dictionary) -> void:
 	sound_wanted.emit("payday" if event["type"] == "payday" else "notice")
 	if event["type"] == "payday":
 		tips.offer("payday")
+
+
+## What a neighbor calls out: warmer the better they know you.
+func _hello(person_id: String) -> String:
+	var minute: int = simulation.clock.minute_of_day
+	var time: String = "Good morning" if minute < 720 else ("Good afternoon" if minute < 1080 else "Good evening")
+	var mine: String = simulation.state.main_character()["given_name"]
+	match People.standing(simulation, person_id):
+		"Stranger", "Acquaintance": return "%s!" % time
+		"Friendly": return "%s, %s!" % [time, mine]
+		"Friend": return "%s! There you are!" % mine
+	return "%s." % time
 
 
 ## A door for going out and coming in, and a chime as a talk begins.
@@ -969,6 +1037,7 @@ func _follow_home(quietly: bool) -> void:
 
 
 func _refresh_left() -> void:
+	_refresh_nearby()
 	var why: String = Pace.can_skip(simulation)
 	_skip_button.visible = why != "" or pace.skipping
 	if pace.skipping:

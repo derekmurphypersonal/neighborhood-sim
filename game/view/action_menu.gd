@@ -20,6 +20,10 @@ const FOOT: float = 12.0
 var _sim: RefCounted
 var _card: PanelContainer
 var _choices: Dictionary = {}
+## The choices' buttons that can be pressed, in order, and the one the keys
+## are on (-1: none).
+var _buttons: Array[Button] = []
+var _on: int = -1
 var _tween: Tween
 
 
@@ -39,8 +43,11 @@ func choices() -> Dictionary:
 	return _choices
 
 
-func open(menu: Dictionary, at: Vector2) -> void:
+## by_key: opened from the keyboard, so the first choice is lit from the start.
+func open(menu: Dictionary, at: Vector2, by_key: bool = false) -> void:
 	_choices.clear()
+	_buttons.clear()
+	_on = -1
 	if _card != null:
 		_card.queue_free()
 	_card = Look.card(10)
@@ -67,6 +74,10 @@ func open(menu: Dictionary, at: Vector2) -> void:
 		var button: Button = _choice_button(choice, width)
 		column.add_child(button)
 		_choices[choice["id"]] = choice
+		if not button.disabled:
+			_buttons.append(button)
+	if by_key:
+		move_on(1)
 	visible = true
 	# Wrapped words take their height only once laid out, so the card is
 	# placed a frame later, unseen until then.
@@ -86,6 +97,24 @@ func open(menu: Dictionary, at: Vector2) -> void:
 	_tween = create_tween()
 	_card.pivot_offset = (at - _card.position).clamp(Vector2.ZERO, _card.size)
 	Motion.open(_tween, self, _card)
+
+
+## Up and down the choices, round from the last to the first.
+func move_on(by: int) -> void:
+	if _buttons.is_empty():
+		return
+	if _on >= 0:
+		_buttons[_on].remove_theme_stylebox_override("normal")
+	_on = posmod(_on + by, _buttons.size()) if _on >= 0 else (0 if by > 0 else _buttons.size() - 1)
+	_buttons[_on].add_theme_stylebox_override("normal", Look.with_border(Look.box(Color("#F8E2A6"), 8, 10, 6), Look.MUSTARD, 2))
+
+
+## Takes the choice the keys are on, or goes to the first.
+func take() -> void:
+	if _on < 0:
+		move_on(1)
+	else:
+		_buttons[_on].pressed.emit()
 
 
 func close() -> void:

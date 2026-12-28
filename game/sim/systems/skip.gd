@@ -70,9 +70,15 @@ static func _heard_at_night(sim: RefCounted, event: Dictionary) -> bool:
 	return event["type"] == "news" and History.told_from(History.event_by_id(sim.world, event["event_id"])) == History.EVENING
 
 
-## The player takes over again.
-static func end(sim: RefCounted) -> void:
+## The player takes over again. A long skip, given, is logged: the first
+## week's story does not wait for someone who has passed it over (story.gd).
+static func end(sim: RefCounted, skip: Dictionary = {}) -> void:
 	sim.state.living_on = false
+	if not skip.is_empty():
+		@warning_ignore("integer_division")
+		var days: int = (sim.clock.abs_minute() - int(skip["from"])) / SimDate.MINUTES_PER_DAY
+		if days >= int(sim.tuning["story_skip_days"]):
+			sim.state.log_event(sim.clock.day_index, sim.clock.minute_of_day, "time_passed", 1, {"person_id": sim.state.main_character_id, "days": days})
 	var me: Dictionary = sim.state.main_character()
 	match str(me["action"].get("kind", "")):
 		"talk", "sleep", "work", "school":
@@ -88,5 +94,5 @@ static func run(sim: RefCounted, kind: String) -> Dictionary:
 	var skip: Dictionary = begin(sim, kind)
 	while not step(sim, skip):
 		pass
-	end(sim)
+	end(sim, skip)
 	return skip

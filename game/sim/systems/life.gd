@@ -155,6 +155,13 @@ static func _is_family(sim: RefCounted, person_id: String) -> bool:
 	return sim.state.people[person_id]["household_id"] == sim.state.player_household_id()
 
 
+## Grown-up neighbors who are friends of the main character, both ways.
+static func friends(sim: RefCounted) -> Array:
+	var me: String = sim.state.main_character_id
+	return _neighbors(sim).filter(func(id: String) -> bool:
+		return sim.state.mutual_regard(me, id) >= int(sim.tuning["regard_friend"]) and _age(sim, id) >= int(sim.tuning["adult_min_age"]))
+
+
 static func _neighbors(sim: RefCounted) -> Array:
 	return sim.state.sorted_person_ids().filter(func(id: String) -> bool:
 		return not _is_family(sim, id) and not sim.state.life["leaving"].has(sim.state.people[id]["household_id"]))
@@ -706,8 +713,12 @@ static func _happening(sim: RefCounted, generator: RandomNumberGenerator) -> boo
 	if fitting.is_empty():
 		return false
 	var chosen: Array = _pick(generator, fitting)
-	var options: Array = (chosen[0]["options"] as Array).map(func(option: Dictionary) -> String: return option["id"])
-	_ask(sim, "happening", chosen[1]["person_id"], chosen[1]["other_id"], options, options[-1], {"happening_id": chosen[0]["id"]})
+	# Some have an answer that only someone with a friend can give (P-064).
+	var close: Array = friends(sim)
+	var friend: String = "" if close.is_empty() else str(_pick(generator, close))
+	var options: Array = (chosen[0]["options"] as Array).filter(func(option: Dictionary) -> bool:
+		return friend != "" or option.get("needs", "") != "friend").map(func(option: Dictionary) -> String: return option["id"])
+	_ask(sim, "happening", chosen[1]["person_id"], chosen[1]["other_id"], options, options[-1], {"happening_id": chosen[0]["id"], "friend_id": friend})
 	sim.state.life["asked"][chosen[0]["id"]] = sim.clock.day_index
 	return true
 
@@ -733,8 +744,14 @@ static func _cast(sim: RefCounted, needs: Array, generator: RandomNumberGenerato
 	return who
 
 
+## A friend at the door asks a favor (friends.gd).
+static func ask_favor(sim: RefCounted, friend_id: String, favor_id: String) -> void:
+	var options: Array = (happening(sim, {"happening_id": favor_id})["options"] as Array).map(func(option: Dictionary) -> String: return option["id"])
+	_ask(sim, "happening", sim.state.main_character_id, friend_id, options, options[-1], {"happening_id": favor_id})
+
+
 static func happening(sim: RefCounted, choice: Dictionary) -> Dictionary:
-	for record: Dictionary in sim.world["life"]["happenings"]:
+	for record: Dictionary in sim.world["life"]["happenings"] + sim.world["life"]["favors"]:
 		if record["id"] == choice["happening_id"]:
 			return record
 	return {}
@@ -797,7 +814,7 @@ static func decide(sim: RefCounted, option: String) -> void:
 		"name_baby":
 			sim.state.people[person_id]["given_name"] = option
 	if choice["kind"] == "happening" or choice["kind"] == "name_baby":
-		_log(sim, "chose", 1, person_id, {"kind": choice["kind"], "option": option, "other_id": other_id, "happening_id": choice["happening_id"]})
+		_log(sim, "chose", 1, person_id, {"kind": choice["kind"], "option": option, "other_id": other_id, "happening_id": choice["happening_id"], "friend_id": choice.get("friend_id", "")})
 
 
 static func _apply(sim: RefCounted, choice: Dictionary, option: Dictionary) -> void:
@@ -814,6 +831,8 @@ static func _apply(sim: RefCounted, choice: Dictionary, option: Dictionary) -> v
 			"regard_neighbor":
 				state.add_regard(choice["other_id"], me, amount)
 				state.add_regard(me, choice["other_id"], maxi(amount, 0))
+			"regard_friend":
+				state.add_regard(choice["friend_id"], me, amount)
 			"regard_family":
 				for member_id: String in household["member_ids"]:
 					if member_id != me:

@@ -69,6 +69,9 @@ static func result(sim: RefCounted, event: Dictionary, word_before: String) -> D
 			made["text"] = text + " " + str(NOW.get(word, ""))
 	elif outcome == "well":
 		made["text"] = text + " You're getting friendlier."
+	if event.has("told"):
+		# Event IDs run from 1 without a gap, so an ID finds its place in the log.
+		made["text"] += " %s had news, too: %s" % [name, Describe.event(sim, sim.state.event_log[int(event["told"]) - 1])]
 	if event.has("topic"):
 		made["text"] = "You got talking about %s. %s" % [History.event_by_id(sim.world, event["topic"]).get("talk", "the news"), made["text"]]
 	return made

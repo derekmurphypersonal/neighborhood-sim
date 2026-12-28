@@ -12,11 +12,16 @@ extends RefCounted
 ##
 ## The main character chooses how to talk (P-050): a friendly chat, asking
 ## about the other person, or a joke. How it goes depends on the other's
-## traits. Anyone very hungry ends a talk and does not start one (P-051).
+## traits. Neighbors do not begin talks with them: they say hello or knock,
+## and the player chooses whether to stop (P-064). While time is passed over
+## the main character does fall into talk, but friendships wait: such talks
+## bring nobody past a nodding acquaintance and spoil nothing.
+## Anyone very hungry ends a talk and does not start one (P-051).
 
 const Records := preload("res://sim/state/records.gd")
 const Area := preload("res://sim/world/area.gd")
 const History := preload("res://sim/systems/history.gd")
+const Friends := preload("res://sim/systems/friends.gd")
 
 const TALKABLE_OUTDOORS: Array[String] = ["sit_out", "visit", "go_to", "call_on", "play", "walk_to", "wait"]
 ## What people may be doing inside an institution when they fall into talk.
@@ -93,7 +98,7 @@ static func _approach(person: Dictionary, other: Dictionary) -> String:
 	return person["action"]["approach"] + other["action"]["approach"]
 
 
-static func _settle(sim: RefCounted, person: Dictionary, other: Dictionary, minutes: int, play: bool = false, approach: String = "") -> void:
+static func _settle(sim: RefCounted, person: Dictionary, other: Dictionary, minutes: int, play: bool = false, approach: String = "", invited: bool = false) -> void:
 	var generator: RandomNumberGenerator = sim.rng.stream("social")
 	var record: Dictionary = sim.state.relationship(person["id"], other["id"])
 	var first: Dictionary = person if record["a"] == person["id"] else other
@@ -117,6 +122,9 @@ static func _settle(sim: RefCounted, person: Dictionary, other: Dictionary, minu
 	elif minutes < int(sim.tuning["talk_min_minutes"]) and not play:
 		a_change = _shortened(sim, a_change, minutes)
 		b_change = _shortened(sim, b_change, minutes)
+	if outcome != "" and sim.state.living_on and not invited and not record["kin"]:
+		a_change = _while_away(sim, record["a_to_b"], a_change)
+		b_change = _while_away(sim, record["b_to_a"], b_change)
 	record["a_to_b"] = clampi(record["a_to_b"] + a_change, -100, 100)
 	record["b_to_a"] = clampi(record["b_to_a"] + b_change, -100, 100)
 	record["familiarity"] += 1
@@ -137,10 +145,21 @@ static func _settle(sim: RefCounted, person: Dictionary, other: Dictionary, minu
 		) else "",
 	})
 	record["history"].append(event_id)
+	# A friend's news of other people (friends.gd).
+	if outcome != "" and not play and minutes > 0 and not sim.state.living_on:
+		var told: int = Friends.news_from(sim, second if main_id == first["id"] else first)
+		if told > 0:
+			sim.state.event_log[-1]["told"] = told
 	# What was in the news, if they spoke of it (history.gd).
-	var topic: String = "" if play or minutes < 1 else History.topic(sim, person, other)
+	var topic: String = "" if play or minutes < 1 or sim.state.event_log[-1].has("told") else History.topic(sim, person, other)
 	if topic != "":
 		sim.state.event_log[-1]["topic"] = topic
+
+
+## What a talk nobody chose changes while time is passed over: a little
+## goodwill toward someone hardly known, and nothing else (P-064).
+static func _while_away(sim: RefCounted, regard: int, change: int) -> int:
+	return clampi(change, 0, maxi(int(sim.tuning["away_regard_cap"]) - regard, 0))
 
 
 ## What a way of talking adds with this person: something for each of their
@@ -208,7 +227,7 @@ static func _begin(sim: RefCounted, person: Dictionary, other: Dictionary) -> vo
 ## The end of an hour's visit to the player's home (D-063): guest and host
 ## are settled as after a long talk, logged as a conversation.
 static func settle_visit(sim: RefCounted, guest: Dictionary, host: Dictionary, minutes: int) -> void:
-	_settle(sim, guest, host, minutes)
+	_settle(sim, guest, host, minutes, false, "", true)
 
 
 ## A child who came to play arrives at another child's front (D-061): if the
@@ -270,6 +289,23 @@ static func _set_on_something(sim: RefCounted, person: Dictionary) -> bool:
 			and (action["kind"] == "call_on" or (action["source"] == "player" and not action["started"]))
 
 
+## A neighbor who would fall into talk with the main character says hello
+## instead, or knocks (P-064). Returns whether this is such a pair; the
+## greeting itself is logged once in a while, not every minute.
+static func _greets(sim: RefCounted, person: Dictionary, other: Dictionary, at_door: bool = false) -> bool:
+	var me: String = sim.state.main_character_id
+	if me == "" or sim.state.living_on or (person["id"] != me and other["id"] != me):
+		return false
+	var them: String = other["id"] if person["id"] == me else person["id"]
+	var now: int = sim.clock.abs_minute()
+	if now - int(sim.state.greetings.get(them, -1000000)) >= int(sim.tuning["talk_cooldown_minutes"]):
+		sim.state.greetings[them] = now
+		sim.state.log_event(sim.clock.day_index, sim.clock.minute_of_day, "greeted", 1, {
+			"person_id": them, "other_id": me, "how": "knock" if at_door else "hello",
+		})
+	return true
+
+
 ## Someone standing at the front of a house talks with a person awake inside.
 static func _door_calls(sim: RefCounted) -> void:
 	for person_id: String in sim.state.sorted_person_ids():
@@ -281,6 +317,8 @@ static func _door_calls(sim: RefCounted) -> void:
 			continue
 		if person_id == sim.state.main_character_id and action["kind"] == "call_on":
 			continue  # main_character.gd sees to their calls
+		if Friends.waits_for_you(sim, person_id):
+			continue
 		var ordered: bool = action["kind"] == "call_on"
 		for other_id: String in sim.state.sorted_person_ids():
 			if other_id == person_id or (ordered and other_id != action["other_id"]):
@@ -296,6 +334,8 @@ static func _door_calls(sim: RefCounted) -> void:
 				continue
 			if sim.world["schedules"][other["schedule_id"]].get("housebound", false):
 				continue  # small children do not answer the door
+			if _greets(sim, person, other, true):
+				continue
 			_begin(sim, person, other)
 			break
 
@@ -306,7 +346,7 @@ static func _street_meetings(sim: RefCounted) -> void:
 	for person_id: String in sim.state.sorted_person_ids():
 		var person: Dictionary = sim.state.people[person_id]
 		var action: Dictionary = person["action"]
-		if person["at"] != Records.AT_OUTSIDE or action.is_empty() or _set_on_something(sim, person):
+		if person["at"] != Records.AT_OUTSIDE or action.is_empty() or _set_on_something(sim, person) or Friends.waits_for_you(sim, person_id):
 			continue
 		if action["started"] and TALKABLE_OUTDOORS.has(action["kind"]):
 			available.append(person)
@@ -335,6 +375,8 @@ static func _street_meetings(sim: RefCounted) -> void:
 			if not _can_talk(sim, person, other, ordered):
 				continue
 			if not ordered and generator.randi_range(1, 100) > street_talk_chance(sim, chance, person["id"], other["id"]):
+				continue
+			if not ordered and _greets(sim, person, other):
 				continue
 			_begin(sim, person, other)
 			busy[person["id"]] = true
@@ -386,6 +428,8 @@ static func _indoor_meetings(sim: RefCounted) -> void:
 				if busy.has(other["id"]) or other["household_id"] == person["household_id"]:
 					continue
 				if not _can_talk(sim, person, other, false) or generator.randi_range(1, 100) > chance:
+					continue
+				if _greets(sim, person, other):
 					continue
 				_begin(sim, person, other)
 				busy[person["id"]] = true

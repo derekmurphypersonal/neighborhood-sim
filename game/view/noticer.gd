@@ -24,6 +24,13 @@ static func line(sim: RefCounted, event: Dictionary) -> String:
 		return "Happy birthday! " + Describe.event(sim, event)
 	if type == "visit_hosted" and event["household_id"] == sim.state.player_household_id():
 		return Describe.event(sim, event)
+	if type == "friend_came" or (type == "greeted" and event["how"] == "knock"):
+		if type == "greeted" and not People.have_met(sim, event["person_id"]):
+			return "Someone is knocking at your door."
+		if type == "friend_came" and int(event["missed"]) == 0:
+			var name: String = Describe.given_name(sim, event["person_id"])
+			return "%s is at the door, with %d meals for you." % [name, event["meals"]] if event["reason"] == "meals" else "%s is at the door." % name
+		return Describe.event(sim, event)
 	if type == "chose":
 		return Describe.event(sim, event)
 	if LIFE.has(type):
