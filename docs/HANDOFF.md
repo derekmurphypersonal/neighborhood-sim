@@ -116,11 +116,11 @@ Known from the rounds, not acted on:
 
 ## 3. Test status
 
-Run in the cloud on Linux, Godot 4.7.2 stable, on 2026-12-23, with bills and couples of every kind:
+Run in the cloud on Linux, Godot 4.7.2 stable, on 2026-12-28, with friendship made by the player:
 
 | Command | Result |
 |---|---|
-| `godot --headless --path game --script res://tests/run_tests.gd` | `244 tests, 8545 checks, 0 failed` (exit 0) |
+| `godot --headless --path game --script res://tests/run_tests.gd` | `257 tests, 8719 checks, 0 failed` (exit 0) |
 | `godot --headless --path game --script res://tools/validate_data.gd` | `Data validation: 0 error(s).` |
 | `xvfb-run -a -s "-screen 0 1600x900x24" godot --path game -- --self-check` (Maynard Street) | `SELF-CHECK  passed` (exit 0) |
 | the same with `--scenario fixture_street_spring_1950` | `SELF-CHECK  passed` (exit 0) |
