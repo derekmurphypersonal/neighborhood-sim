@@ -15,8 +15,14 @@ const INK: Color = Color("#3B2F2A")
 const INK_SOFT: Color = Color("#6E5B4E")
 const LEAF: Color = Color("#4F7D3D")
 const SHADOW: Color = Color(0.12, 0.08, 0.05, 0.30)
-## The layout's size; the window is scaled from it.
+## The least the layout is given, and what it is designed for; the window is
+## scaled from it. A window of another shape has more room one way
+## (project.godot, stretch aspect "expand"): "screen" is what there is now.
 const SCREEN: Vector2 = Vector2(1280, 720)
+static var screen: Vector2 = SCREEN
+## How far a camera housing at the middle of the top edge reaches down into
+## the window (some laptops, in full screen); usually 0.
+static var notch: float = 0.0
 ## How a relationship's word is coloured, wherever it is shown.
 const WORD_COLORS: Dictionary = {
 	"Friend": Color("#3E7A33"), "Friendly": Color("#4F7D3D"), "Acquaintance": Color("#3B2F2A"),
@@ -29,6 +35,21 @@ const TextSize := preload("res://view/text_size.gd")
 ## changes, and ask px() for their sizes.
 static var large_text: bool = false
 static var _bold: FontVariation
+
+
+## Notes how much room there is. Whoever fills the screen calls this when the
+## window changes, and lays itself out anew.
+static func measure(viewport: Viewport) -> void:
+	screen = viewport.get_visible_rect().size.max(SCREEN).round()
+	notch = 0.0
+	var window: Window = viewport.get_window()
+	if window == null or not [Window.MODE_FULLSCREEN, Window.MODE_EXCLUSIVE_FULLSCREEN].has(window.mode):
+		return
+	var reach: float = 0.0
+	for cutout: Rect2 in DisplayServer.get_display_cutouts():
+		reach = maxf(reach, cutout.end.y - float(window.position.y))
+	if reach > 0.0 and reach < float(window.size.y) * 0.1:
+		notch = reach / maxf(viewport.get_final_transform().get_scale().y, 0.1)
 
 
 static func px(size: int) -> int:

@@ -12,6 +12,7 @@ signal quit_requested
 
 const Look := preload("res://view/look.gd")
 
+## What the picture is composed for; it is enlarged to cover the screen.
 const VIEW_SIZE: Vector2 = Vector2(1280, 720)
 const PAPER: Color = Color("#F3E9D2")
 const PAPER_DARK: Color = Color("#E4D3AE")
@@ -60,6 +61,7 @@ var _message: Label
 ## game is real and what invented; set by set_place from the scenario's data.
 var _subtitle: Label
 var _place_note: Label
+var _build_note: Label
 var _place_badge: PanelContainer
 var _column: VBoxContainer
 var _buttons: Array[Button] = []
@@ -292,10 +294,17 @@ func _build_ui() -> void:
 	build.add_theme_color_override("font_color", Color(PAPER, 0.7))
 	build.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	build.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	# Placed in the fixed 1280x720 layout, like everything else on this screen.
-	build.position = Vector2(VIEW_SIZE.x - 364, VIEW_SIZE.y - 46)
 	build.size = Vector2(340, 20)
 	add_child(build)
+	_build_note = build
+	fit()
+
+
+## Places the words for the window's shape.
+func fit() -> void:
+	_column.position = Vector2(92, 92 + (Look.screen.y - VIEW_SIZE.y) * 0.4)
+	_place_badge.position = Vector2(92, Look.screen.y - 56)
+	_build_note.position = Look.screen - Vector2(364, 46)
 
 
 ## The words and the picture inside Continue, laid over the button.
@@ -373,6 +382,9 @@ func _spaced(child: Control, above: int, below: int) -> MarginContainer:
 # --- The painted backdrop ----------------------------------------------------
 
 func _draw() -> void:
+	# Kept to the lower right, where the street and the moon are.
+	var enlarged: float = maxf(Look.screen.x / VIEW_SIZE.x, Look.screen.y / VIEW_SIZE.y)
+	draw_set_transform(Vector2((Look.screen.x - VIEW_SIZE.x * enlarged) * 0.6, Look.screen.y - VIEW_SIZE.y * enlarged), 0.0, Vector2.ONE * enlarged)
 	_draw_sky()
 	_draw_stars()
 	_draw_moon(Vector2(1060, 118))

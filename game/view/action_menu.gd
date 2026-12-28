@@ -87,7 +87,7 @@ func open(menu: Dictionary, at: Vector2, by_key: bool = false) -> void:
 	if not visible or not is_instance_valid(card) or card != _card:
 		return
 	_card.size = _card.get_combined_minimum_size()
-	var room: Vector2 = Look.SCREEN - _card.size - Vector2(EDGE, FOOT)
+	var room: Vector2 = Look.screen - _card.size - Vector2(EDGE, FOOT)
 	var spot: Vector2 = at + Vector2(16, -26)
 	if spot.x > room.x:
 		spot.x = at.x - _card.size.x - 16.0

@@ -18,7 +18,6 @@ const PAPER_DARK: Color = Color("#E4D3AE")
 const TEAL: Color = Color("#2F5D62")
 const TEAL_DARK: Color = Color("#22474B")
 const MUSTARD: Color = Color("#E0A526")
-const SCREEN: Vector2 = Vector2(1280, 720)
 const CARD_WIDTH: float = 560.0
 const LABEL_WIDTH: float = 210.0
 ## The choices for the street labels, in the order of world_view's LABELS_
@@ -275,10 +274,14 @@ func _settle() -> void:
 
 
 ## Centres the card on the screen at its natural size.
+func fit() -> void:
+	_place_card()
+
+
 func _place_card() -> void:
 	_card.reset_size()
 	_card.size = _card.get_combined_minimum_size()
-	_card.position = ((SCREEN - _card.size) / 2.0).round()
+	_card.position = ((Look.screen - _card.size) / 2.0).round()
 	_card.pivot_offset = _card.size / 2.0
 
 

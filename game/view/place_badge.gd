@@ -34,4 +34,4 @@ func lines() -> Array[String]:
 
 ## Whether the whole badge can be seen: on screen and not faded or hidden.
 func on_screen() -> bool:
-	return is_visible_in_tree() and modulate.a > 0.99 and Rect2(Vector2.ZERO, Look.SCREEN).encloses(get_global_rect())
+	return is_visible_in_tree() and modulate.a > 0.99 and Rect2(Vector2.ZERO, Look.screen).encloses(get_global_rect())

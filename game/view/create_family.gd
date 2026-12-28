@@ -19,6 +19,9 @@ const Motion := preload("res://view/motion.gd")
 const WorldView := preload("res://view/world_view.gd")
 
 const SCREEN: Vector2 = Vector2(1280, 720)
+## The picture behind goes on this far past the layout, for a window of
+## another shape.
+const BEYOND: float = 1400.0
 const PAPER: Color = Color("#F3E9D2")
 const PAPER_DARK: Color = Color("#E4D3AE")
 const PANEL: Color = Color("#FBF5E6")
@@ -139,11 +142,18 @@ var _tween: Tween
 
 
 func _init() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	size = SCREEN
 	mouse_filter = Control.MOUSE_FILTER_STOP
 
 
+## Keeps its own layout, in the middle of a window of another shape.
+func _centre() -> void:
+	position = ((get_viewport().get_visible_rect().size - SCREEN) / 2.0).max(Vector2.ZERO).round()
+
+
 func _ready() -> void:
+	get_viewport().size_changed.connect(_centre)
+	_centre()
 	_font = ThemeDB.fallback_font
 	_bold = FontVariation.new()
 	_bold.base_font = _font
@@ -1483,6 +1493,7 @@ static func opening_words(made: Dictionary) -> String:
 # --- The picture behind --------------------------------------------------------------------
 
 func _draw() -> void:
+	draw_rect(Rect2(-BEYOND, -BEYOND, SCREEN.x + 2.0 * BEYOND, BEYOND + 1.0), Color("#CFE3E6"))
 	_gradient(0.0, SCREEN.y, Color("#CFE3E6"), Color("#F5E6C8"))
 	draw_circle(Vector2(196, 150), 118.0, Color(1.0, 0.95, 0.78, 0.35), true, -1.0, true)
 	draw_circle(Vector2(196, 150), 74.0, Color(1.0, 0.95, 0.78, 0.45), true, -1.0, true)
@@ -1498,15 +1509,15 @@ func _draw() -> void:
 	var ground: float = 560.0 if _step == 0 else 236.0
 	for house: Array in [[-30.0, 150.0, 120.0], [160.0, 126.0, 96.0], [320.0, 160.0, 132.0], [700.0, 140.0, 110.0], [900.0, 160.0, 126.0], [1110.0, 150.0, 104.0]]:
 		_draw_far_house(float(house[0]), ground, float(house[1]), float(house[2]))
-	draw_rect(Rect2(0, ground, SCREEN.x, SCREEN.y - ground), WorldView.COLOR_LAWN)
+	draw_rect(Rect2(-BEYOND, ground, SCREEN.x + 2.0 * BEYOND, SCREEN.y - ground + BEYOND), WorldView.COLOR_LAWN)
 	_gradient(ground, ground + 26.0, Color(WorldView.COLOR_GRASS_DARK, 0.55), Color(WorldView.COLOR_GRASS_DARK, 0.0))
 	if _step == 0:
-		draw_rect(Rect2(0, 600, SCREEN.x, 34), WorldView.COLOR_SIDEWALK)
-		draw_line(Vector2(0, 634), Vector2(SCREEN.x, 634), WorldView.COLOR_SIDEWALK.darkened(0.2), 2.0)
+		draw_rect(Rect2(-BEYOND, 600, SCREEN.x + 2.0 * BEYOND, 34), WorldView.COLOR_SIDEWALK)
+		draw_line(Vector2(-BEYOND, 634), Vector2(SCREEN.x + BEYOND, 634), WorldView.COLOR_SIDEWALK.darkened(0.2), 2.0)
 
 
 func _gradient(top: float, bottom: float, from: Color, to: Color) -> void:
-	draw_polygon(PackedVector2Array([Vector2(0, top), Vector2(SCREEN.x, top), Vector2(SCREEN.x, bottom), Vector2(0, bottom)]), PackedColorArray([from, from, to, to]))
+	draw_polygon(PackedVector2Array([Vector2(-BEYOND, top), Vector2(SCREEN.x + BEYOND, top), Vector2(SCREEN.x + BEYOND, bottom), Vector2(-BEYOND, bottom)]), PackedColorArray([from, from, to, to]))
 
 
 func _draw_far_house(x: float, ground: float, wide: float, tall: float) -> void:
@@ -1551,13 +1562,13 @@ const FOOT_PX: float = 14.6
 func _draw_street() -> void:
 	for house: Array in [[-60.0, 190.0, 190.0], [610.0, 170.0, 200.0], [820.0, 200.0, 170.0], [1060.0, 180.0, 210.0]]:
 		_draw_far_house(float(house[0]), HOUSE_GROUND - 6.0, float(house[1]), float(house[2]))
-	draw_rect(Rect2(0, HOUSE_GROUND - 6.0, SCREEN.x, SCREEN.y - HOUSE_GROUND + 6.0), WorldView.COLOR_LAWN)
+	draw_rect(Rect2(-BEYOND, HOUSE_GROUND - 6.0, SCREEN.x + 2.0 * BEYOND, SCREEN.y - HOUSE_GROUND + 6.0), WorldView.COLOR_LAWN)
 	_gradient(HOUSE_GROUND - 6.0, HOUSE_GROUND + 26.0, Color(WorldView.COLOR_GRASS_DARK, 0.6), Color(WorldView.COLOR_GRASS_DARK, 0.0))
-	draw_rect(Rect2(0, 642, SCREEN.x, 40), WorldView.COLOR_SIDEWALK)
-	for joint: int in 14:
+	draw_rect(Rect2(-BEYOND, 642, SCREEN.x + 2.0 * BEYOND, 40), WorldView.COLOR_SIDEWALK)
+	for joint: int in range(-14, 28):
 		draw_line(Vector2(float(joint) * 96.0 + 20.0, 642), Vector2(float(joint) * 96.0 + 6.0, 682), WorldView.COLOR_SIDEWALK.darkened(0.12), 1.0)
-	draw_rect(Rect2(0, 682, SCREEN.x, 6), WorldView.COLOR_SIDEWALK.darkened(0.25))
-	draw_rect(Rect2(0, 688, SCREEN.x, SCREEN.y - 688.0), Color("#8C8A86"))
+	draw_rect(Rect2(-BEYOND, 682, SCREEN.x + 2.0 * BEYOND, 6), WorldView.COLOR_SIDEWALK.darkened(0.25))
+	draw_rect(Rect2(-BEYOND, 688, SCREEN.x + 2.0 * BEYOND, SCREEN.y - 688.0 + BEYOND), Color("#8C8A86"))
 
 
 func _home_building() -> Dictionary:

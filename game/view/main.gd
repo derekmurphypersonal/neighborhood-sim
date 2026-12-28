@@ -82,6 +82,8 @@ func _ready() -> void:
 	add_child(sounds)
 	# Every button made from here on, by any screen, gets the click sound.
 	get_tree().node_added.connect(sounds.watch_button)
+	Look.measure(get_viewport())
+	get_viewport().size_changed.connect(_on_window_changed)
 	_build_front_layers()
 	settings.load_file()
 	if args.has("--large-text"):
@@ -134,6 +136,13 @@ func _build_front_layers() -> void:
 	_fader = _curtain(fade_layer, Color(0.03, 0.03, 0.05, 0.0))
 	# The camera flash when a picture is saved.
 	_flash = _curtain(fade_layer, Color(1, 1, 1, 0))
+
+
+func _on_window_changed() -> void:
+	Look.measure(get_viewport())
+	title.fit()
+	settings_sheet.fit()
+	help_sheet.fit()
 
 
 func _curtain(layer: CanvasLayer, color: Color) -> ColorRect:

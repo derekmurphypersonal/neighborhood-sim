@@ -108,7 +108,7 @@ func _draw_banner(canvas: Control) -> void:
 	var ease_out: float = pow(slide_out, 2.0)
 	var shift: float = (1.0 - ease_in) * -140.0 + ease_out * 140.0
 	var alpha: float = ease_in * (1.0 - slide_out)
-	var top_left: Vector2 = Vector2((Look.SCREEN.x - BANNER_SIZE.x) / 2.0 + shift, BANNER_TOP)
+	var top_left: Vector2 = Vector2((Look.screen.x - BANNER_SIZE.x) / 2.0 + shift, BANNER_TOP)
 	var r: Rect2 = Rect2(top_left, BANNER_SIZE)
 	var notch: float = 14.0
 

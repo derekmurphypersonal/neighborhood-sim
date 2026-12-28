@@ -61,11 +61,13 @@ const MAX_TICKS_PER_FRAME: int = 240
 const SKIP_MS_A_FRAME: int = 28
 ## The whole screen is the street. With something open on the right, the
 ## middle of the view moves over to what is left of it.
-const MAP_WHOLE: Rect2 = Rect2(0, 0, 1280, 720)
-const MAP_BESIDE: Rect2 = Rect2(-405, -20, 1280, 720)
+const MAP_ASIDE: Vector2 = Vector2(-405, -20)
 const HOME_LEFT: float = 462.0
 const HOME_TOP: float = 84.0
-const HOME_HEIGHT: float = 520.0
+## Left free under the home, for the row of buttons.
+const HOME_FOOT: float = 116.0
+## The home is not stretched beyond this, however tall the screen.
+const HOME_TALLEST: float = 620.0
 ## The story's facts come from the whole log; often enough, not every frame.
 const STORY_EVERY_MS: int = 200
 ## Orders that send the main character nowhere.
@@ -158,7 +160,9 @@ func setup(sim: Simulation) -> void:
 	world_view.main_id = main_id()
 	world_view.selected_id = main_id()
 	add_child(world_view)
-	world_view.set_map_rect(MAP_WHOLE, false)
+	Look.measure(get_viewport())
+	world_view.set_map_rect(_map_frame(false), false)
+	get_viewport().size_changed.connect(_fit)
 	world_view.ground_clicked.connect(_on_ground_clicked)
 	world_view.target_clicked.connect(open_menu)
 	world_view.follow_changed.connect(func(following: bool) -> void: _find_me.visible = not following)
@@ -180,6 +184,36 @@ func setup(sim: Simulation) -> void:
 	_find_me.visible = false
 
 
+## Where the middle of the street's view is: aside, with something open on
+## the right.
+static func _map_frame(beside: bool) -> Rect2:
+	return Rect2(MAP_ASIDE if beside else Vector2.ZERO, Look.screen)
+
+
+static func _home_size() -> Vector2:
+	return Vector2(minf(Look.screen.x - float(Look.px(StoryCard.WIDTH)) - 56.0 - HOME_LEFT, 640.0), minf(Look.screen.y - HOME_TOP - HOME_FOOT, HOME_TALLEST))
+
+
+## The window has changed its size or shape.
+func _fit() -> void:
+	Look.measure(get_viewport())
+	menu.close()
+	world_view.set_map_rect(_map_frame(_map_beside), false)
+	world_view.fit()
+	home_view.size = _home_size()
+	if home_view.visible:
+		home_view.refresh()
+	sheet.fit()
+	_clear_the_notch()
+
+
+## The two things at the middle of the top edge keep below a camera housing.
+func _clear_the_notch() -> void:
+	for item: Control in [badge, notices]:
+		item.position.y += Look.notch - float(item.get_meta("lowered", 0.0))
+		item.set_meta("lowered", Look.notch)
+
+
 func main_id() -> String:
 	return simulation.state.main_character_id
 
@@ -194,7 +228,7 @@ func _build() -> void:
 	_root.add_child(_fx)
 	home_view = HomeView.new()
 	home_view.position = Vector2(HOME_LEFT, HOME_TOP)
-	home_view.size = Vector2(Look.SCREEN.x - float(Look.px(StoryCard.WIDTH)) - 56.0 - HOME_LEFT, HOME_HEIGHT)
+	home_view.size = _home_size()
 	home_view.visible = false
 	_root.add_child(home_view)
 	home_view.setup(simulation, Choices.home_of(simulation))
@@ -256,6 +290,7 @@ func _build() -> void:
 	_root.add_child(badge)
 	_root.add_child(_veil)
 	badge.setup(Describe.place(simulation.area, Choices.home_of(simulation)))
+	_clear_the_notch()
 
 
 ## The lower left corner: you, and above you what goes with what you are
@@ -768,7 +803,7 @@ func interact() -> void:
 	if _nearby.has("order"):
 		give(_nearby["order"])
 		return
-	var at: Vector2 = Look.SCREEN / 2.0
+	var at: Vector2 = Look.screen / 2.0
 	if simulation.state.main_character()["at"] == Records.AT_OUTSIDE and _nearby["kind"] == "person":
 		var person: Dictionary = simulation.state.people[_nearby["id"]]
 		at = world_view.to_screen([person["x"], person["y"]])
@@ -901,7 +936,7 @@ func _set_panel(id: String, animate: bool = true) -> void:
 	var beside: bool = id != ""
 	if beside != _map_beside:
 		_map_beside = beside
-		world_view.set_map_rect(MAP_BESIDE if beside else MAP_WHOLE, animate)
+		world_view.set_map_rect(_map_frame(beside), animate)
 
 
 ## Esc: puts away whatever is on top. Returns false if there was nothing.

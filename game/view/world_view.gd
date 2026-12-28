@@ -31,6 +31,7 @@ signal target_clicked(kind: String, id: String, at: Vector2)
 ## The camera has begun or stopped following the main character.
 signal follow_changed(following: bool)
 
+const Look := preload("res://view/look.gd")
 const Simulation := preload("res://sim/simulation.gd")
 const Area := preload("res://sim/world/area.gd")
 const Footpaths := preload("res://sim/world/footpaths.gd")
@@ -39,7 +40,6 @@ const Records := preload("res://sim/state/records.gd")
 const SimDate := preload("res://sim/clock/sim_date.gd")
 const FigureArt := preload("res://view/figure_art.gd")
 
-const VIEW_SIZE: Vector2 = Vector2(1280, 720)
 ## The part of the screen the street is framed in: all of it.
 const MAP_RECT: Rect2 = Rect2(0, 0, 1280, 720)
 const FOOT: float = 12.0
@@ -433,6 +433,8 @@ var _people_changed: bool = true
 var _light_now: Array = []
 ## The zoom the world's layers are to be drawn at: the last one settled on.
 var _bake_scale: float = 0.0
+## How many points of the display one of the layout's covers.
+var _sharpness: float = 1.0
 ## The camera when the still things were last gone through, and whether some
 ## were left out of date.
 var _swept: Vector3 = Vector3.INF
@@ -995,6 +997,20 @@ func set_map_rect(rect: Rect2, animate: bool = true) -> void:
 	_map_since = Time.get_ticks_msec()
 
 
+## The window has changed: how many of the display's own points one of ours
+## covers (2.7 on a large laptop screen), and everything drawn anew for it.
+func fit() -> void:
+	_sharpness = maxf(get_viewport().get_final_transform().get_scale().x, 0.5)
+	_bake_scale = 0.0
+	for index: int in [PAINT_GROUND, PAINT_SHADOWS, PAINT_SOFT, PAINT_SKY]:
+		if index < _layers.size():
+			_layers[index].key = [null]
+	for layer: Layer in _static_layers:
+		layer.key = [null]
+	_behind = true
+	_all_at_once = true
+
+
 func get_map_rect() -> Rect2:
 	return map_rect
 
@@ -1012,7 +1028,7 @@ func _map_step() -> void:
 
 func _set_map_now(rect: Rect2) -> void:
 	map_rect = rect
-	_label_area = rect.grow(-4.0).intersection(Rect2(Vector2.ZERO, VIEW_SIZE))
+	_label_area = rect.grow(-4.0).intersection(Rect2(Vector2.ZERO, Look.screen))
 	_minimap_rect = Rect2(rect.end - MINIMAP_RECT.size - Vector2(10, 10), MINIMAP_RECT.size)
 	_mini_shift = _minimap_rect.position - MINIMAP_RECT.position
 	_apply_view()
@@ -2552,7 +2568,7 @@ func _update_animals() -> void:
 		if not now.is_empty():
 			var where: Vector3 = now["at"]
 			at = _flat(Vector2(where.x, where.y))
-		if at == Vector2.INF or not Rect2(Vector2.ZERO, VIEW_SIZE).grow(60.0).has_point(at * _scale + _offset):
+		if at == Vector2.INF or not Rect2(Vector2.ZERO, Look.screen).grow(60.0).has_point(at * _scale + _offset):
 			_show(layer, false)
 			continue
 		_show(layer, true)
@@ -2568,7 +2584,7 @@ var _sweep_next: int = 0
 ## they never were, and a few a frame of those that are out of date, or are
 ## about to come into view.
 func _sweep_statics() -> void:
-	var view: Rect2 = Rect2(-_offset / _scale, VIEW_SIZE / _scale)
+	var view: Rect2 = Rect2(-_offset / _scale, Look.screen / _scale)
 	var ahead: Rect2 = view.grow(DRAW_AHEAD / _scale)
 	_visible_statics.clear()
 	_behind = false
@@ -2646,7 +2662,7 @@ func _paint(canvas: CanvasItem, what: int, index: int) -> void:
 	var scale_before: float = _scale
 	var offset_before: Vector2 = _offset
 	var zoom_before: float = _zoom
-	_clip = Rect2(-_offset / _scale * layer.baked, VIEW_SIZE / _scale * layer.baked)
+	_clip = Rect2(-_offset / _scale * layer.baked, Look.screen / _scale * layer.baked)
 	_scale = layer.baked
 	_offset = Vector2.ZERO
 	_zoom = layer.baked / _base_scale
@@ -2799,11 +2815,21 @@ func _fill(points: PackedVector2Array, color: Color) -> void:
 		_cv.draw_colored_polygon(points, color)
 
 
+const _DOT: Array[Vector2] = [Vector2(1, 0), Vector2(0.809, 0.588), Vector2(0.309, 0.951), Vector2(-0.309, 0.951), Vector2(-0.809, 0.588),
+		Vector2(-1, 0), Vector2(-0.809, -0.588), Vector2(-0.309, -0.951), Vector2(0.309, -0.951), Vector2(0.809, -0.588)]
+
+
 ## A small round dot. One too small to look round is drawn as a square,
 ## which costs the renderer far less than a circle.
 func _dot(at: Vector2, radius: float, color: Color) -> void:
-	if radius < 1.8:
+	var seen: float = radius * _sharpness
+	if seen < 1.4:
 		_cv.draw_rect(Rect2(at.x - radius, at.y - radius, radius * 2.0, radius * 2.0), color)
+	elif seen < 7.0:
+		var points: PackedVector2Array = PackedVector2Array()
+		for corner: Vector2 in _DOT:
+			points.append(at + corner * radius)
+		_cv.draw_colored_polygon(points, color)
 	else:
 		_cv.draw_circle(at, radius, color)
 
@@ -3959,7 +3985,7 @@ func _draw_golden_light() -> void:
 		return
 	var sun: Vector2 = Vector2(-1.0, -0.5).normalized() * _turn * (1.0 if simulation.clock.minute_of_day > 750 else -1.0)
 	var centre: Vector2 = map_rect.get_center()
-	var corners: PackedVector2Array = PackedVector2Array([Vector2.ZERO, Vector2(VIEW_SIZE.x, 0), VIEW_SIZE, Vector2(0, VIEW_SIZE.y)])
+	var corners: PackedVector2Array = PackedVector2Array([Vector2.ZERO, Vector2(Look.screen.x, 0), Look.screen, Vector2(0, Look.screen.y)])
 	var colors: PackedColorArray = PackedColorArray()
 	for corner: Vector2 in corners:
 		var t: float = clampf((corner - centre).normalized().dot(sun) * 0.5 + 0.5, 0.0, 1.0)
@@ -3980,10 +4006,10 @@ func _draw_vignette() -> void:
 	for i: int in 4:
 		var j: int = (i + 1) % 4
 		_cv.draw_polygon(PackedVector2Array([n[i], n[j], o[j], o[i]]), PackedColorArray([none, none, edge, edge]))
-	_cv.draw_rect(Rect2(0, 0, VIEW_SIZE.x, outer.position.y), edge)
-	_cv.draw_rect(Rect2(0, outer.end.y, VIEW_SIZE.x, VIEW_SIZE.y - outer.end.y), edge)
+	_cv.draw_rect(Rect2(0, 0, Look.screen.x, outer.position.y), edge)
+	_cv.draw_rect(Rect2(0, outer.end.y, Look.screen.x, Look.screen.y - outer.end.y), edge)
 	_cv.draw_rect(Rect2(0, outer.position.y, outer.position.x, outer.size.y), edge)
-	_cv.draw_rect(Rect2(outer.end.x, outer.position.y, VIEW_SIZE.x - outer.end.x, outer.size.y), edge)
+	_cv.draw_rect(Rect2(outer.end.x, outer.position.y, Look.screen.x - outer.end.x, outer.size.y), edge)
 
 
 # --- Trees, shrubs, lamps, cars, fences ----------------------------------------
@@ -4466,7 +4492,7 @@ func _update_figures() -> void:
 	var now: int = Time.get_ticks_msec()
 	var light: Color = Color.WHITE.lerp(_ambient, 0.6)
 	var me: String = _me()
-	var view: Rect2 = Rect2(Vector2.ZERO, VIEW_SIZE).grow(_figure_height * 1.6)
+	var view: Rect2 = Rect2(Vector2.ZERO, Look.screen).grow(_figure_height * 1.6)
 	var size: float = _figure_height / _figure_baked / _scale
 	var used: Dictionary = {}
 	for person_id: String in _figures:
@@ -5073,7 +5099,7 @@ func _over_a_panel() -> bool:
 func _update_hover() -> void:
 	_hovered_person = ""
 	_hovered_building = ""
-	if _dragging or _mini_dragging or _minimap_has(_hover) or not Rect2(Vector2.ZERO, VIEW_SIZE).has_point(_hover) or _over_a_panel():
+	if _dragging or _mini_dragging or _minimap_has(_hover) or not Rect2(Vector2.ZERO, Look.screen).has_point(_hover) or _over_a_panel():
 		return
 	_hovered_person = _person_at(_hover)
 	if _hovered_person == "":

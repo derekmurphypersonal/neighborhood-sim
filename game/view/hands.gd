@@ -4,7 +4,11 @@ extends Node
 ## the viewport, so that anything covered, hidden or off the screen cannot be
 ## pressed. Development aid.
 
-const SCREEN: Rect2 = Rect2(0, 0, 1280, 720)
+
+
+## The screen, whatever the window's shape.
+func visible_rect() -> Rect2:
+	return get_viewport().get_visible_rect()
 
 
 func frames(count: int = 2) -> void:
@@ -54,7 +58,7 @@ func press(words: String) -> bool:
 func find(words: String) -> Button:
 	var begins: Button = null
 	for button: Button in _buttons(get_tree().root):
-		if not SCREEN.has_point(button.get_global_rect().get_center()):
+		if not visible_rect().has_point(button.get_global_rect().get_center()):
 			continue
 		var says: String = said_by(button)
 		if says == words:

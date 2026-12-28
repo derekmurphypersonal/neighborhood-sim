@@ -19,7 +19,6 @@ const MUSTARD: Color = Color("#E0A526")
 const CHERRY: Color = Color("#B5442F")
 const INK: Color = Color("#3B2F2A")
 const CARD_WIDTH: float = 920.0
-const SCREEN: Vector2 = Vector2(1280, 720)
 const KEY_FONT_SIZE: int = 12
 const TEXT_FONT_SIZE: int = 14
 const LEFT_WIDTH: float = 420.0
@@ -254,10 +253,14 @@ func _settle() -> void:
 
 
 ## Centres the card at its natural size.
+func fit() -> void:
+	_place_card()
+
+
 func _place_card() -> void:
 	_card.reset_size()
 	_card.size = _card.get_combined_minimum_size()
-	_card.position = ((SCREEN - _card.size) / 2.0).round()
+	_card.position = ((Look.screen - _card.size) / 2.0).round()
 	_card.pivot_offset = _card.size / 2.0
 
 

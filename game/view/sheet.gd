@@ -88,11 +88,17 @@ func open(title: String, content: Control, actions: Array = [], close_label: Str
 		Motion.open(_tween, self, _card)
 
 
+## The window has changed.
+func fit() -> void:
+	if _open:
+		_place()
+
+
 func _place() -> void:
 	_card.size = Vector2.ZERO
 	_card.size = _card.get_combined_minimum_size()
-	var room: float = Look.SCREEN.y - TOP
-	_card.position = Vector2((Look.SCREEN.x - _card.size.x) / 2.0, TOP + maxf((room - _card.size.y) / 2.0 - 8.0, 0.0)).round()
+	var room: float = Look.screen.y - TOP
+	_card.position = Vector2((Look.screen.x - _card.size.x) / 2.0, TOP + maxf((room - _card.size.y) / 2.0 - 8.0, 0.0)).round()
 	_card.pivot_offset = _card.size / 2.0
 
 

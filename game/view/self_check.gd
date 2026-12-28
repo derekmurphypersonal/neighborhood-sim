@@ -54,6 +54,7 @@ func run(owner_scene: Node) -> void:
 		await _one_key()
 		await _save_and_load()
 		await _covers()
+		await _another_shape()
 		await _night_and_work()
 		await _time_goes_by()
 
@@ -371,7 +372,7 @@ func _look_at_everything() -> void:
 		if not _check(_screen().open_panel() == entry[1], "%s did not open" % entry[0]):
 			continue
 		var shown: Control = _screen().home_view if entry[1] == "home" else _screen().panel()
-		_check(SCREEN.encloses(shown.get_global_rect()) and shown.size.x > 100.0, "%s is not wholly on screen: %s" % [entry[0], str(shown.get_global_rect())])
+		_check(visible_rect().encloses(shown.get_global_rect()) and shown.size.x > 100.0, "%s is not wholly on screen: %s" % [entry[0], str(shown.get_global_rect())])
 		_check(not shown.get_global_rect().intersects(_screen().story_card.get_global_rect()), "%s covers the story card" % entry[0])
 		_badge("with %s open" % entry[0])
 		await press(entry[0])
@@ -409,7 +410,7 @@ func _check_menus() -> void:
 					_check(choice["reason"] != "", "%s on %s does nothing" % [choice["label"], id])
 	_screen().open_menu("building", Choices.home_of(simulation), Vector2(1270, 715))
 	await frames(3)
-	_check(find("About this house") != null and SCREEN.encloses(find("About this house").get_global_rect()), "a menu at the edge of the screen is cut off")
+	_check(find("About this house") != null and visible_rect().encloses(find("About this house").get_global_rect()), "a menu at the edge of the screen is cut off")
 	_badge("with a menu open")
 	await key(KEY_ESCAPE)
 	_check(not _screen().menu.is_open(), "Esc did not close the menu")
@@ -422,7 +423,7 @@ func _pages() -> void:
 	for building_id: String in simulation.area.sorted_building_ids():
 		_screen().show_building(building_id)
 		await frames(2)
-		_check(_screen().sheet.page() is BuildingPage and SCREEN.encloses(_screen().sheet.card_rect()), "the page about %s is not on screen" % building_id)
+		_check(_screen().sheet.page() is BuildingPage and visible_rect().encloses(_screen().sheet.card_rect()), "the page about %s is not on screen" % building_id)
 	_badge("over a page")
 	for person_id: String in [_me()["id"], simulation.state.sorted_person_ids()[-1]]:
 		_screen().show_person(person_id)
@@ -471,29 +472,47 @@ func _save_and_load() -> void:
 	_say("saved and loaded through the menu; the state is identical and the game waits")
 
 
+## A window of another shape, as in full screen on a laptop: the street fills
+## it and the cards keep to its edges.
+func _another_shape() -> void:
+	var before: Vector2i = get_window().size
+	for shape: Vector2i in [Vector2i(1382, 894), Vector2i(1600, 700)]:
+		get_window().size = shape
+		await seconds(0.6)
+		var whole: Rect2 = visible_rect()
+		var ours: Vector2 = whole.size * get_viewport().get_final_transform().get_scale()
+		_check(ours.distance_to(Vector2(shape)) < 3.0, "a window of %s is not filled: %s" % [shape, ours])
+		_check(_screen().world_view.get_map_rect().size.distance_to(whole.size) < 2.0, "the street does not fill a window of %s" % shape)
+		_check(whole.end.distance_to(_screen().buttons.get_global_rect().end) < 40.0 and whole.encloses(_screen().buttons.get_global_rect()), "the buttons are not in the corner of a window of %s" % shape)
+		_badge("in a window of %s" % shape)
+	get_window().size = before
+	await seconds(0.6)
+	_say("the street fills windows of other shapes")
+
+
 func _covers() -> void:
 	_screen().choose_speed(2)
 	main.open_help()
 	await seconds(0.5)
 	_check(_screen().is_held(), "the clock ran under How to play")
-	_check(SCREEN.encloses(main.help_sheet.card_rect()), "How to play does not fit on the screen")
+	_check(visible_rect().encloses(main.help_sheet.card_rect()), "How to play does not fit on the screen")
 	await key(KEY_ESCAPE)
 	main.open_settings()
 	await seconds(0.4)
 	_check(await press("Large"), "Settings has no Large text")
 	await seconds(0.4)
-	_check(SCREEN.encloses(main.settings_sheet.card_rect()), "Settings does not fit on the screen in Large text")
+	_check(visible_rect().encloses(main.settings_sheet.card_rect()), "Settings does not fit on the screen in Large text")
 	await key(KEY_ESCAPE)
 	_check(not _screen().is_held(), "the clock did not go on after Settings")
 	for panel: String in ["Family", "News"]:
 		await press(panel)
 		await seconds(0.3)
-		_check(SCREEN.encloses(_screen().panel().get_global_rect()), "%s does not fit on the screen in Large text" % panel)
+		_check(visible_rect().encloses(_screen().panel().get_global_rect()), "%s does not fit on the screen in Large text" % panel)
 		await press(panel)
 	_badge("in Large text")
 	main.open_help()
 	await seconds(0.4)
-	_check(SCREEN.encloses(main.help_sheet.card_rect()), "How to play does not fit on the screen in Large text")
+	_check(visible_rect().encloses(main.help_sheet.card_rect()), "How to play does not fit on the screen in Large text")
 	await key(KEY_ESCAPE)
 	main.open_settings()
 	await seconds(0.3)
@@ -582,7 +601,7 @@ func _time_goes_by() -> void:
 	for event: Dictionary in simulation.world["timeline"]:
 		_screen().show_news(event["id"])
 		await frames(4)
-		_check(SCREEN.encloses(_screen().sheet.card_rect()), "%s does not fit on the screen" % event["id"])
+		_check(visible_rect().encloses(_screen().sheet.card_rect()), "%s does not fit on the screen" % event["id"])
 	_screen().sheet.close()
 	var member: String = simulation.state.households[simulation.state.player_household_id()]["member_ids"][0]
 	Life._ask(simulation, "better_job", member, "", ["take", "stay"], "stay")
