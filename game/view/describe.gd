@@ -7,6 +7,7 @@ const Records := preload("res://sim/state/records.gd")
 const WeekSummary := preload("res://sim/reports/week_summary.gd")
 const History := preload("res://sim/systems/history.gd")
 const Confidences := preload("res://sim/systems/confidences.gd")
+const StreetEvents := preload("res://sim/systems/street_events.gd")
 const FamilyLife := preload("res://sim/systems/family_life.gd")
 const LifeWords := preload("res://view/life_words.gd")
 
@@ -32,6 +33,7 @@ static func activity(sim: RefCounted, person: Dictionary) -> String:
 			"sit_out": return "Going to sit out with " + given_name(sim, action["other_id"]) if action["other_id"] != "" else "Stepping outside"
 			"play": return "Going to play with " + given_name(sim, action["other_id"]) if action["other_id"] != "" else "Going out to play"
 			"go_to", "walk_to": return "Out walking"
+			"gather": return "Going to " + str(StreetEvents.now(sim).get("name", "the gathering"))
 			"eat": return "Going home for a meal"
 			"be_inside": return "Going to " + _place_name(sim, action["place_id"])
 			"shop": return "Going to the store for groceries"
@@ -48,6 +50,7 @@ static func activity(sim: RefCounted, person: Dictionary) -> String:
 		"be_home": return "At home"
 		"pastime": return "Enjoying a pastime at home"
 		"together": return "Round the radio with the family"
+		"gather": return "At " + str(StreetEvents.now(sim).get("name", "the gathering"))
 		"play": return "Playing outside"
 		"play_together": return "Playing with " + given_name(sim, action["other_id"])
 		"sit_out": return "Sitting out with " + given_name(sim, action["other_id"]) if action["other_id"] != "" else "Sitting out front"
@@ -72,6 +75,7 @@ static func own_activity(sim: RefCounted, person: Dictionary) -> String:
 			"work": return "On the way to work"
 			"call_on": return "Going to see " + given_name(sim, action["other_id"])
 			"walk_to", "go_to": return "Walking"
+			"gather": return "Going to " + str(StreetEvents.now(sim).get("name", "the gathering"))
 			"be_inside": return "Walking to " + _place_name(sim, action["place_id"])
 			"shop": return "Going for groceries"
 			"bring_meals": return "Carrying meals to the " + _household_at(sim, action["place_id"])
@@ -86,6 +90,7 @@ static func own_activity(sim: RefCounted, person: Dictionary) -> String:
 		"shop": return "Buying groceries"
 		"pastime": return "Enjoying a pastime"
 		"together": return "Round the radio with the family"
+		"gather": return "At " + str(StreetEvents.now(sim).get("name", "the gathering"))
 		"bring_meals": return "Handing over the meals"
 		"call_on": return "Waiting for " + given_name(sim, action["other_id"])
 		"talk": return "Talking with " + given_name(sim, action["other_id"])
@@ -267,6 +272,10 @@ static func _event(sim: RefCounted, entry: Dictionary, rich: bool) -> String:
 			return "%s came by to see you.%s" % [friend, out]
 		"turned_out_well":
 			return str(Confidences.record(sim, entry["item_id"]).get("end", "Something turned out well for {name}.")).replace("{name}", _who(sim, entry["person_id"], rich, true))
+		"street_event":
+			return StreetEvents.record(sim, entry["event_id"]).get("soon" if int(entry["eve"]) == 1 else "today", "")
+		"joined_in":
+			return StreetEvents.record(sim, entry["event_id"]).get("joined", "")
 		"supper":
 			return FamilyLife.supper_line(sim, entry["line_id"]).replace("{teller}", _who(sim, entry["other_id"], rich, true))
 		"family_evening":
@@ -303,6 +312,8 @@ static func event_target(sim: RefCounted, entry: Dictionary) -> Array:
 			return ["news", entry["event_id"]]
 		"school_out", "school_back", "moved_away":
 			return []
+		"street_event":
+			return ["building", entry["home_id"]]
 		"payday", "rent_paid", "bill_paid", "put_by", "empty_pantry", "household_short_of_money", "leaving_soon", "new_neighbors":
 			return ["building", sim.state.households[entry["household_id"]]["home_id"]]
 		"invitation", "invitation_declined", "guest_arrived", "visit_hosted":
@@ -342,7 +353,7 @@ static func event_icon(entry: Dictionary) -> String:
 			return "guest"
 		"invitation_declined":
 			return "away"
-		"courting", "engaged", "married", "turned_out_well":
+		"courting", "engaged", "married", "turned_out_well", "street_event", "joined_in":
 			return "friends"
 		"expecting", "born":
 			return "cake"

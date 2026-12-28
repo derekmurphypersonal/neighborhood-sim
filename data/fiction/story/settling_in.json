@@ -37,6 +37,8 @@
 
     {"id": "company_over", "type": "suggestion", "goal": "", "after": "have_someone_over", "rest_days": 4, "suits": ["acquaintances"], "done": {"rule": "hosted"}, "target": "guest", "title": "Have someone over", "why": "An evening together does more than a week of hellos.", "how": {"now": "Click {name} and choose \"Invite over\". Guests come at seven, for an hour.", "nobody_yet": "Have a talk with {name} first. Once you've met, you can choose \"Invite over\".", "expected": "{guest} is coming at {time} {day}. Be at home to let them in.", "away": "{name} would be a good one to ask, but isn't about just now. Try a little later.", "later": "Everyone is in for the night. Ask someone in the morning."}, "provenance": {"status": "fictional"}},
 
+    {"id": "join_in", "type": "suggestion", "goal": "", "suits": ["street_event"], "done": {"rule": "joined_in"}, "target": "street_event", "title": "Go along to {event}", "why": "Everybody will be there, and they'll notice if you aren't.", "how": {"now": "Click {place} and choose \"Join in\", or walk over and press E.", "too_early": "It begins at {time}, in front of {place}", "over": "It's over for this year."}, "provenance": {"status": "fictional"}},
+
     {"id": "free_time", "type": "free_time", "suits": [], "done": {"rule": "never"}, "target": "home", "title": "The rest of the day is yours", "why": "You've done what you set out to do.", "how": {"now": "Walk about, call on anyone you like, or let the clock run on to tomorrow."}, "provenance": {"status": "fictional"}}
   ]
 }

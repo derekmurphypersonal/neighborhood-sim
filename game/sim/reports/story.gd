@@ -106,12 +106,14 @@ static func _facts(state: RefCounted, world: Dictionary, clock: RefCounted, me: 
 	var family_talks: Array = []  # absolute minutes, as in times below
 	var deeds: Array = []
 	var met: Dictionary = {}
-	var times: Dictionary = {"asked_family": [], "shopping": [], "visit_hosted": [], "helped_neighbor": []}
+	var times: Dictionary = {"asked_family": [], "shopping": [], "visit_hosted": [], "helped_neighbor": [], "joined_in": []}
 	for event: Dictionary in state.event_log:
 		var at: int = int(event["day"]) * SimDate.MINUTES_PER_DAY + int(event["minute"])
 		match event["type"]:
 			"moved_in":
 				start_day = event["day"]
+			"joined_in":
+				times["joined_in"].append(at)
 			"time_passed":
 				skipped = true
 			"main_did":
@@ -168,6 +170,7 @@ static func _done_at(facts: Dictionary, done: Dictionary, since: int) -> int:
 		"shopped": return _first(facts["times"]["shopping"], since)
 		"asked_family": return _first(facts["times"]["asked_family"], since)
 		"helped": return _first(facts["times"]["helped_neighbor"], since)
+		"joined_in": return _first(facts["times"]["joined_in"], since)
 		"hosted": return _first(facts["times"]["visit_hosted"], since)
 		"talked_family": return _first(facts["family_talks"], since)
 		"friendly":
@@ -224,6 +227,7 @@ static func _has(facts: Dictionary, need: String) -> bool:
 		"job": return int(facts["me"]["daily_wage_cents"]) > 0
 		"no_job": return int(facts["me"]["daily_wage_cents"]) == 0
 		"family": return facts["family"].size() > 0
+		"street_event": return not facts["state"].street.is_empty()
 		"alone": return facts["family"].is_empty()
 		"family_to_ask": return facts["family"].any(func(p: Dictionary) -> bool: return not _housebound(facts, p))
 		"strangers":
@@ -272,6 +276,8 @@ static func _is_time_for(facts: Dictionary, suggestion: Dictionary) -> bool:
 
 ## Someone in need comes first; the rest in an order that changes by the day.
 static func _rank(facts: Dictionary, suggestion: Dictionary) -> int:
+	if suggestion["id"] == "join_in":
+		return -2
 	return -1 if suggestion["id"] == "lend_a_hand" else ("%d/%s" % [facts["today"], suggestion["id"]]).hash()
 
 
@@ -327,6 +333,8 @@ static func _find(facts: Dictionary, step: Dictionary) -> Dictionary:
 			var needy_home: String = facts["state"].households[needy]["home_id"]
 			words.merge({"name": facts["state"].households[needy]["name"], "place": area.buildings[needy_home]["label"]})
 			return _found({"kind": "building", "id": needy_home, "household_id": needy}, "now", words)
+		"street_event":
+			return _find_gathering(facts, words)
 		"family", "family_to_ask":
 			return _find_family(facts, step["target"] == "family_to_ask", words)
 		"guest":
@@ -413,6 +421,18 @@ static func _find_family(facts: Dictionary, to_ask: bool, words: Dictionary) -> 
 			return _found({"kind": "person", "id": person["id"]}, "outdoors" if out and to_ask else "now", words)
 	words["name"] = fallback["given_name"]
 	return _found({"kind": "building", "id": facts["home"]}, "later", words, false)
+
+
+## The gathering on the street today.
+static func _find_gathering(facts: Dictionary, words: Dictionary) -> Dictionary:
+	var street: Dictionary = facts["state"].street
+	for one: Dictionary in facts["world"]["life"]["street_events"]:
+		if one["id"] == street.get("event_id", ""):
+			var minute: int = facts["clock"].minute_of_day
+			words.merge({"event": one["name"], "time": SimDate.clock_words(int(one["from"])), "place": facts["world"]["area"].buildings[street["home_id"]]["label"]}, true)
+			var how: String = "too_early" if minute < int(one["from"]) else ("over" if minute >= int(one["until"]) else "now")
+			return _found({"kind": "building", "id": street["home_id"]}, how, words, how == "now")
+	return _found({"kind": "building", "id": facts["home"]}, "over", words, false)
 
 
 static func _find_guest(facts: Dictionary, words: Dictionary) -> Dictionary:

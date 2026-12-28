@@ -16,7 +16,7 @@ const KINDS: Array[String] = ["tomorrow", "week", "event"]
 ## What ends any skip when it is about the player's family.
 const FAMILY_MATTERS: Array[String] = ["choice", "birthday", "born", "married", "engaged", "fell_ill", "found_work", "finished_school", "started_school"]
 ## What else ends "until something happens".
-const STREET_MATTERS: Array[String] = ["news", "born", "married", "engaged", "courting", "expecting", "new_neighbors", "leaving_soon", "moved_away", "school_out", "school_back"]
+const STREET_MATTERS: Array[String] = ["news", "born", "married", "engaged", "courting", "expecting", "new_neighbors", "leaving_soon", "moved_away", "school_out", "school_back", "street_event"]
 
 
 ## Starts a skip: {kind, from, target, first_event, found}. target is the
@@ -62,6 +62,8 @@ static func ends_skip(sim: RefCounted, kind: String, event: Dictionary) -> bool:
 		for field: String in ["person_id", "other_id"]:
 			if sim.state.people.get(event.get(field, ""), {}).get("household_id", "") == home:
 				return true
+	if event["type"] == "street_event" and int(event["eve"]) == 1:
+		return false
 	return kind == "event" and STREET_MATTERS.has(event["type"])
 
 

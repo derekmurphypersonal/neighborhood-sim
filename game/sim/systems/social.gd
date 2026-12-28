@@ -24,13 +24,13 @@ const History := preload("res://sim/systems/history.gd")
 const Friends := preload("res://sim/systems/friends.gd")
 const Confidences := preload("res://sim/systems/confidences.gd")
 
-const TALKABLE_OUTDOORS: Array[String] = ["sit_out", "visit", "go_to", "call_on", "play", "walk_to", "wait"]
+const TALKABLE_OUTDOORS: Array[String] = ["sit_out", "visit", "go_to", "call_on", "play", "walk_to", "wait", "gather"]
 ## What people may be doing inside an institution when they fall into talk.
 const TALKABLE_INDOORS: Array[String] = ["be_inside", "work", "shop", "wait"]
 ## Actions that hold two people together and are settled as a conversation.
 const TOGETHER: Array[String] = ["talk", "play_together"]
 ## Actions taken up again after a conversation that interrupted them.
-const RESUMED_AFTER_TALK: Array[String] = ["be_inside", "work", "shop", "go_to"]
+const RESUMED_AFTER_TALK: Array[String] = ["be_inside", "work", "shop", "go_to", "gather"]
 ## What someone who broke off a talk to eat still goes back to first.
 const RESUMED_WHEN_HUNGRY: Array[String] = ["work", "shop"]
 ## A guest in someone else's home does not answer their door.

@@ -30,9 +30,9 @@ func fill() -> void:
 	var state: RefCounted = _sim.state
 	var funds: int = state.households[state.player_household_id()]["funds_cents"]
 	var goal: Dictionary = HouseholdThings.thing(_sim, HouseholdThings.goal(state))
-	var words: String = "In the house: %s. Choose something to save for, and half of what's over each payday is put by for it. The prices are invented." % Describe.money(funds)
+	var words: String = "In the house: %s. Choose something to save for, and a third of what's over each payday is put by for it. The prices are invented." % Describe.money(funds)
 	if not goal.is_empty():
-		words = "In the house: %s. Put by for %s: %s of %s. Half of what's over is added each payday." % [
+		words = "In the house: %s. Put by for %s: %s of %s. A third of what's over is added each payday." % [
 			Describe.money(funds), goal["name"], Describe.money(HouseholdThings.saved(state)), Describe.money(int(goal["price_cents"]))]
 	add_child(Look.wrapped(words, 14, width, Look.PAPER))
 	if not goal.is_empty() or HouseholdThings.saved(state) > 0:

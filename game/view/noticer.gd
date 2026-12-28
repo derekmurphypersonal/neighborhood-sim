@@ -31,7 +31,7 @@ static func line(sim: RefCounted, event: Dictionary) -> String:
 			var name: String = Describe.given_name(sim, event["person_id"])
 			return "%s is at the door, with %d meals for you." % [name, event["meals"]] if event["reason"] == "meals" else "%s is at the door." % name
 		return Describe.event(sim, event)
-	if type == "supper" or type == "family_evening":
+	if type == "joined_in" or type == "street_event" or type == "supper" or type == "family_evening":
 		return Describe.event(sim, event)
 	if type == "chose":
 		return Describe.event(sim, event)

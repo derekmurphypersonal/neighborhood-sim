@@ -47,6 +47,9 @@ var family: Dictionary = {}
 ## What the player's household is saving for, has put by and has bought
 ## (systems/household_things.gd). Saved only once something was chosen.
 var things: Dictionary = {}
+## The gathering on the street today (systems/street_events.gd); {} on other
+## days, and then not saved.
+var street: Dictionary = {}
 ## The sorted IDs, kept between changes: they are asked for many times a
 ## minute. Not part of the state.
 var _person_ids: Array = []
@@ -183,6 +186,8 @@ func to_save() -> Dictionary:
 		saved["family"] = family
 	if not things.is_empty():
 		saved["things"] = things
+	if not street.is_empty():
+		saved["street"] = street
 	return saved
 
 
@@ -205,6 +210,7 @@ func load_save(data: Dictionary) -> void:
 	known = data.get("known", {})
 	family = data.get("family", {})
 	things = data.get("things", {})
+	street = data.get("street", {})
 	_ids_for = []
 	for person_id: String in people:
 		Records.complete_person(people[person_id])

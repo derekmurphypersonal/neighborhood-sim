@@ -21,6 +21,7 @@ const Social := preload("res://sim/systems/social.gd")
 const Visits := preload("res://sim/systems/visits.gd")
 const Life := preload("res://sim/systems/life.gd")
 const HouseholdThings := preload("res://sim/systems/household_things.gd")
+const StreetEvents := preload("res://sim/systems/street_events.gd")
 const FamilyLife := preload("res://sim/systems/family_life.gd")
 const Confidences := preload("res://sim/systems/confidences.gd")
 
@@ -141,6 +142,8 @@ static func refusal(sim: RefCounted, person_id: String, order: Dictionary) -> St
 			return Economy.bring_meals_refusal(sim, person, str(order.get("household_id", "")))
 		"save_for", "put_by", "take_back", "buy":
 			return HouseholdThings.refusal(sim, order)
+		"join":
+			return StreetEvents.join_refusal(sim)
 		"gather":
 			return FamilyLife.gather_refusal(sim, person)
 		"ask_in":
@@ -275,6 +278,8 @@ static func _action_for(sim: RefCounted, person: Dictionary, order: Dictionary) 
 		elif room == "bedroom":
 			kind = "sleep"
 	match kind:
+		"join":
+			return StreetEvents.going_along(sim, person, "player")
 		"walk_to":
 			var walk: Dictionary = Records.new_action("walk_to", "player", Records.AT_OUTSIDE, "")
 			var goal: Array = Footpaths.clear_point(sim.area, int(order["x"]), int(order["y"]))

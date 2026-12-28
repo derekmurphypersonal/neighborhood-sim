@@ -37,6 +37,8 @@ const Area := preload("res://sim/world/area.gd")
 const Footpaths := preload("res://sim/world/footpaths.gd")
 const History := preload("res://sim/systems/history.gd")
 const Records := preload("res://sim/state/records.gd")
+const StreetEvents := preload("res://sim/systems/street_events.gd")
+const Weather := preload("res://sim/systems/weather.gd")
 const SimDate := preload("res://sim/clock/sim_date.gd")
 const FigureArt := preload("res://view/figure_art.gd")
 
@@ -220,6 +222,12 @@ var _ambient: Color = Color.WHITE
 var _night: float = 0.0
 var _golden: float = 0.0
 var _spring: bool = false
+## How far the leaves have turned, 0 to 1; whether they are down; and whether
+## snow lies or is falling (the game's own weather, sim/systems/weather.gd).
+var _autumn: float = 0.0
+var _bare: bool = false
+var _snowy: bool = false
+var _snowing: bool = false
 ## 1, or -1 when the street is drawn turned half round.
 var _turn: float = 1.0
 
@@ -398,7 +406,7 @@ class Figure extends Node2D:
 ## those of the screen.
 enum {PAINT_GROUND, PAINT_SHADOWS, PAINT_SOFT, PAINT_UNDER, PAINT_SMOKE,
 		PAINT_SKY, PAINT_BIRDS, PAINT_MARKS, PAINT_TOP,
-		PAINT_STATIC, PAINT_DRIFT, PAINT_CAT, PAINT_DOG, PAINT_PIN}
+		PAINT_STATIC, PAINT_DRIFT, PAINT_CAT, PAINT_DOG, PAINT_PIN, PAINT_PARTY}
 const WORLD_LAYERS: int = 5
 const SCREEN_LAYERS: int = 4
 ## Draw indices under _stage: each still thing has a block of 64.
@@ -421,6 +429,8 @@ var _static_layers: Array[Layer] = []
 var _drift_layers: Dictionary = {}
 var _cat_layer: Layer
 var _dog_layer: Layer
+## What stands in the middle of a gathering on the street.
+var _party_layer: Layer
 ## The main character's pin, shown over a building they are in or at the
 ## screen's edge when they are out of view.
 var _pin: Layer
@@ -613,6 +623,7 @@ func _make_layers() -> void:
 			_drift_layers[index] = _make_layer(PAINT_DRIFT, index, _stage)
 	_cat_layer = _make_layer(PAINT_CAT, 0, _stage)
 	_dog_layer = _make_layer(PAINT_DOG, 0, _stage)
+	_party_layer = _make_layer(PAINT_PARTY, 0, _stage)
 	# One figure for each person there is, made now: adding children later
 	# makes the engine renumber them all.
 	for person_id: String in simulation.state.sorted_person_ids():
@@ -2106,6 +2117,32 @@ func _update_light() -> void:
 	_light_of_history()
 	var month: int = int(SimDate.from_day_index(simulation.clock.day_index)["month"])
 	_spring = month == 4 or month == 5
+	var into: int = month * 100 + int(SimDate.from_day_index(simulation.clock.day_index)["day"])
+	# From mid-September to mid-October the leaves turn; by mid-November they are down.
+	_autumn = 0.0 if into < 915 else clampf(float((into / 100 - 9) * 30 + into % 100 - 15) / 30.0, 0.0, 1.0)
+	_bare = into >= 1112 or into < 401
+	_snowy = Weather.snow_lies(simulation, simulation.clock.day_index)
+	_snowing = Weather.snows(simulation, simulation.clock.day_index)
+
+
+## Grass by the season: tired in autumn, faded in winter, white under snow.
+func _grass(color: Color, under: float = 1.0) -> Color:
+	var shown: Color = color.lerp(Color(0.62, 0.58, 0.36), 0.30 * _autumn if not _bare else 0.55)
+	return shown.lerp(SNOW, 0.86 * under) if _snowy else shown
+
+
+## A roof, with snow on it when it lies.
+func _roofed(color: Color) -> Color:
+	return color.lerp(SNOW, 0.80) if _snowy else color
+
+
+const SNOW: Color = Color(0.93, 0.95, 0.98)
+const TURNED_LEAVES: Array[Color] = [Color(0.80, 0.45, 0.16), Color(0.84, 0.64, 0.22), Color(0.68, 0.27, 0.18), Color(0.60, 0.44, 0.22)]
+
+
+## The colour a tree turns, always the same for the same tree.
+static func _turned_leaf(tree: Dictionary) -> Color:
+	return TURNED_LEAVES[absi(int(tree["x"]) * 31 + int(tree["y"]) * 17) % TURNED_LEAVES.size()]
 
 
 func _tint(color: Color) -> Color:
@@ -2518,7 +2555,7 @@ func _refresh_world() -> void:
 	var minute: int = simulation.clock.minute_of_day
 	# The light is taken in steps, so that a slowly changing sky does not
 	# redraw everything every frame.
-	var light: Array = [snappedf(_ambient.r, LIGHT_STEP), snappedf(_ambient.g, LIGHT_STEP), snappedf(_ambient.b, LIGHT_STEP), snappedf(_night, 0.1), _spring, _blackout]
+	var light: Array = [snappedf(_ambient.r, LIGHT_STEP), snappedf(_ambient.g, LIGHT_STEP), snappedf(_ambient.b, LIGHT_STEP), snappedf(_night, 0.1), _spring, _blackout, snappedf(_autumn, 0.2), _bare, _snowy]
 	if light != _light_now:
 		# A sudden change (a saved game loaded, time skipped) is not spread out.
 		_all_at_once = _light_now.is_empty() or absf(float(light[2]) - float(_light_now[2])) > LIGHT_STEP * 4.0
@@ -2553,7 +2590,7 @@ func _refresh_world() -> void:
 			if state != layer.key[1]:
 				_redraw(layer, [layer.key[0], state], _bake_scale)
 		if _drift_layers.has(index):
-			var drifting: bool = (_night > 0.25) if kind == KIND_LAMP else (_spring and _night < 0.5)
+			var drifting: bool = (_night > 0.25) if kind == KIND_LAMP else ((_spring or (_autumn > 0.3 and not _bare)) and _night < 0.5)
 			_show(_drift_layers[index], drifting)
 			if drifting:
 				_redraw(_drift_layers[index], [], _scale)
@@ -2561,7 +2598,12 @@ func _refresh_world() -> void:
 
 ## The cat and the dog, slipped in where they belong among the still things.
 func _update_animals() -> void:
-	for animal: Array in [[_cat_layer, _cat_now], [_dog_layer, _dog_now]]:
+	var party: Dictionary = StreetEvents.now(simulation)
+	if not party.is_empty():
+		var front: Array = StreetEvents.middle(simulation)
+		var middle: Vector2 = _shown(front[0], front[1])
+		party = {"at": Vector3(middle.x, middle.y, 0.0)}
+	for animal: Array in [[_cat_layer, _cat_now], [_dog_layer, _dog_now], [_party_layer, party]]:
 		var layer: Layer = animal[0]
 		var now: Dictionary = animal[1]
 		var at: Vector2 = Vector2.INF
@@ -2718,6 +2760,8 @@ func _paint_layer(what: int, index: int) -> void:
 			_draw_pointer()
 		PAINT_PIN:
 			_draw_pin()
+		PAINT_PARTY:
+			_draw_party()
 		PAINT_TOP:
 			_draw_floats()
 			_draw_minimap()
@@ -2726,11 +2770,11 @@ func _paint_layer(what: int, index: int) -> void:
 
 
 func _paint_ground() -> void:
-	_cv.draw_rect(Rect2(-60000, -60000, 120000, 120000), _tint(COLOR_GRASS))
+	_cv.draw_rect(Rect2(-60000, -60000, 120000, 120000), _tint(_grass(COLOR_GRASS)))
 	_draw_tufts()
 	for lot_id: String in area.lots:
 		var lot: PackedVector2Array = _polygon(area.lots[lot_id]["boundary"])
-		_fill(lot, _tint(COLOR_LAWN))
+		_fill(lot, _tint(_grass(COLOR_LAWN)))
 	_draw_lawn_texture()
 	_draw_streets()
 	for drain: Dictionary in _drains:
@@ -2763,7 +2807,8 @@ func _paint_static(entry: Array) -> void:
 		KIND_FENCE:
 			_draw_fence(entry[3])
 		KIND_FLOWERS:
-			_draw_flowers(entry[3])
+			if not _bare:
+				_draw_flowers(entry[3])
 		KIND_MAILBOX:
 			_draw_mailbox(entry[3])
 		KIND_CLOTHESLINE:
@@ -2868,7 +2913,7 @@ func _draw_tufts() -> void:
 		lines[kind].append(at + stroke)
 	for kind: int in 2:
 		if lines[kind].size() >= 2:
-			_cv.draw_multiline(lines[kind], _tint([COLOR_GRASS_LIGHT, COLOR_GRASS_DARK][kind]), 1.0)
+			_cv.draw_multiline(lines[kind], _tint(_grass([COLOR_GRASS_LIGHT, COLOR_GRASS_DARK][kind], 0.8)), 1.0)
 
 
 ## All the streets, in three passes so that where two meet the roadway of
@@ -2884,7 +2929,7 @@ func _draw_streets() -> void:
 		var half: float = run["half"]
 		for side: float in [1.0, -1.0]:
 			var middle: Vector2 = across * side * (half + SIDEWALK_WIDTH / 2.0)
-			_draw_strip(a + middle, b + middle, SIDEWALK_WIDTH, _tint(COLOR_SIDEWALK))
+			_draw_strip(a + middle, b + middle, SIDEWALK_WIDTH, _tint(COLOR_SIDEWALK.lerp(SNOW, 0.35) if _snowy else COLOR_SIDEWALK))
 			# Joints in the sidewalk every five feet.
 			var at: float = 0.0
 			while at <= a.distance_to(b):
@@ -3325,8 +3370,8 @@ func _draw_gable_roof(building: Dictionary, rect: Rect2, h: float, siding: Color
 		_draw_gable_window(Vector2(x0, y0), Vector2(x1, y0), h, rise)
 		var back: PackedVector2Array = PackedVector2Array([_p3(x0 - o, y0 - o, h - o * 0.4), _p3(x0 - o, y1 + o, h - o * 0.4), _p3(xm, y1 + o, h + rise), _p3(xm, y0 - o, h + rise)])
 		var front: PackedVector2Array = PackedVector2Array([_p3(x1 + o, y0 - o, h - o * 0.4), _p3(x1 + o, y1 + o, h - o * 0.4), _p3(xm, y1 + o, h + rise), _p3(xm, y0 - o, h + rise)])
-		_face(back, _tint(roof.darkened(0.12)), roof_edge)
-		_face(front, _tint(roof.lightened(0.08)), roof_edge)
+		_face(back, _tint(_roofed(roof.darkened(0.12)).darkened(0.06 if _snowy else 0.0)), roof_edge)
+		_face(front, _tint(_roofed(roof.lightened(0.08))), roof_edge)
 		_draw_shingles(front, roof)
 		_draw_roof_trim(front, [front[0], front[3]], [back[0], back[3]], roof)
 		# This chimney stands on the front slope, so it is drawn over it.
@@ -3340,9 +3385,9 @@ func _draw_gable_roof(building: Dictionary, rect: Rect2, h: float, siding: Color
 		_draw_gable_window(Vector2(x1, y0), Vector2(x1, y1), h, rise)
 		var back: PackedVector2Array = PackedVector2Array([_p3(x0 - o, y1 + o, h - o * 0.4), _p3(x1 + o, y1 + o, h - o * 0.4), _p3(x1 + o, ym, h + rise), _p3(x0 - o, ym, h + rise)])
 		var front: PackedVector2Array = PackedVector2Array([_p3(x0 - o, y0 - o, h - o * 0.4), _p3(x1 + o, y0 - o, h - o * 0.4), _p3(x1 + o, ym, h + rise), _p3(x0 - o, ym, h + rise)])
-		_face(back, _tint(roof.darkened(0.12)), roof_edge)
+		_face(back, _tint(_roofed(roof.darkened(0.12)).darkened(0.06 if _snowy else 0.0)), roof_edge)
 		_draw_chimney(_chimneys.get(building["id"], Vector3.ZERO), h)
-		_face(front, _tint(roof.lightened(0.08)), roof_edge)
+		_face(front, _tint(_roofed(roof.lightened(0.08))), roof_edge)
 		_draw_shingles(front, roof)
 		_draw_roof_trim(front, [front[1], front[2]], [back[1], back[2]], roof)
 		if _styles.get(building["id"], {}).get("dormer", false):
@@ -3570,7 +3615,7 @@ func _draw_porch(building: Dictionary, style: Dictionary, roof: Color) -> void:
 	var rq: Vector2 = b + along * 0.3 * FOOT
 	var reach: Vector2 = out * (PORCH_DEPTH + 0.7 * FOOT)
 	var top: PackedVector2Array = PackedVector2Array([_pv(rp, 10.4 * FOOT), _pv(rq, 10.4 * FOOT), _pv(rq + reach, 9.2 * FOOT), _pv(rp + reach, 9.2 * FOOT)])
-	_face(top, _tint(roof.lightened(0.12)), _tint(roof.darkened(0.35)))
+	_face(top, _tint(_roofed(roof.lightened(0.12))), _tint(roof.darkened(0.35)))
 	if _faces_viewer(out):
 		_face(PackedVector2Array([_pv(rp + reach, 9.2 * FOOT), _pv(rq + reach, 9.2 * FOOT), _pv(rq + reach, 8.5 * FOOT), _pv(rp + reach, 8.5 * FOOT)]), trim, _tint(COLOR_TRIM.darkened(0.3)))
 
@@ -4061,6 +4106,8 @@ func _draw_tree(tree: Dictionary) -> void:
 	var size: float = float(tree["size"]) * _scale
 	var shade: float = float(tree["shade"])
 	var leaf: Color = Color(0.30, 0.50, 0.26).lerp(Color(0.42, 0.58, 0.28), shade)
+	if _autumn > 0.0:
+		leaf = leaf.lerp(_turned_leaf(tree), _autumn)
 	_cv.draw_line(at, at - Vector2(0, size * 1.1), _tint(COLOR_TRUNK), maxf(2.0, size * 0.18))
 	if tree["evergreen"]:
 		var dark: Color = _tint(Color(0.20, 0.38, 0.26))
@@ -4069,9 +4116,16 @@ func _draw_tree(tree: Dictionary) -> void:
 			var width: float = size * (0.85 - 0.22 * float(layer))
 			_fill(PackedVector2Array([at - Vector2(width, base), at - Vector2(-width, base), at - Vector2(0, base + size * 0.95)]),
 				dark.lightened(0.08 * float(layer)))
+			if _snowy:
+				# Snow lying on the tips of the boughs.
+				var tip: Vector2 = at - Vector2(0, base + size * 0.95)
+				_fill(PackedVector2Array([tip, tip.lerp(at - Vector2(width, base), 0.62), tip.lerp(at - Vector2(0, base), 0.42), tip.lerp(at - Vector2(-width, base), 0.62)]), _tint(SNOW.darkened(0.04 * float(2 - layer))))
 		return
 	var centre: Vector2 = at - Vector2(0, size * 1.45)
 	var blossom: int = tree.get("blossom", -1)
+	if _bare:
+		_draw_bare_tree(at, size)
+		return
 	if _spring and blossom >= 0:
 		# A flowering tree in bloom: a soft pink or white crown scattered with petals.
 		var bloom: Color = BLOSSOMS[blossom]
@@ -4092,6 +4146,29 @@ func _draw_tree(tree: Dictionary) -> void:
 	_cv.draw_circle(centre - Vector2(size * 0.35, size * 0.05), size * 0.72, _tint(leaf.darkened(0.08)))
 	_cv.draw_circle(centre + Vector2(size * 0.32, -size * 0.18), size * 0.68, _tint(leaf))
 	_cv.draw_circle(centre - Vector2(size * 0.08, size * 0.42), size * 0.55, _tint(leaf.lightened(0.12)))
+	if _autumn > 0.3:
+		# Leaves fallen on the grass beneath.
+		var fallen: Color = _tint(_turned_leaf(tree))
+		var salt: int = absi(int(tree["x"]) * 7 + int(tree["y"]) * 13)
+		for index: int in int(16.0 * _autumn):
+			var angle: float = float((salt + index * 137) % 360) * PI / 180.0
+			var reach: float = size * (0.35 + float((salt / 3 + index * 53) % 100) / 100.0)
+			_dot(at + Vector2(cos(angle) * reach, sin(angle) * reach * 0.45), maxf(0.8, size * 0.05), fallen)
+
+
+## A tree that has dropped its leaves: a trunk and forking boughs.
+func _draw_bare_tree(at: Vector2, size: float) -> void:
+	var bark: Color = _tint(COLOR_TRUNK.lightened(0.05))
+	var fork: Vector2 = at - Vector2(0, size * 1.05)
+	for bough: Array in [[-0.62, 0.95], [-0.28, 1.25], [0.06, 1.38], [0.36, 1.18], [0.70, 0.88]]:
+		var end: Vector2 = fork + Vector2(float(bough[0]) * size, -float(bough[1]) * size * 0.85)
+		_cv.draw_line(fork, end, bark, maxf(1.2, size * 0.075), true)
+		var way: Vector2 = end - fork
+		for twig: Array in [[0.45, 0.55], [0.62, -0.5], [0.78, 0.42]]:
+			var from: Vector2 = fork + way * float(twig[0])
+			_cv.draw_line(from, from + way.rotated(float(twig[1])) * 0.40, bark, maxf(0.8, size * 0.035), true)
+		if _snowy:
+			_cv.draw_line(fork + way * 0.25 - Vector2(0, size * 0.04), end - Vector2(0, size * 0.04), _tint(SNOW), maxf(0.8, size * 0.035), true)
 
 
 ## A few petals let go from a tree in bloom and drift down on the breeze, by
@@ -4104,7 +4181,7 @@ func _draw_petals(tree: Dictionary) -> void:
 	var at: Vector2 = _iso(tree["x"], tree["y"])
 	var size: float = float(tree["size"]) * _scale
 	var centre: Vector2 = at - Vector2(0, size * 1.45)
-	var color: Color = _tint(BLOSSOMS[int(tree["blossom"])].lightened(0.2))
+	var color: Color = _tint(BLOSSOMS[int(tree["blossom"])].lightened(0.2) if _spring else _turned_leaf(tree))
 	var salt: int = absi(int(tree["x"]) * 73856093 ^ int(tree["y"]) * 19349663)
 	var now: int = Time.get_ticks_msec()
 	var petal_size: float = maxf(1.0, size * 0.06)
@@ -4144,7 +4221,7 @@ func _draw_shrub(shrub: Dictionary) -> void:
 	var size: float = float(shrub["size"]) * _scale
 	var leaf: Color = Color(0.28, 0.46, 0.25).lerp(Color(0.38, 0.52, 0.27), float(shrub["shade"]))
 	_cv.draw_circle(at - Vector2(0, size * 0.7), size, _tint(leaf))
-	_cv.draw_circle(at - Vector2(size * 0.3, size * 1.0), size * 0.55, _tint(leaf.lightened(0.10)))
+	_cv.draw_circle(at - Vector2(size * 0.3, size * 1.0), size * 0.55, _tint(SNOW if _snowy else leaf.lightened(0.10)))
 
 
 func _draw_lamp(lamp: Dictionary) -> void:
@@ -4314,6 +4391,77 @@ func _draw_cloud_shadows() -> void:
 			_ellipse(_iso(x + float(blob[0]), y + float(blob[1])), float(blob[2]) * _scale, 0.5, shade)
 
 
+# --- Gatherings on the street (P-068) ----------------------------------------
+# Invented decoration for an invented event.
+
+func _draw_party() -> void:
+	var one: Dictionary = StreetEvents.now(simulation)
+	if one.is_empty():
+		return
+	var front: Array = StreetEvents.middle(simulation)
+	var at: Vector2 = _shown(front[0], front[1])
+	var x: Vector2 = Vector2(FOOT, 0)
+	var y: Vector2 = Vector2(0, FOOT)
+	match str(one["look"]):
+		"cookout":
+			_draw_table(at + x * 2.4, Color(0.80, 0.24, 0.20))
+			# A kettle of coals on legs, with its smoke.
+			var pit: Vector2 = at - x * 3.4
+			for leg: Vector2 in [x * 0.7, -x * 0.7, y * 0.7]:
+				_cv.draw_line(_pv(pit + leg, 0), _pv(pit + leg * 0.6, 2.2 * FOOT), _tint(Color(0.2, 0.2, 0.2)), 1.5)
+			_ellipse(_pv(pit, 2.4 * FOOT), 1.5 * FOOT * _scale, 0.6, _tint(Color(0.24, 0.23, 0.23)))
+			_ellipse(_pv(pit, 2.7 * FOOT), 1.2 * FOOT * _scale, 0.55, Color(0.95, 0.42, 0.16))
+			for puff: int in 5:
+				var t: float = fposmod(float(Time.get_ticks_msec()) / 2600.0 + float(puff) * 0.2, 1.0)
+				_cv.draw_circle(_pv(pit, (3.0 + 7.0 * t) * FOOT) + Vector2(sin(t * 6.0 + float(puff)) * 3.0, 0), (0.5 + 0.9 * t) * FOOT * _scale, Color(0.86, 0.86, 0.86, 0.40 * (1.0 - t)))
+		"stand":
+			_draw_table(at, Color(0.95, 0.80, 0.30))
+			for side: float in [-2.6, 2.6]:
+				_cv.draw_line(_pv(at + x * side, 0), _pv(at + x * side, 7.0 * FOOT), _tint(Color(0.55, 0.40, 0.25)), maxf(1.5, 0.3 * FOOT * _scale))
+			_face(PackedVector2Array([_pv(at - x * 2.8, 5.6 * FOOT), _pv(at + x * 2.8, 5.6 * FOOT), _pv(at + x * 2.8, 7.4 * FOOT), _pv(at - x * 2.8, 7.4 * FOOT)]), _tint(Color(0.97, 0.94, 0.80)), _tint(COLOR_OUTLINE))
+			_ellipse(_pv(at, 6.5 * FOOT), 0.7 * FOOT * _scale, 1.0, _tint(Color(0.96, 0.82, 0.20)))
+		"leaves":
+			for index: int in 90:
+				var angle: float = float(index * 137 % 360) * PI / 180.0
+				var far: float = sqrt(float(index % 30) / 30.0) * 4.2
+				var high: float = maxf(0.0, 2.6 - far * 0.62) * float(index % 7) / 6.0
+				_dot(_pv(at + (x * cos(angle) + y * sin(angle)) * far, high * FOOT), maxf(1.2, 0.36 * FOOT * _scale), _tint(TURNED_LEAVES[index % TURNED_LEAVES.size()]))
+		"shovels":
+			for heap: Array in [[-3.6, 0.0, 2.4], [3.2, 1.2, 2.9], [0.4, -2.6, 1.8]]:
+				var foot: Vector2 = at + x * float(heap[0]) + y * float(heap[1])
+				_ellipse(_pv(foot, 0), float(heap[2]) * FOOT * _scale * 1.15, 0.55, _tint(SNOW.darkened(0.16)))
+				_ellipse(_pv(foot, 0.9 * FOOT), float(heap[2]) * FOOT * _scale * 0.9, 0.62, _tint(SNOW))
+			var stuck: Vector2 = at + x * 3.2 + y * 1.2
+			_cv.draw_line(_pv(stuck, 1.0 * FOOT), _pv(stuck + x * 0.8, 6.0 * FOOT), _tint(Color(0.55, 0.38, 0.22)), maxf(1.5, 0.25 * FOOT * _scale))
+		"brooms":
+			# Leaning on a barrel.
+			_draw_prism([at - x * 1.1 - y * 1.1, at + x * 1.1 - y * 1.1, at + x * 1.1 + y * 1.1, at - x * 1.1 + y * 1.1], 0.0, 3.0 * FOOT, Color(0.50, 0.36, 0.24), Color(0.66, 0.58, 0.46))
+			for side: float in [-1.7, -0.5, 0.8]:
+				var foot: Vector2 = at + x * side - y * 1.6
+				_cv.draw_line(_pv(foot, 1.2 * FOOT), _pv(foot + x * 0.7, 5.2 * FOOT), _tint(Color(0.62, 0.45, 0.28)), maxf(1.5, 0.22 * FOOT * _scale))
+				_fill(PackedVector2Array([_pv(foot - x * 0.6, 0), _pv(foot + x * 0.6, 0), _pv(foot + x * 0.25, 1.4 * FOOT), _pv(foot - x * 0.15, 1.4 * FOOT)]), _tint(Color(0.86, 0.72, 0.38)))
+		"lights":
+			var tops: Array[Vector2] = []
+			for post: Vector2 in [-x * 6.5 - y * 2.0, y * 1.0, x * 6.5 - y * 2.0]:
+				_cv.draw_line(_pv(at + post, 0), _pv(at + post, 9.0 * FOOT), _tint(Color(0.35, 0.28, 0.22)), maxf(1.5, 0.3 * FOOT * _scale))
+				tops.append(_pv(at + post, 9.0 * FOOT))
+			for span: int in 2:
+				for index: int in 9:
+					var t: float = float(index) / 8.0
+					var hung: Vector2 = tops[span].lerp(tops[span + 1], t) + Vector2(0, sin(t * PI) * 1.7 * FOOT * _scale)
+					var glow: Color = [Color(1.0, 0.82, 0.42), Color(0.95, 0.45, 0.32), Color(0.55, 0.80, 0.55)][index % 3]
+					_cv.draw_circle(hung, 1.5 * FOOT * _scale, Color(glow, 0.16))
+					_dot(hung, maxf(1.6, 0.42 * FOOT * _scale), glow)
+
+
+func _draw_table(at: Vector2, cloth: Color) -> void:
+	var x: Vector2 = Vector2(2.3 * FOOT, 0)
+	var y: Vector2 = Vector2(0, 1.2 * FOOT)
+	_draw_prism([at - x - y, at + x - y, at + x + y, at - x + y], 0.9 * FOOT, 2.6 * FOOT, cloth.darkened(0.12), cloth)
+	for index: int in 5:
+		_ellipse(_pv(at + x * (float(index) / 2.5 - 0.8) + y * (0.4 if index % 2 == 0 else -0.4), 2.7 * FOOT), 0.42 * FOOT * _scale, 0.6, _tint([Color.WHITE, Color(0.93, 0.76, 0.34), Color(0.98, 0.94, 0.82)][index % 3]))
+
+
 ## Now and then a few small birds cross the sky by day.
 ## Rain driven across the street by the wind.
 func _draw_rain() -> void:
@@ -4327,10 +4475,22 @@ func _draw_rain() -> void:
 		_cv.draw_line(at, at + Vector2(-9.0, 16.0), ink, 1.1)
 
 
+func _draw_snowfall() -> void:
+	var now: float = float(Time.get_ticks_msec()) / 1000.0
+	var flake: Color = Color(1, 1, 1, 0.85 - 0.25 * _night)
+	for index: int in 170:
+		var speed: float = 34.0 + float(index * 37 % 40)
+		var y: float = fposmod(float(index * 97 % 733) * 1.3 + now * speed, map_rect.size.y + 20.0) - 10.0
+		var x: float = fposmod(float(index * 211 % 1291) + sin(now * 0.7 + float(index)) * 16.0 - now * 9.0, map_rect.size.x + 20.0) - 10.0
+		_dot(map_rect.position + Vector2(x, y), 1.0 + float(index % 3) * 0.5, flake)
+
+
 func _draw_birds() -> void:
 	if _stormy:
 		_draw_rain()
 		return
+	if _snowing:
+		_draw_snowfall()
 	if _night > 0.3:
 		return
 	var now: int = Time.get_ticks_msec()

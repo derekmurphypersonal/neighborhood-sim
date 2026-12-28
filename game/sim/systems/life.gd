@@ -16,6 +16,7 @@ extends RefCounted
 const Records := preload("res://sim/state/records.gd")
 const SimDate := preload("res://sim/clock/sim_date.gd")
 const History := preload("res://sim/systems/history.gd")
+const Weather := preload("res://sim/systems/weather.gd")
 const HouseholdThings := preload("res://sim/systems/household_things.gd")
 const Social := preload("res://sim/systems/social.gd")
 
@@ -740,6 +741,10 @@ static func _cast(sim: RefCounted, needs: Array, generator: RandomNumberGenerato
 			"family":
 				fits = sim.state.households[sim.state.player_household_id()]["member_ids"].filter(func(id: String) -> bool:
 					return id != me and _age(sim, id) >= 8)
+			"snow":
+				if not Weather.snows(sim, sim.clock.day_index):
+					return {}
+				continue
 			"neighbor":
 				fits = _neighbors(sim).filter(func(id: String) -> bool:
 					return sim.state.have_met(me, id) and _age(sim, id) >= int(sim.tuning["adult_min_age"]))

@@ -22,6 +22,8 @@ const RESTORES: Dictionary = {
 	"eat": [["hunger", "hunger_gain_eating"]],
 	"talk": [["company", "company_gain_talking"], ["fun", "fun_gain_talking"]],
 	"pastime": [["fun", "fun_gain_pastime"]],
+	# Out on the street with everyone (street_events.gd).
+	"gather": [["company", "company_gain_talking"], ["fun", "fun_gain_talking"]],
 	# The family of an evening (family_life.gd).
 	"together": [["company", "company_gain_talking"], ["fun", "fun_gain_pastime"]],
 	"play": [["fun", "fun_gain_play"]],

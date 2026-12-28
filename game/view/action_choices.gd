@@ -13,6 +13,7 @@ const People := preload("res://view/people.gd")
 const TalkWords := preload("res://view/talk_words.gd")
 const Describe := preload("res://view/describe.gd")
 const Records := preload("res://sim/state/records.gd")
+const StreetEvents := preload("res://sim/systems/street_events.gd")
 const Confidences := preload("res://sim/systems/confidences.gd")
 const MainCharacter := preload("res://sim/systems/main_character.gd")
 
@@ -46,6 +47,7 @@ static func approaches(sim: RefCounted, person_id: String) -> Dictionary:
 ## How near something is to be right in front of you, in inches.
 const BESIDE: int = 150
 const AT_A_DOOR: int = 110
+const NEAR_A_GATHERING: int = 460
 ## What the one key does not break off.
 const IN_THE_MIDDLE: Array[String] = ["talk", "sleep", "shop", "work", "eat", "call_on", "together"]
 
@@ -65,6 +67,8 @@ static func nearby(sim: RefCounted) -> Dictionary:
 			return {"label": "Buy groceries", "order": {"kind": "shop"}}
 		return _someone(sim, func(other: Dictionary) -> int: return 0 if other["at"] == Records.AT_INSIDE and other["place_id"] == me["place_id"] else -1)
 	var here: Array = [me["x"], me["y"]]
+	if refusal(sim, {"kind": "join"}) == "" and sim.area.distance_between(here, StreetEvents.middle(sim)) <= NEAR_A_GATHERING:
+		return {"label": "Join in", "order": {"kind": "join"}}
 	var person: Dictionary = _someone(sim, func(other: Dictionary) -> int:
 		return sim.area.distance_between(here, [other["x"], other["y"]]) if other["at"] == Records.AT_OUTSIDE else -1)
 	if not person.is_empty():
@@ -140,6 +144,7 @@ static func _yourself(sim: RefCounted) -> Dictionary:
 	var choices: Array[Dictionary] = []
 	var away: bool = me["at"] == Records.AT_OFFMAP
 	if not away:
+		_add(sim, choices, "join", "Go to %s" % str(StreetEvents.now(sim).get("name", "the street")), "", {"kind": "join"})
 		if not at_home(sim):
 			_add(sim, choices, "go_home", "Go home", "", {"kind": "go_home"})
 		_add(sim, choices, "eat", "Eat", "Have %s in the kitchen" % Describe.meal_name(sim.clock.minute_of_day), {"kind": "eat"})
@@ -285,6 +290,9 @@ static func _building(sim: RefCounted, building_id: String) -> Dictionary:
 				var quiet: Dictionary = _choice("nobody", "Knock at the door", "")
 				quiet["reason"] = _why_no_answer(sim, building_id)
 				choices.append(quiet)
+			if building_id == sim.state.street.get("home_id", ""):
+				_add(sim, choices, "join", "Join in", "Everyone is out in front, for %s" % StreetEvents.record(sim, sim.state.street["event_id"])["name"], {"kind": "join"}, true)
+				choices.push_front(choices.pop_back())
 			for household_id: String in households:
 				_add_meals(sim, choices, household_id)
 		_add(sim, choices, "go_to", "Walk to the front", "", walk)

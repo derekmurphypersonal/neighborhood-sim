@@ -50,6 +50,10 @@ static func facts(sim: RefCounted, first_event: int, from_day: int) -> Dictionar
 					seen["talks"][other] = int(seen["talks"].get(other, 0)) + 1
 				if event["first_meeting"]:
 					seen["met"].append(other)
+		elif type == "street_event" and int(event["eve"]) == 0 and int(event["day"]) == sim.clock.day_index:
+			made["street"].append(event)
+		elif type == "joined_in":
+			made["family"].append(event)
 		elif type == "friend_came":
 			if event["reason"] == "meals":
 				seen["meals"].append(event["person_id"])

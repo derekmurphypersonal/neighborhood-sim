@@ -138,6 +138,9 @@ static func validate_document(
 					errors.append_array(_validate_happening(record, where))
 				if record.get("type", "") == "thing" and (str(record.get("name", "")) == "" or int(record.get("price_cents", 0)) <= 0 or typeof(record.get("effects")) != TYPE_DICTIONARY):
 					errors.append(where + " needs a name, a price in cents and effects.")
+				if record.get("type", "") == "street_event" and (["name", "today", "joined", "look"].any(func(field: String) -> bool: return str(record.get(field, "")) == "") \
+						or typeof(record.get("on")) != TYPE_DICTIONARY or int(record.get("from", 0)) >= int(record.get("until", 0))):
+					errors.append(where + " needs a name, words, a look, a day and hours.")
 				if ["interest", "worry", "hope"].has(record.get("type", "")):
 					errors.append_array(_validate_inner(record, where))
 				if ["step", "suggestion", "free_time"].has(record.get("type", "")):

@@ -284,6 +284,8 @@ func _say_hello() -> void:
 		var person: Dictionary = simulation.state.people[target["id"]]
 		if person["at"] == Records.AT_OUTSIDE:
 			await click_at(_person_point(target["id"]))
+		elif person["at"] != Records.AT_INSIDE:
+			continue  # gone off to work in the meantime
 		else:
 			await click_at(_house_point(person["place_id"]))
 			await frames(3)

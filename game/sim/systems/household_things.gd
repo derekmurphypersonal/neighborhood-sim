@@ -1,7 +1,7 @@
 extends RefCounted
 ## Things the player's household can save up for (P-067; docs/YEAR.md §3).
-## The player chooses one; each payday half of what the household has beyond
-## a week's needs is put by for it, and more can be put by, or taken back,
+## The player chooses one; each payday a third of what the household has
+## beyond a week's needs is put by for it, and more can be put by, or taken back,
 ## at any time. Money put by is out of reach of the bills. Each thing makes
 ## life at home a little better for good and is seen in the house. Things and
 ## prices are invented (data/fiction/life/things.json).
@@ -61,7 +61,7 @@ static func on_day_start(sim: RefCounted) -> void:
 		return
 	var price: int = thing(sim, goal(sim.state))["price_cents"]
 	@warning_ignore("integer_division")
-	var spare: int = maxi(int(household["funds_cents"]) - week_needs(sim), 0) / 2
+	var spare: int = maxi(int(household["funds_cents"]) - week_needs(sim), 0) * int(sim.tuning["put_by_percent"]) / 100
 	_put_by(sim, mini(spare, price - saved(sim.state)))
 	if saved(sim.state) >= price and sim.state.life.has("choice") and sim.state.life["choice"].is_empty():
 		Life.ask_to_buy(sim, goal(sim.state))

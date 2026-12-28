@@ -8,6 +8,7 @@ extends RefCounted
 ## school), then a pressing need, then idle preference. The main character
 ## (D-071) chooses and gives way by main_character.gd's rules instead.
 
+const StreetEvents := preload("res://sim/systems/street_events.gd")
 const FamilyLife := preload("res://sim/systems/family_life.gd")
 const Records := preload("res://sim/state/records.gd")
 const SimDate := preload("res://sim/clock/sim_date.gd")
@@ -128,10 +129,15 @@ static func _give_way(sim: RefCounted, person: Dictionary) -> void:
 	if not person["orders"].is_empty() and action["source"] != "player" and person["at"] != Records.AT_OFFMAP:
 		person["action"] = {}
 		return
+	# Everybody else is out on the street: leave what can be left.
+	if not sim.state.street.is_empty() and action["kind"] != "gather" and (action["source"] == "need" or action["source"] == "idle") \
+			and not (action["started"] and (action["kind"] == "eat" or action["kind"] == "sleep")) and not StreetEvents.going_along(sim, person).is_empty():
+		person["action"] = {}
+		return
 	if action["source"] == "need" or action["source"] == "idle" or action["source"] == "errand":
 		var plan: Dictionary = plan_today(sim, person)
 		if is_sleep_time(plan, sim.clock.minute_of_day) or not away_now(sim, plan).is_empty() \
-				or set_meal_due(sim, person, plan):
+				or (action["kind"] != "gather" and set_meal_due(sim, person, plan)):
 			# Finish a meal already started; otherwise the timetable wins.
 			if not (action["kind"] == "eat" and action["started"]):
 				person["action"] = {}
@@ -168,6 +174,11 @@ static func _choose(sim: RefCounted, person: Dictionary) -> Dictionary:
 	var away: Dictionary = away_now(sim, plan)
 	if not away.is_empty():
 		return leave_for(sim, person, away, "schedule")
+
+	if not sim.state.street.is_empty():
+		var gathering: Dictionary = StreetEvents.going_along(sim, person)
+		if not gathering.is_empty():
+			return gathering
 
 	if set_meal_due(sim, person, plan):
 		person["last_set_meal_day"] = sim.clock.day_index
