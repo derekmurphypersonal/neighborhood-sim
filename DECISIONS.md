@@ -9,7 +9,7 @@ Rules for this file:
 - A proposal becomes confirmed only when Derek says so. It then gets a new D-number; the proposal row stays, pointing to it.
 - Each entry has an ID, a date and a source. Longer reasoning lives in the linked doc.
 
-Last updated: 2026-12-23 (P-054 to P-060 confirmed; bills and same-sex couples; arrow keys; P-061 to P-063 open)
+Last updated: 2026-12-28 (friendship made by the player, greetings, one key, a guide card that catches up; P-061 to P-064 open)
 
 ## Confirmed
 
@@ -202,6 +202,12 @@ Derek answered three questions with "1. Yes. 2. Yes. 3. All fine.": bills, same-
 |---|---|---|---|
 | D-113 | 2026-12-23 | **The arrow keys move the main character** up, down, left and right. Dragging with the mouse still moves the map. | Derek |
 
+### From the second playability review
+
+| ID | Date | Decision | Source |
+|---|---|---|---|
+| D-114 | 2026-12-28 | **Friendship is made by the player.** While time is passed over acquaintances hold steady; real friends come only from what the player does, and friends then do things: drop in, lend a hand, ask favors, share news. With it: neighbors say hello and the player chooses whether to stop; one key does what is in front of you; the guide card catches up after a skip; the page about skipped time tells moments instead of counts. | Derek |
+
 ## Proposals
 
 None is a confirmed decision until Derek confirms it.
@@ -211,6 +217,8 @@ None is a confirmed decision until Derek confirms it.
 | P-061 | **How bills work** (D-111). Mondays bring heating: $9 from November to March, $5 in spring and fall, $2 in summer. The first Monday of a month brings clothes and things for the house: $8 a person, plus 30% of what the household has beyond $60. Clothes wait when they would leave less than a week's rent and food; unpaid heating is not carried forward, but the home is chilly and everyone in it enjoys the week less. Three households without wages get a little more invented income. All invented, `gameplay_tuned`. | The 30% makes savings level off instead of growing without end, so a lost job is felt; no neighbor is ruined. |
 | P-062 | **How same-sex couples come about** (D-112). A quarter of the courtships that begin are between two women or two men (`same_sex_percent`, not a statistic). Two single adults join the street, Evelyn Hollinby and Martin Lorrow (55 residents instead of 53, D-087), because only two neighbors were free to court. Two of the now eight invented households who may move in are such couples. A same-sex couple who want a baby adopt one, after the same wait. | Seen on a small street, by the same rules as everyone. |
 | P-063 | **How steering by hand works** (D-113): directions are those of the screen; steps act at once through `steer` orders and time passes as on any walk; pushing at a door goes in; indoors an arrow goes to the next room or out; W, A, S, D keep moving the view. [MAIN_CHARACTER.md](docs/MAIN_CHARACTER.md) §6 "As built". | Walking feels direct, and a tap of a key does not use up a whole minute. |
+
+| P-064 | **How D-114 works.** Neighbors no longer begin talks with the main character (P-049, P-050 otherwise unchanged): they greet, at most once in three hours each, or knock. While time is passed over the main character still talks with people, but that brings nobody's regard past 5 (Friendly is 8, Friend 20) and never lowers it. Every few days a grown-up friend who finds you at home comes to the door: with meals if the family is ill or short of food, else to say hello or ask one of six invented favors; you can ask them in for an hour. Three happenings have an answer that needs a friend. A friend passes on one piece of recent news in a talk. The first week's chapter closes after day ten, or after a skip of three days or more. The key is E or Enter. [MAIN_CHARACTER.md](docs/MAIN_CHARACTER.md) §4 to §6. | In 14 unplayed weeks the main character had made 18 friends by herself, and the card still asked for things from day three. |
 
 ### Closed proposals
 
@@ -353,3 +361,4 @@ Kept so that older references resolve.
 | 2026-12-22 | First stage of M2 authorized by Derek (D-099) with four answers (D-100 to D-103), and built: time skips, life events, everyday happenings and 24 real events of 1950. Proposals P-054 to P-060; questions Q-022 to Q-024 opened. Detail in [YEAR.md](docs/YEAR.md). |
 | 2026-12-23 | Derek confirmed P-054 to P-060 as D-104 to D-110, asked for bills (D-111) and for same-sex couples treated the same as everyone (D-112). Both built; their details are P-061 and P-062. Q-022 and Q-023 resolved. |
 | 2026-12-23 | Derek asked to move the main character with the arrow keys (D-113). Built; the details are P-063. |
+| 2026-12-28 | After a second playability review Derek approved four quick fixes and "make friendship yours" (D-114). Built; the details are P-064. |

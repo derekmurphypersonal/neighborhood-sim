@@ -73,6 +73,7 @@ Listed in the order they are expected to be built. Each must justify itself by w
 | The settling-in story | I always know one thing to do next, why, and how | M1-E (P-052) | A week's steps from the first breakfast to a Sunday meal, fitted to the family, then daily suggestions; nothing is failed. Worked out read-only from the log |
 | Life-event log and summaries | "While you were away" news; residents' memories | M1 (log), M2 (summaries) | The log; the end-of-week summary for the player's household (P-021); a page about skipped time (`while_away.gd`). |
 | Lifecycle | Birthdays, growing up, births, marriage, moving, illness that passes; choices when it is my family | M2 | Built except growing old and death (P-055, P-056, [YEAR.md](YEAR.md) §3); nobody dies in 1950 (D-101). Couples of any kind, by the same rules (D-112) |
+| Friends who do things | Greetings; a friend at the door with meals, a favor or only a hello; news passed on | M2 (P-064) | Your own friends treat you as one, and only because of what you did |
 | Everyday happenings | Small things to decide: a lost dog, a leaking sink, a school play | M2 (P-057) | Twelve, each with two or three answers |
 | Passing over time | "Skip to tomorrow, next week or the next event", and a page about what happened meanwhile | M2 (D-103, P-054) | Built; every minute is simulated |
 | Detail levels | A neighborhood that carries on out of sight without slowing the game | M2 | Close and abstract levels; money agrees between them only roughly (P-020). No routine level or hand-off. |

@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated: 2026-12-23, by Claude (Opus 5.6). **The first stage of M2 is built (D-099) and awaits Derek's judgment in play:** time skips, life events, everyday happenings and real events of 1950, and since 2026-12-23 household bills (D-111) and same-sex couples treated the same as everyone (D-112), and walking with the arrow keys (D-113). Read [YEAR.md](YEAR.md). Nothing else is in progress.
+Last updated: 2026-12-28, by Claude (Opus 5.6). **Built last: friendship made by the player, greetings, the one key, and a guide card that catches up (D-114, P-064; [MAIN_CHARACTER.md](MAIN_CHARACTER.md) §4 to §6; `sim/systems/friends.gd`, `test_friends.gd`). Not yet played by Derek.** **The first stage of M2 is built (D-099) and awaits Derek's judgment in play:** time skips, life events, everyday happenings and real events of 1950, and since 2026-12-23 household bills (D-111) and same-sex couples treated the same as everyone (D-112), and walking with the arrow keys (D-113). Read [YEAR.md](YEAR.md). Nothing else is in progress.
 
 This file says what is in progress and what is next. Settled matters are in [DECISIONS.md](../DECISIONS.md) and [ROADMAP.md](ROADMAP.md) and are not repeated here. Read `DECISIONS.md` first, then this.
 
@@ -38,6 +38,7 @@ Authorized as D-070; the specification is [MAIN_CHARACTER.md](MAIN_CHARACTER.md)
 | `{"kind": "walk_to", "x": inches, "y": inches}` | click on the ground (area coordinates; ends beside a building, never in it) |
 | `{"kind": "steer", "x": inches, "y": inches}`, `{"kind": "stand_in", "room_id": id}`, `{"kind": "step_out"}` | the arrow keys (P-063): a step to a spot outdoors, at once; into a room without doing anything there; out of the door |
 | `{"kind": "go_home"}`, `{"kind": "stop"}` | Go home; Stop |
+| `{"kind": "ask_in", "other_id": id}` | Ask them in: someone who is at your door (P-064) |
 | `{"kind": "go_to", "place_id": building}` | Walk to the front |
 | `{"kind": "enter", "place_id": store}`, `{"kind": "shop"}` | Look around; Buy groceries |
 | `{"kind": "eat"}`, `{"kind": "sleep"}`, `{"kind": "pastime"}` | Eat (kitchen); Sleep (bedroom); Enjoy a pastime (living room) |
@@ -59,6 +60,7 @@ The story's `how` texts use the words above; change both together.
 - `conversation`: `approach` ("chat", "ask", "joke", or "" when the main character did not choose) and `outcome` ("well", "fine", "flat" for the other person; "" when the main character was not in it). Regard of the other person: `a_change` if `a` is the other person, else `b_change`.
 - `order_failed`: reasons `asleep` and `busy` besides `away`, `closed` and `meals`.
 - `moved_in` {person_id, household_id, place_id}; `asked_family` {person_id, other_id, request}; `missed_work` as before.
+- `greeted` {person_id, other_id: you, how: "hello"|"knock"}; `friend_came` {person_id, other_id: you, reason: "hello"|"meals"|"favor", missed, meals?}; `time_passed` {person_id, days}. A `conversation` may carry `told`, the ID of the event a friend passed on.
 - `main_did` {person_id, what, place_id, with_ids}: the main character began to `eat`, `sleep`, `pastime`, `work`, `walk`, `look_around`, or left home (`go_out`). `with_ids` are family awake in the same building. For the story, not for the feed.
 
 ## 1. Session goal
@@ -126,9 +128,11 @@ Run in the cloud on Linux, Godot 4.7.2 stable, on 2026-12-23, with bills and cou
 | `run_days.gd -- --days 3 --seed 1950` | `befd8ee994d735d0764dd647f30cc4ce8462906dc4a462b5c12b2d0b964a6825` |
 | `run_decade.gd -- --seed 1950` | `Events logged: 5388`, `24e2dab9d34093b10e14f0aec0cdf5aa4119d606c99173810e911cd69e7f48aa` |
 | `playtest_week.gd` | `d295cc18bd804e65117dbee2dfca30c5df7658c52a82249ebb88c680b9c976c8` |
-| `run_days.gd -- --days 3 --seed 1950 --scenario maynard_street_spring_1950` | `2da1eaf80da964a6ff4f58cae92763fa4ec08d265728cbf9e5942a750e9b94ba` |
-| `run_decade.gd -- --seed 1950 --scenario maynard_street_spring_1950` | `Events logged: 33100`, `345fc167a006c6528227f0e08a268510fcd3fcf96f50ebe9b5cbf0cbf3196687` |
-| `playtest_week.gd -- --scenario maynard_street_spring_1950` | `c72ce3ff312b1e6f2589473c5c579e74e977f6e39203bdd869e9e80428e71a65` |
+| `run_days.gd -- --days 3 --seed 1950 --scenario maynard_street_spring_1950` | `6a8f6f7fbe17c44b2bf19994190fc24a8584cd5f63dfb53115cfb8209cee3bcb` |
+| `run_decade.gd -- --seed 1950 --scenario maynard_street_spring_1950` | `Events logged: 33100`, `1d2e4b3677c0ca13516325816e29ee48f9bc8eaeb9ed78cd3e8198c854a72535` |
+| `playtest_week.gd -- --scenario maynard_street_spring_1950` | `7bf68c761fc5d3968ab5e34e2ea5186d424c4f59241ed66f99613cc410c44145` |
+
+**2026-12-28.** Only Maynard Street's hashes changed: neighbors greet the main character instead of beginning talks (P-064).
 
 **2026-12-23.** Only Maynard Street's hashes changed: bills, two more residents and the new couples.
 
@@ -140,8 +144,9 @@ Run in the cloud on Linux, Godot 4.7.2 stable, on 2026-12-23, with bills and cou
 
 ## 4. Remaining tasks, in order
 
-1. Derek: play a stretch of 1950 and judge it; answer P-061 to P-063 and Q-024.
-2. Optionally check the measured geometry against the overlay picture (§1) and run the checks on the Mac (§3).
+1. Derek: play a stretch of 1950 and judge it; answer P-061 to P-064 and Q-024. Watch whether friends come too often or too seldom (`friend_*` in `data/tuning/life.json`).
+2. Suggested next, from the review of 2026-12-28 and not yet authorized: give neighbors interests, a worry and a hope to talk about; bring the family to life; things to save for; seasons on the street and small street events.
+3. Optionally check the measured geometry against the overlay picture (§1) and run the checks on the Mac (§3).
 
 Known, not acted on: the storekeeper misses a day's pay on Saturday because she spends too much of it talking (talk does not count as minutes at work; seen before M1-E too); friendship forms more slowly on a street of 53.
 

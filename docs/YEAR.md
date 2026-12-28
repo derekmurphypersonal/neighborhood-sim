@@ -21,7 +21,8 @@ Under the clock: **Skip to: Tomorrow, Next week, Next event.** While time passes
 - **The main character lives on** as a resident does (`WorldState.living_on`): they work, eat, shop and see people. The player's hand is off them only for that time.
 - A skip ends in the morning as the main character gets up. "Next event" looks at most four weeks ahead (`skip_event_days`).
 - **Any skip ends early** for a choice in the family, a birthday, birth, engagement, wedding or illness at home, or someone in the family finding work or finishing or starting school. "Next event" also stops for real news and for weddings, courtships, babies, arrivals and departures on the street.
-- Afterwards a page, **While time went by**, tells what happened in the family, on the street and in the news (`sim/reports/while_away.gd`, from the event log alone).
+- **Friendships wait for the player** (D-114, P-064): people met meanwhile stay acquaintances, and friends stay friends.
+- Afterwards a page, **While time went by**, tells up to three moments (who came by, whom you met, whom you saw most of), the money gained or spent, turns in the family's and the neighbors' lives, and the news (`sim/reports/while_away.gd`, from the event log alone).
 - A game saved while time was passing loads and hands the main character back to the player.
 
 ## 3. Life events

@@ -128,7 +128,7 @@ data/
     interiors/           fictional floor plans
     names.json           names for residents; jobs.json: occupations for the player's family
     story/               the main character's first week, and daily suggestions
-    life/                everyday happenings; households who may move in
+    life/                everyday happenings; favors friends ask; households who may move in
   tuning/                labeled parameters (daily_life.json, economy.json, life.json)
   dev_fixture/
     areas/fixture_street/   "Fixture Street": fictional placeholder area
