@@ -60,6 +60,12 @@ Where the scenario says `"household_bills": true` (Maynard St.; `sim/systems/eco
 - **Clothes and things for the house,** the first Monday of a month: $8 a person, plus 30% of what the household has beyond a cushion of $60. They wait when paying would leave less than a week's rent and food.
 - The week's paper has a bar for bills, and the Family panel says what the heating is now.
 
+### Seasons and gatherings (D-115, P-068)
+
+- **The seasons are seen:** blossom in April and May, leaves turning from mid-September and down by mid-November, bare trees and faded grass until April, snow on roofs, trees and lawns while it lies.
+- **The snow is the game's own weather** (`sim/systems/weather.gd`), worked out from the seed and the date in four-day spells from December to mid-March. It is invented and says nothing about the weather of 1950. Real weather enters only as a real event with its source.
+- **Six gatherings a year** (`sim/systems/street_events.gd`, `data/fiction/life/street_events.json`), all invented: about 70 in 100 residents come out in front of the house next to the player's. The player hears of it the day before, and can join in from the menu, with E, or by the story card. "Next event" stops on the day. Joining warms everyone there who knows you; skipped through, it is only a pleasant day (P-064).
+
 ## 4. Real events
 
 `data/historical/timeline/1950.json`: 24 dated records of type `timeline_event`, found and logged on 2026-12-22 (findings F-071 to F-094). `sim/systems/history.gd` looks them up; it never changes them.
@@ -79,6 +85,6 @@ Where the scenario says `"household_bills": true` (Maynard St.; `sim/systems/eco
 
 ## 5. Not done
 
-A routine detail level; retirement; deaths; buying homes; businesses that change; community events; news after 1950. Life events in the day-by-day abstract level run, but only the minute-by-minute level is what the game plays.
+A routine detail level; retirement; deaths; buying homes; businesses that change; news after 1950. Life events in the day-by-day abstract level run, but only the minute-by-minute level is what the game plays.
 
 Money: before there were bills, a family with two wages saved about $1,900 by December in an unattended year. With them the same family's savings move between about $250 and $500 from summer on (measured with seed 1950, April to early November).

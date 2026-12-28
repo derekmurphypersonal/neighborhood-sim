@@ -9,7 +9,7 @@ Rules for this file:
 - A proposal becomes confirmed only when Derek says so. It then gets a new D-number; the proposal row stays, pointing to it.
 - Each entry has an ID, a date and a source. Longer reasoning lives in the linked doc.
 
-Last updated: 2026-12-28 (friendship made by the player, greetings, one key, a guide card that catches up; P-061 to P-064 open)
+Last updated: 2026-12-28 (friendship made by the player; the rest of the review's suggestions; the whole screen used; P-061 to P-069 open)
 
 ## Confirmed
 
@@ -207,6 +207,7 @@ Derek answered three questions with "1. Yes. 2. Yes. 3. All fine.": bills, same-
 | ID | Date | Decision | Source |
 |---|---|---|---|
 | D-114 | 2026-12-28 | **Friendship is made by the player.** While time is passed over acquaintances hold steady; real friends come only from what the player does, and friends then do things: drop in, lend a hand, ask favors, share news. With it: neighbors say hello and the player chooses whether to stop; one key does what is in front of you; the guide card catches up after a skip; the page about skipped time tells moments instead of counts. | Derek |
+| D-115 | 2026-12-28 | **D-114 as built is accepted ("I love it"), and the review's other suggestions are authorized:** neighbors with interests, a worry and a hope; a livelier family; things to save for; seasons on the street and small gatherings, labeled as invented. And: the defects in full screen on a 16-inch laptop are to be resolved. | Derek |
 
 ## Proposals
 
@@ -219,6 +220,12 @@ None is a confirmed decision until Derek confirms it.
 | P-063 | **How steering by hand works** (D-113): directions are those of the screen; steps act at once through `steer` orders and time passes as on any walk; pushing at a door goes in; indoors an arrow goes to the next room or out; W, A, S, D keep moving the view. [MAIN_CHARACTER.md](docs/MAIN_CHARACTER.md) §6 "As built". | Walking feels direct, and a tap of a key does not use up a whole minute. |
 
 | P-064 | **How D-114 works.** Neighbors no longer begin talks with the main character (P-049, P-050 otherwise unchanged): they greet, at most once in three hours each, or knock. While time is passed over the main character still talks with people, but that brings nobody's regard past 5 (Friendly is 8, Friend 20) and never lowers it. Every few days a grown-up friend who finds you at home comes to the door: with meals if the family is ill or short of food, else to say hello or ask one of six invented favors; you can ask them in for an hour. Three happenings have an answer that needs a friend. A friend passes on one piece of recent news in a talk. The first week's chapter closes after day ten, or after a skip of three days or more. The key is E or Enter. [MAIN_CHARACTER.md](docs/MAIN_CHARACTER.md) §4 to §6. | In 14 unplayed weeks the main character had made 18 friends by herself, and the card still asked for things from day three. |
+
+| P-065 | **What neighbors care about** (D-115). Everyone from eight up has two interests, a hope and a worry from an invented pool (14, 10 and 10), settled by the game's seed. They come out one at a time in talks: interests to anyone, a hope once Friendly, a worry to a Friend. Known ones become ways to talk; asked after three times, days apart, a hope or worry always turns out well. [MAIN_CHARACTER.md](docs/MAIN_CHARACTER.md) §4. | There was nothing in a talk but its tone. |
+| P-066 | **Evenings with the family** (D-115). Someone tells something over supper; the family can be gathered round the radio once an evening; every few days a child or partner asks for something small. All invented. | The family was the quietest part of the game. |
+| P-067 | **Things to save up for** (D-115). Eight things from a flower bed ($12) to a television ($280), prices invented. One is chosen; a third of what is over each payday is put by for it, out of reach of the bills. Each makes home a little better and is seen in the house. | Money had no purpose. |
+| P-068 | **Seasons and gatherings** (D-115). Leaves turn and fall; in winter snow comes and goes in four-day spells from the seed, which is the game's own weather and never presented as a record. Six invented gatherings a year next door to the player's home: spring clean-up, cookout, lemonade stand, leaf raking, digging out after the first snow, an evening of lights on 23 December. The last names no holiday. | The street looked the same from June to March. |
+| P-069 | **The whole screen is used** (D-115). The layout is at least 1280 by 720 and takes whatever more the window's shape gives (stretch aspect "expand" in place of "keep"). | Black bars above and below on a 16:10 screen. |
 
 ### Closed proposals
 
@@ -362,3 +369,4 @@ Kept so that older references resolve.
 | 2026-12-23 | Derek confirmed P-054 to P-060 as D-104 to D-110, asked for bills (D-111) and for same-sex couples treated the same as everyone (D-112). Both built; their details are P-061 and P-062. Q-022 and Q-023 resolved. |
 | 2026-12-23 | Derek asked to move the main character with the arrow keys (D-113). Built; the details are P-063. |
 | 2026-12-28 | After a second playability review Derek approved four quick fixes and "make friendship yours" (D-114). Built; the details are P-064. |
+| 2026-12-28 | Derek accepted D-114 as built and authorized the review's other suggestions and a fix for full screen (D-115). Built; the details are P-065 to P-069. |
