@@ -44,6 +44,9 @@ var known: Dictionary = {}
 ## What the main character's family has told, asked and done together of an
 ## evening (systems/family_life.gd). Saved only when there is any.
 var family: Dictionary = {}
+## What the player's household is saving for, has put by and has bought
+## (systems/household_things.gd). Saved only once something was chosen.
+var things: Dictionary = {}
 ## The sorted IDs, kept between changes: they are asked for many times a
 ## minute. Not part of the state.
 var _person_ids: Array = []
@@ -178,6 +181,8 @@ func to_save() -> Dictionary:
 		saved["known"] = known
 	if not family.is_empty():
 		saved["family"] = family
+	if not things.is_empty():
+		saved["things"] = things
 	return saved
 
 
@@ -199,6 +204,7 @@ func load_save(data: Dictionary) -> void:
 	friends = data.get("friends", {})
 	known = data.get("known", {})
 	family = data.get("family", {})
+	things = data.get("things", {})
 	_ids_for = []
 	for person_id: String in people:
 		Records.complete_person(people[person_id])

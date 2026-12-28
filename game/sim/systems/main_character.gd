@@ -20,6 +20,7 @@ const Economy := preload("res://sim/systems/economy.gd")
 const Social := preload("res://sim/systems/social.gd")
 const Visits := preload("res://sim/systems/visits.gd")
 const Life := preload("res://sim/systems/life.gd")
+const HouseholdThings := preload("res://sim/systems/household_things.gd")
 const FamilyLife := preload("res://sim/systems/family_life.gd")
 const Confidences := preload("res://sim/systems/confidences.gd")
 
@@ -82,7 +83,7 @@ static func refusal(sim: RefCounted, person_id: String, order: Dictionary) -> St
 			return "%s leads their own life. You can ask them for something instead." % state.people[person_id]["given_name"]
 		return "You can only decide for yourself."
 	var kind: String = str(order.get("kind", ""))
-	if at_work(person) and not ["take_day_off", "invite", "decide"].has(kind):
+	if at_work(person) and not ["take_day_off", "invite", "decide", "save_for", "put_by", "take_back", "buy"].has(kind):
 		return "You're at work until %s. To leave early, take the rest of the day off." % SimDate.clock_words(int(person["action"]["ends_at"]) % SimDate.MINUTES_PER_DAY)
 	var home: String = _home(sim)
 	match kind:
@@ -138,6 +139,8 @@ static func refusal(sim: RefCounted, person_id: String, order: Dictionary) -> St
 			return _day_off_refusal(sim, person)
 		"bring_meals":
 			return Economy.bring_meals_refusal(sim, person, str(order.get("household_id", "")))
+		"save_for", "put_by", "take_back", "buy":
+			return HouseholdThings.refusal(sim, order)
 		"gather":
 			return FamilyLife.gather_refusal(sim, person)
 		"ask_in":
@@ -165,6 +168,9 @@ static func give(sim: RefCounted, order: Dictionary) -> void:
 			return
 		"invite":
 			Visits.invite(sim, person, order["other_id"])
+			return
+		"save_for", "put_by", "take_back", "buy":
+			HouseholdThings.give(sim, order)
 			return
 		"ask_in":
 			# An invitation for this very minute (visits.gd); nobody holds them up.

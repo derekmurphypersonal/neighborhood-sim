@@ -344,6 +344,8 @@ static func _room(sim: RefCounted, room_id: String) -> Dictionary:
 		"living":
 			if sim.state.households[sim.state.player_household_id()]["member_ids"].size() > 1:
 				_add(sim, choices, "gather", "Gather round the radio", "Everyone at home, for three quarters of an hour", {"kind": "gather"}, true)
+			if not sim.state.life.is_empty() and not sim.world["life"]["things"].is_empty():
+				choices.append(_choice("house", "Something for the house", "What to save up for", "house"))
 			_add(sim, choices, "pastime", "Enjoy a pastime", "Half an hour to yourself", {"kind": "pastime"}, true)
 		_:
 			_add(sim, choices, "use_room", "Go in", "", {"kind": "use_room", "room_id": room_id}, true)

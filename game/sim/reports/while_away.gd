@@ -29,7 +29,7 @@ static func facts(sim: RefCounted, first_event: int, from_day: int) -> Dictionar
 	var me: String = sim.state.main_character_id
 	var made: Dictionary = {
 		"from_day": from_day, "to_day": sim.clock.day_index, "family": [], "street": [], "news": [],
-		"moments": [], "saved_cents": 0, "ahead": false,
+		"moments": [], "saved_cents": 0, "put_by_cents": 0, "ahead": false,
 	}
 	var seen: Dictionary = {"meals": [], "came": {}, "guests": {}, "talks": {}, "met": [], "together": 0, "work": 0}
 	for event: Dictionary in sim.state.event_log.slice(first_event):
@@ -63,6 +63,10 @@ static func facts(sim: RefCounted, first_event: int, from_day: int) -> Dictionar
 			made["saved_cents"] += int(event["wages_cents"]) + int(event["other_cents"])
 		elif ours and (type == "rent_paid" or type == "bill_paid"):
 			made["saved_cents"] -= int(event["paid_cents"])
+		elif ours and type == "bought_thing":
+			made["family"].append(event)
+		elif ours and type == "put_by":
+			made["put_by_cents"] += int(event["cents"])
 		elif ours and type == "shopping":
 			made["saved_cents"] -= int(event["cost_cents"])
 		elif LIFE.has(type):

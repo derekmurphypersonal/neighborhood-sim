@@ -24,6 +24,7 @@ const Behavior := preload("res://sim/systems/behavior.gd")
 const Social := preload("res://sim/systems/social.gd")
 const Visits := preload("res://sim/systems/visits.gd")
 const FamilyLife := preload("res://sim/systems/family_life.gd")
+const HouseholdThings := preload("res://sim/systems/household_things.gd")
 const Friends := preload("res://sim/systems/friends.gd")
 const Life := preload("res://sim/systems/life.gd")
 const History := preload("res://sim/systems/history.gd")
@@ -186,6 +187,7 @@ func _on_day_start() -> void:
 	History.on_day_start(self)
 	Friends.on_day_start(self)
 	FamilyLife.on_day_start(self)
+	HouseholdThings.on_day_start(self)
 
 
 # --- Player orders -----------------------------------------------------------
@@ -211,6 +213,7 @@ func _on_day_start() -> void:
 ##   {"kind": "invite", "other_id": <a neighbor already met>}  (D-063)
 ##   {"kind": "ask_in", "other_id": <someone at your door>}  for an hour, now
 ##   {"kind": "gather"}    the family together, of an evening at home
+##   {"kind": "save_for"|"buy", "thing_id": <thing>}   {"kind": "put_by", "cents": n}   {"kind": "take_back"}
 ##   {"kind": "decide", "option": <one of the waiting choice's options>}  (life.gd)
 ##
 ## Without one, any member of the player's household takes go_home, go_to,

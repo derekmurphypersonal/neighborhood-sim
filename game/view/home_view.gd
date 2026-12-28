@@ -150,6 +150,7 @@ func refresh() -> void:
 	_night = WorldView.night_at(simulation.clock.minute_of_day)
 	_place_people()
 	var state: Array = [snappedf(_night, 0.05), size, History.is_now(simulation, "lights_out")]
+	state.append(simulation.state.things.get("owned", {}).size())
 	for room: Dictionary in _rooms:
 		state.append(room["beds"].size())
 	for id: String in _people:
@@ -719,7 +720,7 @@ func _paint_living(room: Dictionary) -> void:
 	var sofa: Rect2 = _sofa(room)
 	var chair: Rect2 = _armchair(room)
 	var rug: Rect2 = _rug(room)
-	var weave: Color = _pick(RUGS, "rug")
+	var weave: Color = Color("#3F6C8A") if _has("rug") else _pick(RUGS, "rug")
 	var curtain: Color = Color("#B5533F")
 	_paint_picture(Vector2(sofa.get_center().x, _wall_at(room, 0.32)), Vector2(_h * 0.24, _h * 0.15), Color("#BFD8D2"))
 	_paint_window(room, ground.position.x + ground.size.x * 0.14 + _h * 0.1, curtain, sofa.get_center().x - _h * 0.60)
@@ -741,11 +742,15 @@ func _paint_living(room: Dictionary) -> void:
 		for bar: int in 4:
 			_c.draw_line(cabinet.position + Vector2(_h * (0.10 + 0.07 * float(bar)), _h * 0.22), cabinet.position + Vector2(_h * (0.10 + 0.07 * float(bar)), _h * 0.42), WOOD_DARK, 1.0)
 		_c.draw_circle(cabinet.position + Vector2(_h * 0.21, _h * 0.12), _h * 0.06, LAMP)
+		if _has("television"):
+			_paint_television(Vector2(radio_x, cabinet.end.y))
+	if _has("phonograph"):
+		_paint_phonograph(Vector2(sofa.position.x - _h * 0.34, ground.position.y + _h * 0.08))
 	if ground.size.y > _h * 2.2:
 		_paint_plant(Vector2(ground.end.x - _h * 0.46, ground.end.y - _h * 0.12))
 		_paint_plant(Vector2(ground.position.x + _h * 0.46, ground.end.y - _h * 0.12))
 	# The sofa.
-	var cloth: Color = Color("#4F8A86")
+	var cloth: Color = Color("#A8433A") if _has("sofa") else Color("#4F8A86")
 	_soft_shadow(Vector2(sofa.get_center().x, sofa.end.y + _h * 0.06), sofa.size.x * 0.56)
 	_piece(Rect2(sofa.position - Vector2(0, _h * 0.10), Vector2(sofa.size.x, _h * 0.40)), cloth.darkened(0.12), _h * 0.10)
 	_piece(Rect2(sofa.position.x, sofa.position.y + _h * 0.20, sofa.size.x, _h * 0.26), cloth, _h * 0.05)
@@ -762,6 +767,46 @@ func _paint_living(room: Dictionary) -> void:
 	for side: float in [0.0, 1.0]:
 		_piece(Rect2(chair.position.x - _h * 0.06 + side * (chair.size.x - _h * 0.06), chair.position.y + _h * 0.10, _h * 0.18, _h * 0.44), seat.darkened(0.05), _h * 0.07)
 	_paint_floor_lamp(_lamp_place(room))
+
+
+## Whether the household has bought something (household_things.gd), at home.
+func _has(thing: String) -> bool:
+	return simulation.state.things.get("owned", {}).has("thing_" + thing) and building_id == simulation.state.households[simulation.state.player_household_id()]["home_id"]
+
+
+## A small screen in a large wooden cabinet, in front of where the radio was.
+func _paint_television(feet: Vector2) -> void:
+	var cabinet: Rect2 = Rect2(feet.x - _h * 0.27, feet.y - _h * 0.66, _h * 0.54, _h * 0.66)
+	_piece(cabinet, WOOD.darkened(0.1), _h * 0.05)
+	var glass: Rect2 = Rect2(cabinet.position + Vector2(_h * 0.07, _h * 0.07), Vector2(_h * 0.40, _h * 0.30))
+	_piece(glass, Color("#A9C4C2") if _night > 0.3 else Color("#55676A"), _h * 0.09)
+	_c.draw_line(glass.position + Vector2(_h * 0.06, _h * 0.09), glass.position + Vector2(_h * 0.15, _h * 0.05), Color(1, 1, 1, 0.5), maxf(1.5, _h * 0.02))
+	for bar: int in 5:
+		var y: float = cabinet.position.y + _h * (0.43 + 0.04 * float(bar))
+		_c.draw_line(Vector2(cabinet.position.x + _h * 0.09, y), Vector2(cabinet.end.x - _h * 0.18, y), WOOD_DARK, 1.0)
+	for knob: int in 2:
+		_c.draw_circle(Vector2(cabinet.end.x - _h * 0.10, cabinet.position.y + _h * (0.46 + 0.10 * float(knob))), _h * 0.028, LAMP)
+
+
+func _paint_phonograph(feet: Vector2) -> void:
+	_soft_shadow(feet, _h * 0.20)
+	for side: float in [-1.0, 1.0]:
+		_c.draw_line(feet + Vector2(side * _h * 0.13, -_h * 0.32), feet + Vector2(side * _h * 0.15, 0), WOOD_DARK, maxf(1.5, _h * 0.03))
+	_piece(Rect2(feet + Vector2(-_h * 0.18, -_h * 0.46), Vector2(_h * 0.36, _h * 0.15)), WOOD_LIGHT, _h * 0.03)
+	_c.draw_colored_polygon(FigureArt._oval(feet + Vector2(0, -_h * 0.47), Vector2(_h * 0.13, _h * 0.035), 20), INK)
+	_c.draw_colored_polygon(FigureArt._oval(feet + Vector2(0, -_h * 0.47), Vector2(_h * 0.04, _h * 0.011), 12), CHERRY)
+	_c.draw_line(feet + Vector2(_h * 0.15, -_h * 0.55), feet + Vector2(_h * 0.06, -_h * 0.48), STEEL, maxf(1.5, _h * 0.02))
+
+
+func _paint_washer(feet: Vector2) -> void:
+	var tub: Rect2 = Rect2(feet.x - _h * 0.20, feet.y - _h * 0.56, _h * 0.40, _h * 0.52)
+	_soft_shadow(feet, _h * 0.26)
+	_piece(tub, ENAMEL, _h * 0.10)
+	_c.draw_arc(tub.get_center() + Vector2(0, _h * 0.04), _h * 0.12, 0.0, TAU, 24, STEEL, maxf(1.5, _h * 0.03), true)
+	# The wringer over it.
+	_c.draw_line(Vector2(tub.end.x - _h * 0.08, tub.position.y), Vector2(tub.end.x - _h * 0.08, tub.position.y - _h * 0.22), STEEL, maxf(2.0, _h * 0.03))
+	for roller: int in 2:
+		_piece(Rect2(tub.position.x + _h * 0.02, tub.position.y - _h * (0.22 - 0.07 * float(roller)), _h * 0.30, _h * 0.06), PAPER.darkened(0.08 * float(roller)), _h * 0.02)
 
 
 func _paint_plant(at: Vector2) -> void:
@@ -843,6 +888,8 @@ func _paint_kitchen(room: Dictionary) -> void:
 		_paint_window(room, counter.get_center().x, Color("#E7D9A6") if _night < 0.5 else Color("#C9BB88"), counter.end.x - _h * 0.30)
 		_c.draw_line(Vector2(counter.get_center().x, counter.position.y - _h * 0.05), Vector2(counter.get_center().x, counter.position.y - _h * 0.19), STEEL, maxf(1.5, _h * 0.03))
 		_c.draw_line(Vector2(counter.get_center().x, counter.position.y - _h * 0.18), Vector2(counter.get_center().x + _h * 0.09, counter.position.y - _h * 0.16), STEEL, maxf(1.5, _h * 0.03))
+	if _has("washer"):
+		_paint_washer(Vector2(left + _h * 0.24, base + _h * 0.04))
 	# Chairs behind the table, and at its ends.
 	var table: Rect2 = _table(room)
 	var seats: Array[Vector2] = _seats(room)

@@ -303,7 +303,7 @@ static func event_target(sim: RefCounted, entry: Dictionary) -> Array:
 			return ["news", entry["event_id"]]
 		"school_out", "school_back", "moved_away":
 			return []
-		"payday", "rent_paid", "bill_paid", "empty_pantry", "household_short_of_money", "leaving_soon", "new_neighbors":
+		"payday", "rent_paid", "bill_paid", "put_by", "empty_pantry", "household_short_of_money", "leaving_soon", "new_neighbors":
 			return ["building", sim.state.households[entry["household_id"]]["home_id"]]
 		"invitation", "invitation_declined", "guest_arrived", "visit_hosted":
 			return ["person", entry["guest_id"]]
@@ -324,8 +324,10 @@ static func event_icon(entry: Dictionary) -> String:
 			return "plate"
 		"payday":
 			return "coin"
-		"rent_paid", "bill_paid":
+		"rent_paid", "bill_paid", "put_by":
 			return "rent"
+		"bought_thing":
+			return "basket"
 		"shopping":
 			return "basket"
 		"empty_pantry":

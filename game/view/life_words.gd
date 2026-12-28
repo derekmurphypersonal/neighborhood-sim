@@ -6,6 +6,7 @@ extends RefCounted
 const Describe := preload("res://view/describe.gd")
 const People := preload("res://view/people.gd")
 const SimDate := preload("res://sim/clock/sim_date.gd")
+const HouseholdThings := preload("res://sim/systems/household_things.gd")
 const Life := preload("res://sim/systems/life.gd")
 
 
@@ -61,6 +62,10 @@ static func _worded(sim: RefCounted, choice: Dictionary) -> Dictionary:
 				"yes": ["Yes!" if me else "Give your blessing", "%s will come to live with you" % other],
 				"own_home": ["Wish them a home of their own", "%s will move out after the wedding" % who],
 				"wait": ["Wait a while", "They can ask again"]}}
+		"thing":
+			var one: Dictionary = HouseholdThings.thing(sim, choice["thing_id"])
+			return {"title": "Enough put by", "text": "You've saved enough for %s. %s" % [one["name"], one["why"]], "answers": {
+				"buy": ["Buy it", "Costs %s, all of it put by" % Describe.money(int(one["price_cents"]))], "wait": ["Not just yet", "The money keeps"]}}
 		"name_baby":
 			var girl: bool = sim.state.people[choice["person_id"]]["sex"] == "female"
 			var names: Dictionary = {}
@@ -144,6 +149,8 @@ static func event(sim: RefCounted, entry: Dictionary, who: String, other: String
 		"started_school": return "%s started school." % who
 		"school_out": return "School is out for the summer."
 		"school_back": return "School begins again."
+		"put_by": return "Put %s by for %s: %s of %s." % [Describe.money(int(entry["cents"])), HouseholdThings.thing(sim, entry["thing_id"]).get("name", "later"), Describe.money(int(entry["saved_cents"])), Describe.money(int(HouseholdThings.thing(sim, entry["thing_id"]).get("price_cents", 0)))]
+		"bought_thing": return str(HouseholdThings.thing(sim, entry["thing_id"]).get("after", "Something new came for the house."))
 		"choice": return "There was something to decide at %s." % house
 		"chose": return after(sim, entry)
 	return ""

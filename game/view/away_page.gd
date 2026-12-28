@@ -46,6 +46,8 @@ static func own_line(sim: RefCounted, facts: Dictionary) -> String:
 	var saved: int = facts["saved_cents"]
 	if absi(saved) >= 100:
 		said.append("There's %s %s in the house than before." % [Describe.money(absi(saved)), "more" if saved > 0 else "less"])
+	if int(facts.get("put_by_cents", 0)) > 0:
+		said.append("You put %s by." % Describe.money(int(facts["put_by_cents"])))
 	return " ".join(said) if not said.is_empty() else "One day was much like another."
 
 

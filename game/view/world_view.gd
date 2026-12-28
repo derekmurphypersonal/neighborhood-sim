@@ -2647,7 +2647,7 @@ func _building_state(id: String) -> Array:
 		@warning_ignore("integer_division")
 		flicker = (Time.get_ticks_msec() + _id_hash(id) % FLICKER_STEP_MS) / FLICKER_STEP_MS
 	var open: bool = _is_store(area.buildings[id]) and area.is_open(id, simulation.clock.weekday(), simulation.clock.minute_of_day)
-	return [flicker, _door_open(id), open]
+	return [flicker, _door_open(id), open, simulation.state.things.get("owned", {}).size() if id == _player_home() else 0]
 
 
 ## Draws one layer. Every layer's drawing comes through here.
@@ -3113,6 +3113,48 @@ func _draw_building(building: Dictionary) -> void:
 		if style.get("bay", false):
 			_draw_bay(id, style, siding, roof, lit)
 		_draw_gable_roof(building, rect, h, siding, roof, edge)
+		if door_seen and id == _player_home():
+			_draw_things_out_front(building, style, porch)
+
+
+## What the household has bought for the front of the house.
+func _draw_things_out_front(building: Dictionary, style: Dictionary, porch: bool) -> void:
+	var owned: Dictionary = simulation.state.things.get("owned", {})
+	if owned.is_empty():
+		return
+	var wall: Array = _door_wall(building, style)
+	var out: Vector2 = style["out"]
+	var a: Vector2 = wall[0]
+	var b: Vector2 = wall[1]
+	var along: Vector2 = (b - a).normalized()
+	var reach: Vector2 = out * ((PORCH_DEPTH if porch else 0.0) + 2.4 * FOOT)
+	var door: Vector2 = Vector2(building["door"][0], building["door"][1])
+	var month: int = int(SimDate.from_day_index(simulation.clock.day_index)["month"])
+	if owned.has("thing_garden"):
+		for side: Array in [[a + along * 1.0 * FOOT, door - along * 4.0 * FOOT], [door + along * 4.0 * FOOT, b - along * 1.0 * FOOT]]:
+			var from: Vector2 = side[0] + reach
+			var to: Vector2 = side[1] + reach
+			if (to - from).dot(along) < 2.0 * FOOT:
+				continue
+			_draw_strip(from, to, 2.4 * FOOT, _tint(Color(0.36, 0.27, 0.20)))
+			var row: Dictionary = {"x": from.x, "y": from.y, "dots": []}
+			var count: int = int(from.distance_to(to) / (0.9 * FOOT))
+			for index: int in count + 1:
+				var spot: Vector2 = along * float(index) * 0.9 * FOOT + out * (0.5 if index % 2 == 0 else -0.5) * FOOT
+				row["dots"].append([spot.x, spot.y, FLOWER_COLORS[index * 7 % FLOWER_COLORS.size()]])
+			if month >= 4 and month <= 10:
+				_draw_flowers(row)
+	if owned.has("thing_swing") and porch:
+		var middle: Vector2 = b - along * 4.0 * FOOT + out * PORCH_DEPTH * 0.55
+		var half: Vector2 = along * 2.0 * FOOT
+		var chain: Color = _tint(Color(0.35, 0.33, 0.30))
+		for end: Vector2 in [middle - half, middle + half]:
+			_cv.draw_line(_pv(end, 3.2 * FOOT), _pv(end, 6.8 * FOOT), chain, 1.0)
+		var wood: Color = Color(0.93, 0.90, 0.82)
+		_draw_prism([middle - half, middle + half, middle + half + out * 1.4 * FOOT, middle - half + out * 1.4 * FOOT], 3.0 * FOOT, 3.3 * FOOT, wood, wood)
+		_face(PackedVector2Array([_pv(middle - half, 3.3 * FOOT), _pv(middle + half, 3.3 * FOOT), _pv(middle + half, 4.9 * FOOT), _pv(middle - half, 4.9 * FOOT)]), _tint(wood.darkened(0.08)), _tint(COLOR_OUTLINE))
+	if owned.has("thing_bicycle"):
+		_draw_bicycle({"x": (door + along * 5.4 * FOOT + reach + out * 2.0 * FOOT).x, "y": (door + along * 5.4 * FOOT + reach + out * 2.0 * FOOT).y, "along": along, "lean": -out, "paint": Color(0.72, 0.20, 0.18)})
 
 
 ## An outbuilding: one low story under a flat roof with a slight lip, in

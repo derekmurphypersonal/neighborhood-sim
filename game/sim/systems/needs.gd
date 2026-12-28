@@ -13,6 +13,7 @@ extends RefCounted
 const Life := preload("res://sim/systems/life.gd")
 const History := preload("res://sim/systems/history.gd")
 const Records := preload("res://sim/state/records.gd")
+const HouseholdThings := preload("res://sim/systems/household_things.gd")
 const Visits := preload("res://sim/systems/visits.gd")
 
 ## What each action restores per minute: [need, tuning value] pairs.
@@ -46,7 +47,8 @@ static func step(sim: RefCounted, person: Dictionary) -> void:
 	# What falls with time.
 	needs["hunger"] -= int(tuning["hunger_loss_asleep"]) if asleep else int(tuning["hunger_loss_awake"])
 	if not asleep:
-		needs["rest"] -= int(tuning["rest_loss_awake"])
+		@warning_ignore("integer_division")
+		needs["rest"] -= int(tuning["rest_loss_awake"]) * (100 + HouseholdThings.percent(sim, person, "rest_loss_percent")) / 100
 		# The very young are cared for at home and do not go looking for
 		# company or amusement.
 		if not housebound:
@@ -57,7 +59,11 @@ static func step(sim: RefCounted, person: Dictionary) -> void:
 
 	# What the current action gives back.
 	for restore: Array in RESTORES.get(doing, []):
-		needs[restore[0]] += int(tuning[restore[1]])
+		var gain: int = int(tuning[restore[1]])
+		if restore[0] == "fun" and (doing == "pastime" or doing == "together"):
+			@warning_ignore("integer_division")
+			gain += gain * HouseholdThings.percent(sim, person, "home_fun_percent") / 100
+		needs[restore[0]] += gain
 	if person["at"] == Records.AT_OFFMAP:
 		needs["company"] += int(tuning["company_gain_away"])
 	# Hosts at home while a guest is there have company and fun as in a

@@ -70,7 +70,7 @@ static func load_world(scenario_id: String) -> Dictionary:
 	var world: Dictionary = {
 		"scenario": {}, "area": null, "schedules": {}, "tuning": {}, "jobs": {},
 		"story": {"chapter": {}, "steps": [], "suggestions": [], "free_time": {}},
-		"life": {"happenings": [], "favors": [], "requests": [], "suppers": [], "inner": {"interest": [], "worry": [], "hope": []}, "newcomers": [], "baby_names": {}}, "timeline": [],
+		"life": {"happenings": [], "favors": [], "requests": [], "suppers": [], "things": [], "inner": {"interest": [], "worry": [], "hope": []}, "newcomers": [], "baby_names": {}}, "timeline": [],
 		"households": [], "persons": [], "fingerprints": {}, "errors": [],
 	}
 	var root: String = DataFiles.data_root()
@@ -122,6 +122,7 @@ static func load_world(scenario_id: String) -> Dictionary:
 					"interest", "worry", "hope": world["life"]["inner"][record["type"]].append(record)
 					"request": world["life"]["requests"].append(record)
 					"supper": world["life"]["suppers"].append(record)
+					"thing": world["life"]["things"].append(record)
 					"favor": world["life"]["favors"].append(record)
 					"newcomers": world["life"]["newcomers"].append(record)
 					"baby_names": world["life"]["baby_names"] = record

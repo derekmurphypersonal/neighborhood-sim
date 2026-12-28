@@ -48,6 +48,7 @@ const ScreenFx := preload("res://view/screen_fx.gd")
 const Tips := preload("res://view/tips.gd")
 const SkipCard := preload("res://view/skip_card.gd")
 const AwayPage := preload("res://view/away_page.gd")
+const HousePage := preload("res://view/house_page.gd")
 const NewsPage := preload("res://view/news_page.gd")
 const LifeWords := preload("res://view/life_words.gd")
 const MainCharacter := preload("res://sim/systems/main_character.gd")
@@ -71,7 +72,7 @@ const HOME_TALLEST: float = 620.0
 ## The story's facts come from the whole log; often enough, not every frame.
 const STORY_EVERY_MS: int = 200
 ## Orders that send the main character nowhere.
-const STAYING: Array[String] = ["ask", "invite", "ask_in", "take_day_off", "stop", "decide"]
+const STAYING: Array[String] = ["ask", "invite", "ask_in", "take_day_off", "stop", "decide", "save_for", "put_by", "take_back", "buy"]
 ## How long before a guest is due the player is reminded, in minutes.
 const GUEST_NOTICE_MINUTES: int = 45
 const NIGHT_TIP_MINUTE: int = 22 * 60
@@ -843,6 +844,8 @@ func _on_choice(choice: Dictionary) -> void:
 				show_person(_menu_target[1])
 			else:
 				show_building(_menu_target[1])
+		"house":
+			show_house()
 		"talk":
 			_menu_target = ["person", choice["person_id"]]
 			menu.open(Choices.approaches(simulation, choice["person_id"]), _menu_at)
@@ -932,6 +935,7 @@ func _set_panel(id: String, animate: bool = true) -> void:
 		_panel.find_requested.connect(find)
 		if _panel is FamilyPanel:
 			(_panel as FamilyPanel).order_chosen.connect(func(choice: Dictionary) -> void: give(choice["order"]))
+			(_panel as FamilyPanel).house_requested.connect(show_house)
 	buttons.show_open(id)
 	var beside: bool = id != ""
 	if beside != _map_beside:
@@ -968,6 +972,22 @@ func show_building(building_id: String) -> void:
 	page.setup(simulation, BuildingInfo.describe(simulation, building_id), main_id())
 	page.person_chosen.connect(show_person)
 	_open_sheet("About %s" % simulation.area.buildings[building_id]["label"], page)
+
+
+## What to save up for. Stays open while the player puts money by.
+func show_house() -> void:
+	var page: HousePage = HousePage.new()
+	page.setup(simulation)
+	page.order_chosen.connect(func(order: Dictionary) -> void:
+		var refusal: String = simulation.give_order(main_id(), order)
+		if refusal != "":
+			notices.say(refusal)
+		else:
+			sound_wanted.emit("payday" if order["kind"] == "buy" else "order")
+		_after_change(false)
+		page.fill()
+		sheet.fit())
+	_open_sheet("For the house", page, [], "Done")
 
 
 func show_week(first_day: int, title: String) -> void:

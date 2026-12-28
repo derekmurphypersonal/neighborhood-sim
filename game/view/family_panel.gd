@@ -10,6 +10,7 @@ const SimDate := preload("res://sim/clock/sim_date.gd")
 const Choices := preload("res://view/action_choices.gd")
 
 signal order_chosen(choice: Dictionary)
+signal house_requested
 
 
 func _title() -> String:
@@ -44,6 +45,8 @@ func _fill() -> void:
 		" and heating %s" % Describe.money(heating) if bills else "", " Clothes and things for the house come on the first Monday of the month." if bills else "",
 	], 12, _list_width(), Look.INK_SOFT)
 	_list.add_child(money)
+	if not _sim.world["life"]["things"].is_empty() and not _sim.state.life.is_empty():
+		_list.add_child(Look.button("Save for something for the house", func() -> void: house_requested.emit(), "", 13))
 
 
 func _add_member(person_id: String) -> void:

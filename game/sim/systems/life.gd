@@ -16,6 +16,7 @@ extends RefCounted
 const Records := preload("res://sim/state/records.gd")
 const SimDate := preload("res://sim/clock/sim_date.gd")
 const History := preload("res://sim/systems/history.gd")
+const HouseholdThings := preload("res://sim/systems/household_things.gd")
 const Social := preload("res://sim/systems/social.gd")
 
 const SATURDAY: int = 6
@@ -756,6 +757,11 @@ static func ask_favor(sim: RefCounted, friend_id: String, favor_id: String) -> v
 	_ask(sim, "happening", sim.state.main_character_id, friend_id, options, options[-1], {"happening_id": favor_id})
 
 
+## There is enough put by for what the household is saving for.
+static func ask_to_buy(sim: RefCounted, thing_id: String) -> void:
+	_ask(sim, "thing", sim.state.main_character_id, "", ["buy", "wait"], "wait", {"thing_id": thing_id})
+
+
 ## Someone of the family who is about asks for something (family_life.gd).
 ## Returns whether there was anything to ask.
 static func ask_request(sim: RefCounted, generator: RandomNumberGenerator, about: Array) -> bool:
@@ -838,6 +844,9 @@ static func decide(sim: RefCounted, option: String) -> void:
 			var key: String = Records.relationship_key(person_id, other_id)
 			if option != "wait" and life["courting"].has(key):
 				_engage(sim, key, option == "own_home")
+		"thing":
+			if option == "buy" and HouseholdThings.refusal(sim, {"kind": "buy", "thing_id": choice["thing_id"]}) == "":
+				HouseholdThings.buy(sim, choice["thing_id"])
 		"name_baby":
 			sim.state.people[person_id]["given_name"] = option
 	if choice["kind"] == "happening" or choice["kind"] == "name_baby":

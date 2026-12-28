@@ -136,6 +136,8 @@ static func validate_document(
 					errors.append_array(_validate_job(record, where))
 				if ["happening", "favor", "request"].has(record.get("type", "")):
 					errors.append_array(_validate_happening(record, where))
+				if record.get("type", "") == "thing" and (str(record.get("name", "")) == "" or int(record.get("price_cents", 0)) <= 0 or typeof(record.get("effects")) != TYPE_DICTIONARY):
+					errors.append(where + " needs a name, a price in cents and effects.")
 				if ["interest", "worry", "hope"].has(record.get("type", "")):
 					errors.append_array(_validate_inner(record, where))
 				if ["step", "suggestion", "free_time"].has(record.get("type", "")):
