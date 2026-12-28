@@ -6,6 +6,7 @@ const SimDate := preload("res://sim/clock/sim_date.gd")
 const Records := preload("res://sim/state/records.gd")
 const WeekSummary := preload("res://sim/reports/week_summary.gd")
 const History := preload("res://sim/systems/history.gd")
+const Confidences := preload("res://sim/systems/confidences.gd")
 const LifeWords := preload("res://view/life_words.gd")
 
 
@@ -261,6 +262,8 @@ static func _event(sim: RefCounted, entry: Dictionary, rich: bool) -> String:
 			if entry["reason"] == "meals":
 				return "%s brought you %d meals, as a friend would.%s" % [friend, entry["meals"], out]
 			return "%s came by to see you.%s" % [friend, out]
+		"turned_out_well":
+			return str(Confidences.record(sim, entry["item_id"]).get("end", "Something turned out well for {name}.")).replace("{name}", _who(sim, entry["person_id"], rich, true))
 		"time_passed":
 			return "%d days went by." % entry["days"]
 		"asked_family":
@@ -325,7 +328,7 @@ static func event_icon(entry: Dictionary) -> String:
 			return "guest"
 		"invitation_declined":
 			return "away"
-		"courting", "engaged", "married":
+		"courting", "engaged", "married", "turned_out_well":
 			return "friends"
 		"expecting", "born":
 			return "cake"

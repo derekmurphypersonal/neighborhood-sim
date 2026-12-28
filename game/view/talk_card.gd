@@ -19,6 +19,7 @@ var _sim: RefCounted
 var _showing: String = ""  # "", "talk" or "result"
 var _with: String = ""
 var _left: float = 0.0
+var _shown_for: float = 0.0
 var _bar: Control
 var _share: float = 0.0
 
@@ -41,7 +42,7 @@ func refresh() -> void:
 			_clear()
 		return
 	# How the last one went is left up long enough to read, whoever comes next.
-	if _showing == "result" and _left > RESULT_SECONDS - READ_SECONDS:
+	if _showing == "result" and _shown_for < READ_SECONDS:
 		return
 	if _showing != "talk" or _with != action["other_id"]:
 		_build_talk(action)
@@ -56,8 +57,7 @@ func _build_talk(action: Dictionary) -> void:
 	column.add_child(row)
 	var words: VBoxContainer = row.get_child(1)
 	var approach: String = action["approach"]
-	words.add_child(Look.wrapped("%s with %s" % [TalkWords.DOING[approach], Describe.given_name(_sim, _with)] if approach != "ask" \
-			else "Asking %s about themselves" % Describe.given_name(_sim, _with), 15, _words_width(), Look.INK, true))
+	words.add_child(Look.wrapped(TalkWords.doing(_sim, approach, Describe.given_name(_sim, _with)), 15, _words_width(), Look.INK, true))
 	_bar = Control.new()
 	_bar.custom_minimum_size = Vector2(0, 8)
 	_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -73,7 +73,8 @@ func _build_talk(action: Dictionary) -> void:
 ## Says how a talk went (talk_words.gd's result).
 func show_result(result: Dictionary) -> void:
 	var column: VBoxContainer = _fresh("result", result["other_id"])
-	_left = RESULT_SECONDS
+	# Longer words are left up longer.
+	_left = RESULT_SECONDS + maxf(float(str(result["text"]).length()) - 80.0, 0.0) * 0.05
 	var mine: String = "happy" if result["mood"] == "happy" else "fine"
 	var row: HBoxContainer = _faces(mine, result["mood"])
 	column.add_child(row)
@@ -86,6 +87,7 @@ func show_result(result: Dictionary) -> void:
 		pill.add_theme_stylebox_override("panel", Look.box(Look.WORD_COLORS[result["word"]], 9, 10, 1))
 		pill.add_child(Look.label(result["word"], 13, Look.PANEL, true))
 		words.add_child(pill)
+	_shown_for = 0.0
 	modulate.a = 0.0
 	create_tween().tween_property(self, "modulate:a", 1.0, 0.25)
 
@@ -93,6 +95,7 @@ func show_result(result: Dictionary) -> void:
 func _process(delta: float) -> void:
 	if _showing == "result" and visible:
 		_left -= delta
+		_shown_for += delta
 		if _left <= 0.0:
 			_clear()
 

@@ -15,7 +15,7 @@ func _title() -> String:
 func _state() -> String:
 	var parts: Array[String] = [Describe.invitation_note(_sim)]
 	for person_id: String in People.met(_sim):
-		parts.append(person_id + People.standing(_sim, person_id) + People.lately(_sim, person_id))
+		parts.append(person_id + People.standing(_sim, person_id) + People.lately(_sim, person_id) + People.cares(_sim, person_id))
 	return "|".join(PackedStringArray(parts))
 
 
@@ -49,6 +49,9 @@ func _add_person(person_id: String) -> void:
 	words.add_child(second)
 	second.add_child(Look.label(word, 13, Look.WORD_COLORS[word], true))
 	second.add_child(_tight(Look.label(People.lately(_sim, person_id), 13, Look.INK_SOFT)))
+	var cares: String = People.cares(_sim, person_id)
+	if cares != "":
+		words.add_child(Look.wrapped(cares, 12, _list_width() - 130.0, Look.INK_SOFT))
 	if person["at"] == "offmap":
 		return
 	var find: Button = Look.button("Find", func() -> void: find_requested.emit("person", person_id), "", 12)

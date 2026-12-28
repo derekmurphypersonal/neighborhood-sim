@@ -5,6 +5,7 @@ extends RefCounted
 const People := preload("res://view/people.gd")
 const Describe := preload("res://view/describe.gd")
 const History := preload("res://sim/systems/history.gd")
+const Confidences := preload("res://sim/systems/confidences.gd")
 
 ## What each way of talking is called on the menu, and what it is like.
 ## The names are the ones the story's texts quote (docs/HANDOFF.md §0).
@@ -49,7 +50,8 @@ static func result(sim: RefCounted, event: Dictionary, word_before: String) -> D
 	var other_id: String = event["b"] if event["a"] == sim.state.main_character_id else event["a"]
 	var name: String = Describe.given_name(sim, other_id)
 	var outcome: String = str(event["outcome"]) if WENT.has(event["outcome"]) else "fine"
-	var wordings: Array = WENT[outcome][str(event.get("approach", ""))]
+	var approach: String = str(event.get("approach", ""))
+	var wordings: Array = WENT[outcome][approach if WENT[outcome].has(approach) else ("ask" if outcome == "flat" else "")]
 	var text: String = str(wordings[posmod(int(event["id"]), wordings.size())]) % name
 	var made: Dictionary = {
 		"other_id": other_id, "text": text, "word": "",
@@ -69,9 +71,34 @@ static func result(sim: RefCounted, event: Dictionary, word_before: String) -> D
 			made["text"] = text + " " + str(NOW.get(word, ""))
 	elif outcome == "well":
 		made["text"] = text + " You're getting friendlier."
+	if event.has("about"):
+		made["text"] = made["text"].replace(text, said(sim, event))
+	if event.has("learned"):
+		made["text"] += " " + str(Confidences.record(sim, event["learned"]).get("told", "")).replace("{name}", name)
 	if event.has("told"):
 		# Event IDs run from 1 without a gap, so an ID finds its place in the log.
 		made["text"] += " %s had news, too: %s" % [name, Describe.event(sim, sim.state.event_log[int(event["told"]) - 1])]
 	if event.has("topic"):
 		made["text"] = "You got talking about %s. %s" % [History.event_by_id(sim.world, event["topic"]).get("talk", "the news"), made["text"]]
 	return made
+
+
+## What was said about something a person cares about.
+static func said(sim: RefCounted, event: Dictionary) -> String:
+	var other_id: String = event["b"] if event["a"] == sim.state.main_character_id else event["a"]
+	var one: Dictionary = Confidences.record(sim, event["about"])
+	var step: int = event["step"]
+	var words: String = ""
+	if one["type"] == "interest":
+		words = one["lines"][posmod(step - 1, 2)]
+	else:
+		words = one["steps"][step - 1] if step < Confidences.STEPS else one["end"]
+	return words.replace("{name}", Describe.given_name(sim, other_id))
+
+
+## How a talk is going, over the bar.
+static func doing(sim: RefCounted, approach: String, name: String) -> String:
+	if Confidences.is_item(approach):
+		var one: Dictionary = Confidences.record(sim, approach)
+		return "Talking %s with %s" % [one["name"], name] if one["type"] == "interest" else "Asking %s about %s" % [name, one["about"]]
+	return "Asking %s about themselves" % name if approach == "ask" else "%s with %s" % [DOING[approach], name]

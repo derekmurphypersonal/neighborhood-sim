@@ -50,6 +50,11 @@
     {"id": "friend_favor_again_days", "value": 60, "label": "gameplay_tuned", "note": "Days before the same favor is asked again."},
     {"id": "friend_news_days", "value": 10, "label": "gameplay_tuned", "note": "How old news of the neighbors can be when a friend passes it on."},
     {"id": "away_regard_cap", "value": 5, "label": "gameplay_tuned", "note": "While time is passed over, talks bring nobody's regard for the main character, or theirs, past this; below Friendly."},
-    {"id": "story_skip_days", "value": 3, "label": "gameplay_tuned", "note": "Passing over this many days at once closes the first week's story."}
+    {"id": "story_skip_days", "value": 3, "label": "gameplay_tuned", "note": "Passing over this many days at once closes the first week's story."},
+    {"id": "inner_gap_days", "value": 3, "label": "gameplay_tuned", "note": "Days before one can ask after the same hope or worry again."},
+    {"id": "interest_fresh_days", "value": 2, "label": "gameplay_tuned", "note": "Talking of the same interest again sooner than this adds nothing."},
+    {"id": "inner_talk_bonus", "value": 4, "label": "gameplay_tuned", "note": "What talking of something a person cares about adds to how the talk goes."},
+    {"id": "inner_settled_regard", "value": 10, "label": "gameplay_tuned", "note": "What it means to both when a hope or worry one has asked after turns out well."},
+    {"id": "chat_learns_percent", "value": 45, "label": "gameplay_tuned", "note": "Chance that a friendly chat brings out something a person cares about; asking about them always does."}
   ]
 }

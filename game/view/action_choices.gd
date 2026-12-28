@@ -13,6 +13,7 @@ const People := preload("res://view/people.gd")
 const TalkWords := preload("res://view/talk_words.gd")
 const Describe := preload("res://view/describe.gd")
 const Records := preload("res://sim/state/records.gd")
+const Confidences := preload("res://sim/systems/confidences.gd")
 const MainCharacter := preload("res://sim/systems/main_character.gd")
 
 const ASKS: Array[Array] = [
@@ -217,6 +218,12 @@ static func _talks(sim: RefCounted, person_id: String) -> Array[Dictionary]:
 		var made: Dictionary = _choice("talk_" + str(entry[0]), entry[1], entry[2])
 		made["order"] = order
 		choices.append(made)
+	# What they are known to care about.
+	for item: Dictionary in Confidences.to_talk_about(sim, person_id):
+		var interest: bool = item["type"] == "interest"
+		_add(sim, choices, "talk_" + str(item["id"]), ("Talk about %s" % item["name"]) if interest else ("Ask about %s" % item["about"]),
+				"" if interest else ("What they hope for" if item["type"] == "hope" else "What worries them"),
+				{"kind": "talk_to", "other_id": person_id, "approach": item["id"]}, not interest)
 	return choices
 
 

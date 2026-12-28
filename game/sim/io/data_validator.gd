@@ -136,6 +136,8 @@ static func validate_document(
 					errors.append_array(_validate_job(record, where))
 				if ["happening", "favor"].has(record.get("type", "")):
 					errors.append_array(_validate_happening(record, where))
+				if ["interest", "worry", "hope"].has(record.get("type", "")):
+					errors.append_array(_validate_inner(record, where))
 				if ["step", "suggestion", "free_time"].has(record.get("type", "")):
 					errors.append_array(_validate_story_step(record, where))
 			"dev_fixture":
@@ -204,6 +206,23 @@ static func _validate_happening(record: Dictionary, where: String) -> Array[Stri
 			errors.append(where + ": an option may need only a friend, and the last, which stands if nothing is chosen, needs nobody.")
 		if not for_friends and (str(option).contains("{friend}") or option.get("effects", {}).has("regard_friend")):
 			errors.append(where + " speaks of a friend in an option that does not need one.")
+	return errors
+
+
+## Something a resident cares about (P-065).
+static func _validate_inner(record: Dictionary, where: String) -> Array[String]:
+	var errors: Array[String] = []
+	var interest: bool = record["type"] == "interest"
+	for field: String in ["told", "name"] if interest else ["told", "about", "end"]:
+		if str(record.get(field, "")).strip_edges() == "":
+			errors.append("%s needs a %s." % [where, field])
+	var lines: Variant = record.get("lines" if interest else "steps")
+	if typeof(lines) != TYPE_ARRAY or (lines as Array).size() != 2:
+		errors.append(where + " needs two %s." % ("lines" if interest else "steps"))
+	if typeof(record.get("ages")) != TYPE_ARRAY or (record["ages"] as Array).size() != 2:
+		errors.append(where + " needs ages: the youngest and the oldest it suits.")
+	if not ["", "works", "children"].has(record.get("needs", "?")):
+		errors.append(where + " needs something unknown.")
 	return errors
 
 

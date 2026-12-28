@@ -321,10 +321,15 @@ func _draw_week(font: Font, rect: Rect2) -> void:
 		if index > 0:
 			draw_line(Vector2(cx, y + 4.0), Vector2(cx, y + 32.0), Color(RULE, 0.15), 1.0)
 	y += 48.0
+	var lines: Array[String] = []
+	var cares: String = "" if _players else People.cares(_sim, _id)
+	if cares != "":
+		lines.append(cares)
 	if _week_talks == 0:
 		draw_string(_italic, Vector2(x, y), "No conversations yet this week.", HORIZONTAL_ALIGNMENT_LEFT, w, 11, INK_SOFT)
+		if cares != "":
+			draw_multiline_string(font, Vector2(x, y + 18.0), cares, HORIZONTAL_ALIGNMENT_LEFT, w, 11, 4, INK)
 		return
-	var lines: Array[String] = []
 	if not _week_first.is_empty():
 		var names: PackedStringArray = []
 		for other: String in _week_first:
@@ -338,9 +343,10 @@ func _draw_week(font: Font, rect: Rect2) -> void:
 	for line: String in lines:
 		if y > inner.end.y:
 			break
-		draw_multiline_string(font, Vector2(x, y), line, HORIZONTAL_ALIGNMENT_LEFT, w, 11, 2, INK)
+		var most_lines: int = 4 if line == cares else 2
+		draw_multiline_string(font, Vector2(x, y), line, HORIZONTAL_ALIGNMENT_LEFT, w, 11, most_lines, INK)
 		var used: int = roundi(font.get_multiline_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, w, 11).y / font.get_height(11))
-		y += float(clampi(used, 1, 2)) * font.get_height(11) + 3.0
+		y += float(clampi(used, 1, most_lines)) * font.get_height(11) + 3.0
 
 
 # --- Neighbors ---------------------------------------------------------------

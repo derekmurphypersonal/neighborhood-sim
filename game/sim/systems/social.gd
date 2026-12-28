@@ -22,6 +22,7 @@ const Records := preload("res://sim/state/records.gd")
 const Area := preload("res://sim/world/area.gd")
 const History := preload("res://sim/systems/history.gd")
 const Friends := preload("res://sim/systems/friends.gd")
+const Confidences := preload("res://sim/systems/confidences.gd")
 
 const TALKABLE_OUTDOORS: Array[String] = ["sit_out", "visit", "go_to", "call_on", "play", "walk_to", "wait"]
 ## What people may be doing inside an institution when they fall into talk.
@@ -145,6 +146,13 @@ static func _settle(sim: RefCounted, person: Dictionary, other: Dictionary, minu
 		) else "",
 	})
 	record["history"].append(event_id)
+	# What the other cares about, spoken of or learned (confidences.gd).
+	if outcome != "" and minutes >= int(sim.tuning["talk_min_minutes"]) and not play and not record["kin"] and not sim.state.living_on:
+		var other_one: Dictionary = second if main_id == first["id"] else first
+		var entry: Dictionary = sim.state.event_log[-1]
+		Confidences.after_talk(sim, other_one, entry, mini(record["a_to_b"], record["b_to_a"]))
+		if sim.state.event_log[-1]["type"] != "conversation":
+			return  # something has turned out well: that is the news
 	# A friend's news of other people (friends.gd).
 	if outcome != "" and not play and minutes > 0 and not sim.state.living_on:
 		var told: int = Friends.news_from(sim, second if main_id == first["id"] else first)
@@ -165,6 +173,8 @@ static func _while_away(sim: RefCounted, regard: int, change: int) -> int:
 ## What a way of talking adds with this person: something for each of their
 ## traits, or the plain amount for someone with none.
 static func approach_bonus(sim: RefCounted, approach: String, them: Dictionary) -> int:
+	if Confidences.is_item(approach):
+		return Confidences.bonus(sim, them["id"], approach)
 	if (them["traits"] as Array).is_empty():
 		return int(sim.tuning["approach_%s_plain" % approach])
 	var bonus: int = 0

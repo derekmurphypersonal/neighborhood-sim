@@ -6,6 +6,7 @@ extends RefCounted
 const Art := preload("res://view/figure_art.gd")
 const Describe := preload("res://view/describe.gd")
 const LifeWords := preload("res://view/life_words.gd")
+const Confidences := preload("res://sim/systems/confidences.gd")
 const Records := preload("res://sim/state/records.gd")
 const SimDate := preload("res://sim/clock/sim_date.gd")
 
@@ -91,6 +92,26 @@ static func whereabouts(sim: RefCounted, person_id: String) -> String:
 				return "At your house"
 			return "Out visiting"
 	return "Not on the street just now"
+
+
+## What the main character knows someone cares about, in a few words:
+## "Likes gardening and cards. Hopes for a little shop."; "" for nothing.
+static func cares(sim: RefCounted, person_id: String) -> String:
+	var likes: Array[String] = []
+	var rest: PackedStringArray = []
+	var items: Dictionary = Confidences.known(sim, person_id)
+	for item_id: String in items:
+		var one: Dictionary = Confidences.record(sim, item_id)
+		if one.is_empty():
+			continue
+		var settled: bool = int(items[item_id]["times"]) >= Confidences.STEPS
+		match str(one["type"]):
+			"interest": likes.append(one["name"])
+			"hope": rest.append("The hope of %s came true." % one["about"] if settled else "Hopes for %s." % one["about"])
+			"worry": rest.append("No longer worried about %s." % one["about"] if settled else "Worries about %s." % one["about"])
+	if not likes.is_empty():
+		rest.insert(0, "Likes %s." % Describe.listed(likes))
+	return " ".join(rest)
 
 
 ## Something about someone's life just now, or where they are.

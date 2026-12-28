@@ -20,6 +20,7 @@ const Economy := preload("res://sim/systems/economy.gd")
 const Social := preload("res://sim/systems/social.gd")
 const Visits := preload("res://sim/systems/visits.gd")
 const Life := preload("res://sim/systems/life.gd")
+const Confidences := preload("res://sim/systems/confidences.gd")
 
 const APPROACHES: Array[String] = ["chat", "ask", "joke"]
 const REQUESTS: Array[String] = ["groceries", "come_home", "go_out"]
@@ -356,9 +357,13 @@ static func _talk_refusal(sim: RefCounted, person: Dictionary, other_id: String,
 		return "No such person to talk to."
 	if sim.state.has_moved_away(other_id):
 		return "%s has moved away." % sim.state.people[other_id]["given_name"]
-	if not APPROACHES.has(approach):
-		return "Choose a friendly chat, asking about them, or a joke."
 	var other: Dictionary = sim.state.people[other_id]
+	if Confidences.is_item(approach):
+		var untold: String = Confidences.refusal(sim, other, approach)
+		if untold != "":
+			return untold
+	elif not APPROACHES.has(approach):
+		return "Choose a friendly chat, asking about them, or a joke."
 	var given: String = other["given_name"]
 	var talk: Dictionary = person["action"]
 	if talk.get("kind", "") == "talk" and talk["other_id"] == other_id:
