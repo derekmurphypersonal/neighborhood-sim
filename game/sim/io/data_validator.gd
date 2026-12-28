@@ -134,7 +134,7 @@ static func validate_document(
 				errors.append_array(_require_status(record, where, "fictional"))
 				if record.get("type", "") == "job":
 					errors.append_array(_validate_job(record, where))
-				if ["happening", "favor"].has(record.get("type", "")):
+				if ["happening", "favor", "request"].has(record.get("type", "")):
 					errors.append_array(_validate_happening(record, where))
 				if ["interest", "worry", "hope"].has(record.get("type", "")):
 					errors.append_array(_validate_inner(record, where))

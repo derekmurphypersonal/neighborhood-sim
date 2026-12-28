@@ -435,8 +435,8 @@ func _seat(room: Dictionary, people: Array, kept: Dictionary) -> void:
 		var action: Dictionary = person["action"]
 		var kind: String = action["kind"] if not action.is_empty() and bool(action["started"]) else ""
 		var age: int = _subjects[person["id"]]["age"]
-		var sits: bool = (room["kind"] == "kitchen" and kind == "eat") or (room["kind"] == "living" and kind in ["pastime", "be_home", "be_guest", "talk"])
-		if room["kind"] == "living" and age < WorldView.CHILD_AGE and kind in ["pastime", "be_home"] and on_rug < rug.size():
+		var sits: bool = (room["kind"] == "kitchen" and kind == "eat") or (room["kind"] == "living" and kind in ["pastime", "together", "be_home", "be_guest", "talk"])
+		if room["kind"] == "living" and age < WorldView.CHILD_AGE and kind in ["pastime", "together", "be_home"] and on_rug < rug.size():
 			_put(kept, person, room, rug[on_rug], "sit", 0.0, -1, "blocks" if on_rug == 0 else "")
 			on_rug += 1
 		elif sits and used < seats.size():

@@ -41,6 +41,9 @@ var friends: Dictionary = {}
 ## What the main character has learned that people care about, and when each
 ## was last spoken of (systems/confidences.gd). Saved only when there is any.
 var known: Dictionary = {}
+## What the main character's family has told, asked and done together of an
+## evening (systems/family_life.gd). Saved only when there is any.
+var family: Dictionary = {}
 ## The sorted IDs, kept between changes: they are asked for many times a
 ## minute. Not part of the state.
 var _person_ids: Array = []
@@ -173,6 +176,8 @@ func to_save() -> Dictionary:
 		saved["friends"] = friends
 	if not known.is_empty():
 		saved["known"] = known
+	if not family.is_empty():
+		saved["family"] = family
 	return saved
 
 
@@ -193,6 +198,7 @@ func load_save(data: Dictionary) -> void:
 	greetings = data.get("greetings", {})
 	friends = data.get("friends", {})
 	known = data.get("known", {})
+	family = data.get("family", {})
 	_ids_for = []
 	for person_id: String in people:
 		Records.complete_person(people[person_id])

@@ -84,7 +84,7 @@ static func fill(sim: RefCounted, choice: Dictionary, text: String) -> String:
 	var neighbor: String = Describe.given_name(sim, choice["other_id"]) if choice["other_id"] != "" else ""
 	var child: String = Describe.given_name(sim, choice["person_id"]) if choice["person_id"] != me else ""
 	var friend: String = Describe.given_name(sim, choice["friend_id"]) if choice.get("friend_id", "") != "" else ""
-	return text.replace("{neighbor}", neighbor).replace("{child}", child).replace("{friend}", friend)
+	return text.replace("{neighbor}", neighbor).replace("{child}", child).replace("{member}", child).replace("{friend}", friend)
 
 
 ## How an everyday happening turned out.

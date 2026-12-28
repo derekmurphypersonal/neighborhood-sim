@@ -7,6 +7,7 @@ const Records := preload("res://sim/state/records.gd")
 const WeekSummary := preload("res://sim/reports/week_summary.gd")
 const History := preload("res://sim/systems/history.gd")
 const Confidences := preload("res://sim/systems/confidences.gd")
+const FamilyLife := preload("res://sim/systems/family_life.gd")
 const LifeWords := preload("res://view/life_words.gd")
 
 
@@ -46,6 +47,7 @@ static func activity(sim: RefCounted, person: Dictionary) -> String:
 		"school": return "Away at school"
 		"be_home": return "At home"
 		"pastime": return "Enjoying a pastime at home"
+		"together": return "Round the radio with the family"
 		"play": return "Playing outside"
 		"play_together": return "Playing with " + given_name(sim, action["other_id"])
 		"sit_out": return "Sitting out with " + given_name(sim, action["other_id"]) if action["other_id"] != "" else "Sitting out front"
@@ -83,6 +85,7 @@ static func own_activity(sim: RefCounted, person: Dictionary) -> String:
 		"be_inside": return "Looking around " + _place_name(sim, action["place_id"])
 		"shop": return "Buying groceries"
 		"pastime": return "Enjoying a pastime"
+		"together": return "Round the radio with the family"
 		"bring_meals": return "Handing over the meals"
 		"call_on": return "Waiting for " + given_name(sim, action["other_id"])
 		"talk": return "Talking with " + given_name(sim, action["other_id"])
@@ -264,6 +267,13 @@ static func _event(sim: RefCounted, entry: Dictionary, rich: bool) -> String:
 			return "%s came by to see you.%s" % [friend, out]
 		"turned_out_well":
 			return str(Confidences.record(sim, entry["item_id"]).get("end", "Something turned out well for {name}.")).replace("{name}", _who(sim, entry["person_id"], rich, true))
+		"supper":
+			return FamilyLife.supper_line(sim, entry["line_id"]).replace("{teller}", _who(sim, entry["other_id"], rich, true))
+		"family_evening":
+			var together: Array[String] = []
+			for member_id: String in entry["with_ids"]:
+				together.append(_who(sim, member_id, rich))
+			return "You spent the evening together, with %s." % listed(together) if not together.is_empty() else "You spent the evening in."
 		"time_passed":
 			return "%d days went by." % entry["days"]
 		"asked_family":
@@ -310,6 +320,8 @@ static func event_icon(entry: Dictionary) -> String:
 			return "meet" if entry["first_meeting"] else "talk"
 		"birthday":
 			return "cake"
+		"supper", "family_evening":
+			return "plate"
 		"payday":
 			return "coin"
 		"rent_paid", "bill_paid":

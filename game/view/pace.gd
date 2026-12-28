@@ -22,7 +22,7 @@ const TALK_RATE: float = 3.0
 ## Something under way that only takes time (a meal, the shopping) goes by a
 ## little quicker than standing about does.
 const BUSY_RATE: float = 5.0
-const BUSY_KINDS: Array[String] = ["eat", "pastime", "shop"]
+const BUSY_KINDS: Array[String] = ["eat", "pastime", "together", "shop"]
 ## The main character is seen to walk, not to dash: how fast, in inches a real
 ## second, at play and at fast. The simulation's own walking is unchanged.
 const WALK_SEEN: Array[float] = [0.0, 540.0, 1800.0]

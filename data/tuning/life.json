@@ -55,6 +55,18 @@
     {"id": "interest_fresh_days", "value": 2, "label": "gameplay_tuned", "note": "Talking of the same interest again sooner than this adds nothing."},
     {"id": "inner_talk_bonus", "value": 4, "label": "gameplay_tuned", "note": "What talking of something a person cares about adds to how the talk goes."},
     {"id": "inner_settled_regard", "value": 10, "label": "gameplay_tuned", "note": "What it means to both when a hope or worry one has asked after turns out well."},
-    {"id": "chat_learns_percent", "value": 45, "label": "gameplay_tuned", "note": "Chance that a friendly chat brings out something a person cares about; asking about them always does."}
+    {"id": "chat_learns_percent", "value": 45, "label": "gameplay_tuned", "note": "Chance that a friendly chat brings out something a person cares about; asking about them always does."},
+    {"id": "supper_from_minute", "value": 1020, "label": "gameplay_tuned", "note": "A meal finished at home after this (17:00) is supper, when the family tells things."},
+    {"id": "supper_again_days", "value": 40, "label": "gameplay_tuned", "note": "Days before the same thing is told over supper again."},
+    {"id": "supper_regard", "value": 1, "label": "gameplay_tuned", "note": "What a supper together adds to how the family regard the main character, and back."},
+    {"id": "supper_company", "value": 15000, "label": "gameplay_tuned", "note": "Company the main character has from a supper with the family."},
+    {"id": "evening_from_minute", "value": 1080, "label": "gameplay_tuned", "note": "From when the family can be gathered round the radio (18:00)."},
+    {"id": "evening_until_minute", "value": 1290, "label": "gameplay_tuned", "note": "Until when (21:30)."},
+    {"id": "evening_minutes", "value": 45, "label": "gameplay_tuned", "note": "How long the family sits together."},
+    {"id": "evening_regard", "value": 3, "label": "gameplay_tuned", "note": "What an evening together adds to regard, both ways."},
+    {"id": "request_from_minute", "value": 1020, "label": "gameplay_tuned", "note": "From when someone of the family may ask for something small (17:00)."},
+    {"id": "request_gap_days", "value": 3, "label": "gameplay_tuned", "note": "Fewest days between such requests."},
+    {"id": "request_per_mille", "value": 450, "label": "gameplay_tuned", "note": "After that, chance in 1000 each day that one comes."},
+    {"id": "request_again_days", "value": 60, "label": "gameplay_tuned", "note": "Days before the same thing is asked again."}
   ]
 }

@@ -1,0 +1,28 @@
+{
+  "layer": "fiction",
+  "note": "INVENTED things the family says over supper (P-066). {teller} is whoever tells it; needs says who that can be.",
+  "records": [
+    {"id": "sup_spelling", "type": "supper", "needs": "school_child", "months": [], "school_day": true, "text": "{teller} spelled a very long word at supper, and got it right the second time.", "provenance": {"status": "fictional"}},
+    {"id": "sup_seat", "type": "supper", "needs": "school_child", "months": [], "school_day": true, "text": "{teller} has a new seat at school, next to the window, and has seen three trucks.", "provenance": {"status": "fictional"}},
+    {"id": "sup_lunch", "type": "supper", "needs": "school_child", "months": [], "school_day": true, "text": "{teller} traded lunches at school today and regrets it.", "provenance": {"status": "fictional"}},
+    {"id": "sup_teacher", "type": "supper", "needs": "school_child", "months": [], "school_day": true, "text": "{teller} says the teacher laughed out loud, and nobody knew she could.", "provenance": {"status": "fictional"}},
+    {"id": "sup_map", "type": "supper", "needs": "school_child", "months": [], "school_day": true, "text": "{teller} drew a map of the whole street at school, with everybody's house on it.", "provenance": {"status": "fictional"}},
+    {"id": "sup_race", "type": "supper", "needs": "school_child", "months": [], "school_day": true, "text": "{teller} came second in a race at recess, and says second is better than it sounds.", "provenance": {"status": "fictional"}},
+    {"id": "sup_frog", "type": "supper", "needs": "child", "months": [4, 5, 6, 7, 8], "school_day": false, "text": "{teller} found a frog and would like it understood that the frog is happy in the bathtub.", "provenance": {"status": "fictional"}},
+    {"id": "sup_tooth", "type": "supper", "needs": "child", "months": [], "school_day": false, "text": "{teller} has a loose tooth, and showed everyone. Twice.", "provenance": {"status": "fictional"}},
+    {"id": "sup_fort", "type": "supper", "needs": "child", "months": [6, 7, 8], "school_day": false, "text": "{teller} has built a fort behind the house. Visitors must know the word.", "provenance": {"status": "fictional"}},
+    {"id": "sup_sled", "type": "supper", "needs": "child", "months": [12, 1, 2], "school_day": false, "text": "{teller} knows of a hill, and only needs somebody with a sled.", "provenance": {"status": "fictional"}},
+    {"id": "sup_bus", "type": "supper", "needs": "worker", "months": [], "school_day": false, "text": "{teller} gave up a seat on the bus and got a long story in return.", "provenance": {"status": "fictional"}},
+    {"id": "sup_machine", "type": "supper", "needs": "worker", "months": [], "school_day": false, "text": "{teller} told you about the day at work, with noises.", "provenance": {"status": "fictional"}},
+    {"id": "sup_joke", "type": "supper", "needs": "worker", "months": [], "school_day": false, "text": "{teller} brought home a joke from work. The children didn't get it, luckily.", "provenance": {"status": "fictional"}},
+    {"id": "sup_early", "type": "supper", "needs": "worker", "months": [], "school_day": false, "text": "{teller} got home ten minutes early and doesn't know what to do with them.", "provenance": {"status": "fictional"}},
+    {"id": "sup_remember", "type": "supper", "needs": "partner", "months": [], "school_day": false, "text": "{teller} remembered the first place the two of you lived, and the stove.", "provenance": {"status": "fictional"}},
+    {"id": "sup_plans", "type": "supper", "needs": "partner", "months": [], "school_day": false, "text": "{teller} has been thinking about painting the front room, out loud.", "provenance": {"status": "fictional"}},
+    {"id": "sup_neighbor", "type": "supper", "needs": "anyone", "months": [], "school_day": false, "text": "{teller} had a long talk over the fence today, and all the news with it.", "provenance": {"status": "fictional"}},
+    {"id": "sup_second", "type": "supper", "needs": "anyone", "months": [], "school_day": false, "text": "{teller} had a second helping and said nothing, which is praise.", "provenance": {"status": "fictional"}},
+    {"id": "sup_quiet", "type": "supper", "needs": "anyone", "months": [], "school_day": false, "text": "Nobody said much at supper, and nobody minded.", "provenance": {"status": "fictional"}},
+    {"id": "sup_leaves", "type": "supper", "needs": "anyone", "months": [10, 11], "school_day": false, "text": "{teller} says the leaves smell different this year.", "provenance": {"status": "fictional"}},
+    {"id": "sup_snow", "type": "supper", "needs": "anyone", "months": [12, 1, 2], "school_day": false, "text": "{teller} is sure it smells like snow.", "provenance": {"status": "fictional"}},
+    {"id": "sup_heat", "type": "supper", "needs": "anyone", "months": [7, 8], "school_day": false, "text": "It was too hot to cook, so you all ate standing up by the open door. {teller} liked it better.", "provenance": {"status": "fictional"}}
+  ]
+}

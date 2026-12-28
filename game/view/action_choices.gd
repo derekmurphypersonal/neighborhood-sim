@@ -47,7 +47,7 @@ static func approaches(sim: RefCounted, person_id: String) -> Dictionary:
 const BESIDE: int = 150
 const AT_A_DOOR: int = 110
 ## What the one key does not break off.
-const IN_THE_MIDDLE: Array[String] = ["talk", "sleep", "shop", "work", "eat", "call_on"]
+const IN_THE_MIDDLE: Array[String] = ["talk", "sleep", "shop", "work", "eat", "call_on", "together"]
 
 
 ## What is in front of the main character, for the one key that does it
@@ -100,6 +100,8 @@ static func _nearby_at_home(sim: RefCounted, me: Dictionary) -> Dictionary:
 	for one: Array in [["kitchen", "Have %s" % Describe.meal_name(sim.clock.minute_of_day), "eat"], ["bedroom", "Lie down", "sleep"]]:
 		if sim.area.interiors[home]["rooms"][room]["kind"] == one[0] and refusal(sim, {"kind": one[2]}) == "":
 			return {"label": one[1], "order": {"kind": one[2]}}
+	if room == living and refusal(sim, {"kind": "gather"}) == "":
+		return {"label": "Gather round the radio", "order": {"kind": "gather"}}
 	var person: Dictionary = _someone(sim, func(other: Dictionary) -> int:
 		return 0 if other["at"] == Records.AT_INSIDE and other["place_id"] == home and (other["spot"] if other["spot"] != "" else living) == room else -1)
 	if not person.is_empty() or room != living:
@@ -340,6 +342,8 @@ static func _room(sim: RefCounted, room_id: String) -> Dictionary:
 		"bedroom":
 			_add(sim, choices, "sleep", "Sleep", "Until morning, or an hour's rest by day", {"kind": "sleep"}, true)
 		"living":
+			if sim.state.households[sim.state.player_household_id()]["member_ids"].size() > 1:
+				_add(sim, choices, "gather", "Gather round the radio", "Everyone at home, for three quarters of an hour", {"kind": "gather"}, true)
 			_add(sim, choices, "pastime", "Enjoy a pastime", "Half an hour to yourself", {"kind": "pastime"}, true)
 		_:
 			_add(sim, choices, "use_room", "Go in", "", {"kind": "use_room", "room_id": room_id}, true)

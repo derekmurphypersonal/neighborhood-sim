@@ -733,6 +733,12 @@ static func _cast(sim: RefCounted, needs: Array, generator: RandomNumberGenerato
 			"child", "school_child":
 				fits = sim.state.households[sim.state.player_household_id()]["member_ids"].filter(func(id: String) -> bool:
 					return id != me and _age(sim, id) >= 5 and _age(sim, id) <= 15)
+			"partner":
+				var partner: String = sim.state.life["partners"].get(me, "")
+				fits = [partner] if partner != "" and _is_family(sim, partner) else []
+			"family":
+				fits = sim.state.households[sim.state.player_household_id()]["member_ids"].filter(func(id: String) -> bool:
+					return id != me and _age(sim, id) >= 8)
 			"neighbor":
 				fits = _neighbors(sim).filter(func(id: String) -> bool:
 					return sim.state.have_met(me, id) and _age(sim, id) >= int(sim.tuning["adult_min_age"]))
@@ -750,8 +756,29 @@ static func ask_favor(sim: RefCounted, friend_id: String, favor_id: String) -> v
 	_ask(sim, "happening", sim.state.main_character_id, friend_id, options, options[-1], {"happening_id": favor_id})
 
 
+## Someone of the family who is about asks for something (family_life.gd).
+## Returns whether there was anything to ask.
+static func ask_request(sim: RefCounted, generator: RandomNumberGenerator, about: Array) -> bool:
+	var month: int = SimDate.from_day_index(sim.clock.day_index)["month"]
+	var fitting: Array = []
+	for record: Dictionary in sim.world["life"]["requests"]:
+		if (not record["months"].is_empty() and not record["months"].has(month)) \
+				or sim.clock.day_index - int(sim.state.life["asked"].get(record["id"], -1000)) < int(sim.tuning["request_again_days"]):
+			continue
+		var who: Dictionary = _cast(sim, record["needs"], generator)
+		if not who.is_empty() and about.has(who["person_id"]):
+			fitting.append([record, who["person_id"]])
+	if fitting.is_empty():
+		return false
+	var chosen: Array = _pick(generator, fitting)
+	var options: Array = (chosen[0]["options"] as Array).map(func(option: Dictionary) -> String: return option["id"])
+	_ask(sim, "happening", chosen[1], "", options, options[-1], {"happening_id": chosen[0]["id"]})
+	sim.state.life["asked"][chosen[0]["id"]] = sim.clock.day_index
+	return true
+
+
 static func happening(sim: RefCounted, choice: Dictionary) -> Dictionary:
-	for record: Dictionary in sim.world["life"]["happenings"] + sim.world["life"]["favors"]:
+	for record: Dictionary in sim.world["life"]["happenings"] + sim.world["life"]["favors"] + sim.world["life"]["requests"]:
 		if record["id"] == choice["happening_id"]:
 			return record
 	return {}

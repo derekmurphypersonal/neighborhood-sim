@@ -8,6 +8,7 @@ extends RefCounted
 ## school), then a pressing need, then idle preference. The main character
 ## (D-071) chooses and gives way by main_character.gd's rules instead.
 
+const FamilyLife := preload("res://sim/systems/family_life.gd")
 const Records := preload("res://sim/state/records.gd")
 const SimDate := preload("res://sim/clock/sim_date.gd")
 const Economy := preload("res://sim/systems/economy.gd")
@@ -20,7 +21,7 @@ const Footpaths := preload("res://sim/world/footpaths.gd")
 const MINUTES_PER_DAY: int = 1440
 ## The kind of room each action is carried out in, where the building has an
 ## interior. Actions not listed here have no particular room.
-const ROOM_FOR: Dictionary = {"eat": "kitchen", "sleep": "bedroom", "be_home": "living", "pastime": "living"}
+const ROOM_FOR: Dictionary = {"eat": "kitchen", "sleep": "bedroom", "be_home": "living", "pastime": "living", "together": "living"}
 ## What a person does when the player sends them to a room of a given kind.
 const ACTION_IN_ROOM: Dictionary = {"kitchen": "eat", "bedroom": "sleep", "living": "pastime"}
 
@@ -45,6 +46,9 @@ static func step(sim: RefCounted, person: Dictionary) -> void:
 		match action["kind"]:
 			"eat":
 				Economy.finish_meal(sim, person)
+				FamilyLife.after_meal(sim, person)
+			"together":
+				FamilyLife.after_evening(sim, person)
 			"shop":
 				Economy.finish_shopping(sim, person)
 		person["action"] = {}

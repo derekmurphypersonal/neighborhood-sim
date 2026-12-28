@@ -20,6 +20,7 @@ const Economy := preload("res://sim/systems/economy.gd")
 const Social := preload("res://sim/systems/social.gd")
 const Visits := preload("res://sim/systems/visits.gd")
 const Life := preload("res://sim/systems/life.gd")
+const FamilyLife := preload("res://sim/systems/family_life.gd")
 const Confidences := preload("res://sim/systems/confidences.gd")
 
 const APPROACHES: Array[String] = ["chat", "ask", "joke"]
@@ -137,6 +138,8 @@ static func refusal(sim: RefCounted, person_id: String, order: Dictionary) -> St
 			return _day_off_refusal(sim, person)
 		"bring_meals":
 			return Economy.bring_meals_refusal(sim, person, str(order.get("household_id", "")))
+		"gather":
+			return FamilyLife.gather_refusal(sim, person)
 		"ask_in":
 			return _ask_in_refusal(sim, person, str(order.get("other_id", "")))
 		"invite":
@@ -177,6 +180,9 @@ static func give(sim: RefCounted, order: Dictionary) -> void:
 				person["action"] = {}
 			return
 	_interrupt(sim, person)
+	if order["kind"] == "gather":
+		FamilyLife.gather(sim, person)
+		return
 	_turn_back(sim, person, int(order.get("walked_percent", 100)))
 	var action: Dictionary = _action_for(sim, person, order)
 	if action["room_kind"] == "":
