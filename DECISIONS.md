@@ -9,7 +9,7 @@ Rules for this file:
 - A proposal becomes confirmed only when Derek says so. It then gets a new D-number; the proposal row stays, pointing to it.
 - Each entry has an ID, a date and a source. Longer reasoning lives in the linked doc.
 
-Last updated: 2026-12-28 (friendship made by the player; the rest of the review's suggestions; the whole screen used; P-061 to P-069 open)
+Last updated: 2026-12-29 (P-061 to P-069 confirmed; weather; toward the M2 release; P-070, P-071, Q-025 open)
 
 ## Confirmed
 
@@ -209,23 +209,31 @@ Derek answered three questions with "1. Yes. 2. Yes. 3. All fine.": bills, same-
 | D-114 | 2026-12-28 | **Friendship is made by the player.** While time is passed over acquaintances hold steady; real friends come only from what the player does, and friends then do things: drop in, lend a hand, ask favors, share news. With it: neighbors say hello and the player chooses whether to stop; one key does what is in front of you; the guide card catches up after a skip; the page about skipped time tells moments instead of counts. | Derek |
 | D-115 | 2026-12-28 | **D-114 as built is accepted ("I love it"), and the review's other suggestions are authorized:** neighbors with interests, a worry and a hope; a livelier family; things to save for; seasons on the street and small gatherings, labeled as invented. And: the defects in full screen on a 16-inch laptop are to be resolved. | Derek |
 
+### Toward the M2 release
+
+D-117 to D-125 are P-061 to P-069, confirmed as written ("I enjoy the proposals as you have written P-061 to P-069. They can be implemented."). Where other documents say P-061 to P-069, read these. The snow in D-124 (four-day spells of lying snow) is replaced by P-070.
+
+| ID | Date | Decision | Source |
+|---|---|---|---|
+| D-116 | 2026-12-29 | **D-115 as built is accepted. The game gets weather patterns:** rain, and snow that falls and accumulates. Flickering fence posts on the title screen are to be fixed. And: summarize where the project is, bring the working documents up to date, and **work towards a milestone release**. | Derek |
+| D-117 | 2026-12-29 | **How bills work** (D-111). Mondays bring heating: $9 from November to March, $5 in spring and fall, $2 in summer. The first Monday of a month brings clothes and things for the house: $8 a person, plus 30% of what the household has beyond $60. Clothes wait when they would leave less than a week's rent and food; unpaid heating is not carried forward, but the home is chilly and everyone in it enjoys the week less. Three households without wages get a little more invented income. All invented, `gameplay_tuned`. *(was P-061)* | Derek |
+| D-118 | 2026-12-29 | **How same-sex couples come about** (D-112). A quarter of the courtships that begin are between two women or two men (`same_sex_percent`, not a statistic). Two single adults join the street, Evelyn Hollinby and Martin Lorrow (55 residents instead of 53, D-087), because only two neighbors were free to court. Two of the now eight invented households who may move in are such couples. A same-sex couple who want a baby adopt one, after the same wait. *(was P-062)* | Derek |
+| D-119 | 2026-12-29 | **How steering by hand works** (D-113): directions are those of the screen; steps act at once through `steer` orders and time passes as on any walk; pushing at a door goes in; indoors an arrow goes to the next room or out; W, A, S, D keep moving the view. [MAIN_CHARACTER.md](docs/MAIN_CHARACTER.md) §6 "As built". *(was P-063)* | Derek |
+| D-120 | 2026-12-29 | **How D-114 works.** Neighbors no longer begin talks with the main character (P-049, P-050 otherwise unchanged): they greet, at most once in three hours each, or knock. While time is passed over the main character still talks with people, but that brings nobody's regard past 5 (Friendly is 8, Friend 20) and never lowers it. Every few days a grown-up friend who finds you at home comes to the door: with meals if the family is ill or short of food, else to say hello or ask one of six invented favors; you can ask them in for an hour. Three happenings have an answer that needs a friend. A friend passes on one piece of recent news in a talk. The first week's chapter closes after day ten, or after a skip of three days or more. The key is E or Enter. [MAIN_CHARACTER.md](docs/MAIN_CHARACTER.md) §4 to §6. *(was P-064)* | Derek |
+| D-121 | 2026-12-29 | **What neighbors care about** (D-115). Everyone from eight up has two interests, a hope and a worry from an invented pool (14, 10 and 10), settled by the game's seed. They come out one at a time in talks: interests to anyone, a hope once Friendly, a worry to a Friend. Known ones become ways to talk; asked after three times, days apart, a hope or worry always turns out well. [MAIN_CHARACTER.md](docs/MAIN_CHARACTER.md) §4. *(was P-065)* | Derek |
+| D-122 | 2026-12-29 | **Evenings with the family** (D-115). Someone tells something over supper; the family can be gathered round the radio once an evening; every few days a child or partner asks for something small. All invented. *(was P-066)* | Derek |
+| D-123 | 2026-12-29 | **Things to save up for** (D-115). Eight things from a flower bed ($12) to a television ($280), prices invented. One is chosen; a third of what is over each payday is put by for it, out of reach of the bills. Each makes home a little better and is seen in the house. *(was P-067)* | Derek |
+| D-124 | 2026-12-29 | **Seasons and gatherings** (D-115). Leaves turn and fall; in winter snow comes and goes in four-day spells from the seed, which is the game's own weather and never presented as a record. Six invented gatherings a year next door to the player's home: spring clean-up, cookout, lemonade stand, leaf raking, digging out after the first snow, an evening of lights on 23 December. The last names no holiday. *(was P-068)* | Derek |
+| D-125 | 2026-12-29 | **The whole screen is used** (D-115). The layout is at least 1280 by 720 and takes whatever more the window's shape gives (stretch aspect "expand" in place of "keep"). *(was P-069)* | Derek |
+
 ## Proposals
 
 None is a confirmed decision until Derek confirms it.
 
 | ID | Proposal | Why |
 |---|---|---|
-| P-061 | **How bills work** (D-111). Mondays bring heating: $9 from November to March, $5 in spring and fall, $2 in summer. The first Monday of a month brings clothes and things for the house: $8 a person, plus 30% of what the household has beyond $60. Clothes wait when they would leave less than a week's rent and food; unpaid heating is not carried forward, but the home is chilly and everyone in it enjoys the week less. Three households without wages get a little more invented income. All invented, `gameplay_tuned`. | The 30% makes savings level off instead of growing without end, so a lost job is felt; no neighbor is ruined. |
-| P-062 | **How same-sex couples come about** (D-112). A quarter of the courtships that begin are between two women or two men (`same_sex_percent`, not a statistic). Two single adults join the street, Evelyn Hollinby and Martin Lorrow (55 residents instead of 53, D-087), because only two neighbors were free to court. Two of the now eight invented households who may move in are such couples. A same-sex couple who want a baby adopt one, after the same wait. | Seen on a small street, by the same rules as everyone. |
-| P-063 | **How steering by hand works** (D-113): directions are those of the screen; steps act at once through `steer` orders and time passes as on any walk; pushing at a door goes in; indoors an arrow goes to the next room or out; W, A, S, D keep moving the view. [MAIN_CHARACTER.md](docs/MAIN_CHARACTER.md) §6 "As built". | Walking feels direct, and a tap of a key does not use up a whole minute. |
-
-| P-064 | **How D-114 works.** Neighbors no longer begin talks with the main character (P-049, P-050 otherwise unchanged): they greet, at most once in three hours each, or knock. While time is passed over the main character still talks with people, but that brings nobody's regard past 5 (Friendly is 8, Friend 20) and never lowers it. Every few days a grown-up friend who finds you at home comes to the door: with meals if the family is ill or short of food, else to say hello or ask one of six invented favors; you can ask them in for an hour. Three happenings have an answer that needs a friend. A friend passes on one piece of recent news in a talk. The first week's chapter closes after day ten, or after a skip of three days or more. The key is E or Enter. [MAIN_CHARACTER.md](docs/MAIN_CHARACTER.md) §4 to §6. | In 14 unplayed weeks the main character had made 18 friends by herself, and the card still asked for things from day three. |
-
-| P-065 | **What neighbors care about** (D-115). Everyone from eight up has two interests, a hope and a worry from an invented pool (14, 10 and 10), settled by the game's seed. They come out one at a time in talks: interests to anyone, a hope once Friendly, a worry to a Friend. Known ones become ways to talk; asked after three times, days apart, a hope or worry always turns out well. [MAIN_CHARACTER.md](docs/MAIN_CHARACTER.md) §4. | There was nothing in a talk but its tone. |
-| P-066 | **Evenings with the family** (D-115). Someone tells something over supper; the family can be gathered round the radio once an evening; every few days a child or partner asks for something small. All invented. | The family was the quietest part of the game. |
-| P-067 | **Things to save up for** (D-115). Eight things from a flower bed ($12) to a television ($280), prices invented. One is chosen; a third of what is over each payday is put by for it, out of reach of the bills. Each makes home a little better and is seen in the house. | Money had no purpose. |
-| P-068 | **Seasons and gatherings** (D-115). Leaves turn and fall; in winter snow comes and goes in four-day spells from the seed, which is the game's own weather and never presented as a record. Six invented gatherings a year next door to the player's home: spring clean-up, cookout, lemonade stand, leaf raking, digging out after the first snow, an evening of lights on 23 December. The last names no holiday. | The street looked the same from June to March. |
-| P-069 | **The whole screen is used** (D-115). The layout is at least 1280 by 720 and takes whatever more the window's shape gives (stretch aspect "expand" in place of "keep"). | Black bars above and below on a 16:10 screen. |
+| P-070 | **How the weather works** (D-116). Each day's weather is worked out from the game's seed and the date and never stored. Rain on about one day in four or five, short showers in summer; from December to mid-March cold spells (what falls is snow) and mild ones (rain, which melts it). Snow has a depth: it grows while snow falls, goes slowly in the cold and fast in the mild, and is gone by April. **Invented, and labeled so on screen; not a record of 1950's weather.** On a real event's day with weather of its own (the great storm, the dim sky) nothing invented falls. In rain and heavy snow neighbors do not sit out, call or play outdoors, and go in when it starts; they still shop and work. The dated gatherings stay dry. Seen as puddles, wet streets, umbrellas, white roofs and lawns, and banks along the curbs; heard as rain; told in words under the date. [YEAR.md](docs/YEAR.md) §3. | Snow came and went overnight at one depth, and it never rained. |
+| P-071 | **What the M2 release is:** version 0.2, "A Year on the Block": what is built today, once it has passed the checklist in [RELEASE_M2.md](docs/RELEASE_M2.md). Three things the roadmap listed under M2 move to M3: a routine detail level, businesses whose fortunes change, and household switching (Q-007). | None of the three is missed when playing 1950: skipping a year works minute by minute, and the decade is where they matter. |
 
 ### Closed proposals
 
@@ -292,6 +300,15 @@ Kept so that older references resolve.
 | P-058 | Holidays | Confirmed as D-108 |
 | P-059 | Talk of the news | Confirmed as D-109 |
 | P-060 | A `timeline_event` record | Confirmed as D-110 |
+| P-061 | How bills work | Confirmed as D-117 |
+| P-062 | How same-sex couples come about | Confirmed as D-118 |
+| P-063 | How steering by hand works | Confirmed as D-119 |
+| P-064 | How D-114 works | Confirmed as D-120 |
+| P-065 | What neighbors care about | Confirmed as D-121 |
+| P-066 | Evenings with the family | Confirmed as D-122 |
+| P-067 | Things to save up for | Confirmed as D-123 |
+| P-068 | Seasons and gatherings | Confirmed as D-124 |
+| P-069 | The whole screen is used | Confirmed as D-125 |
 | P-013 | Original: "Interiors are openly fictional… room layouts are typical-of-type designs marked `fictional`." Revised (rev. 1): modular fictional floor plans matched to documented exterior building types, kept distinct from verified exteriors | Revised wording confirmed as D-032 |
 
 ## Open questions
@@ -309,6 +326,7 @@ Kept so that older references resolve.
 | Q-019 | **What should the game's real music be?** | The current music is an original placeholder waltz generated by a script, with no claim to period authenticity. Period recordings raise rights questions (see Q-011); commissioned or original period-style music avoids them. | Before any public release |
 | Q-020 | **Should the assistant push to GitHub directly, and should the repository be private?** | The assistant's GitHub connection can read `neighborhood-sim` but was refused write access (tested 2026-11-13). Access is granted through GitHub's app permissions, never by sharing a password or token in chat. A private repository works once access is granted. Until then the assistant commits locally and Derek pushes. | Derek's choice |
 | Q-024 | **Who will read the sources of the 1950 events?** | All 24 are `probable`: read by Claude through automated summaries only. A person reading them could mark them verified. | Before any public release |
+| Q-025 | **What does "release" mean for M2: a tag in the repository, or also an app to double-click?** | Now the game runs from the repository with Godot installed. An app for the Mac needs `data/` packed inside it (Q-016) and, to open without a warning on other people's Macs, an Apple developer signature. Suggested: tag now, app next. | Before the M2 release |
 
 ### Resolved questions
 
@@ -370,3 +388,4 @@ Kept so that older references resolve.
 | 2026-12-23 | Derek asked to move the main character with the arrow keys (D-113). Built; the details are P-063. |
 | 2026-12-28 | After a second playability review Derek approved four quick fixes and "make friendship yours" (D-114). Built; the details are P-064. |
 | 2026-12-28 | Derek accepted D-114 as built and authorized the review's other suggestions and a fix for full screen (D-115). Built; the details are P-065 to P-069. |
+| 2026-12-29 | Derek confirmed P-061 to P-069 as D-117 to D-125 and asked for weather, a fix for the title screen's fence, and work towards a milestone release (D-116). Weather built (P-070); the release proposed (P-071, Q-025, [RELEASE_M2.md](docs/RELEASE_M2.md)). |

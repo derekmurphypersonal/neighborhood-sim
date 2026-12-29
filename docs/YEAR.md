@@ -1,6 +1,6 @@
 # A Year on the Block (M2, first stage)
 
-Status: built 2026-12-22, not yet played by Derek. Authorized as D-099; his four answers are D-100 to D-103. P-054 to P-060 in the text were confirmed as D-104 to D-110 (2026-12-23), when bills (D-111) and same-sex couples (D-112) were added; their details are proposals P-061 and P-062 in [DECISIONS.md](../DECISIONS.md).
+Status: built 2026-12-22, accepted in parts by Derek on 2026-12-23, 28 and 29; the whole is judged at the M2 release ([RELEASE_M2.md](RELEASE_M2.md)). Authorized as D-099; his four answers are D-100 to D-103. P-054 to P-060 in the text were confirmed as D-104 to D-110 (2026-12-23), when bills (D-111) and same-sex couples (D-112) were added; their details, P-061 and P-062, are confirmed as D-117 and D-118, and P-064 to P-069 as D-120 to D-125 ([DECISIONS.md](../DECISIONS.md)).
 
 ## 1. What was asked
 
@@ -63,8 +63,19 @@ Where the scenario says `"household_bills": true` (Maynard St.; `sim/systems/eco
 ### Seasons and gatherings (D-115, P-068)
 
 - **The seasons are seen:** blossom in April and May, leaves turning from mid-September and down by mid-November, bare trees and faded grass until April, snow on roofs, trees and lawns while it lies.
-- **The snow is the game's own weather** (`sim/systems/weather.gd`), worked out from the seed and the date in four-day spells from December to mid-March. It is invented and says nothing about the weather of 1950. Real weather enters only as a real event with its source.
 - **Six gatherings a year** (`sim/systems/street_events.gd`, `data/fiction/life/street_events.json`), all invented: about 70 in 100 residents come out in front of the house next to the player's. The player hears of it the day before, and can join in from the menu, with E, or by the story card. "Next event" stops on the day. Joining warms everyone there who knows you; skipped through, it is only a pleasant day (P-064).
+
+### Weather (D-116, P-070)
+
+`sim/systems/weather.gd`; rates in `data/tuning/life.json`. **It is the game's own: worked out from the seed and the date, invented, and no statement about the weather of 1950.** The words under the date say so when pointed at. Real weather enters only as a real event with its source, and on such a day nothing invented falls.
+
+- **Rain** falls on about one day in four or five, for one and a half to eight and a half hours; in summer as short showers. Three strengths.
+- **Winter** (December to 12 March) goes in four-day spells, cold or mild: what falls is snow in the one and rain in the other. The first snow always comes in the night, so that the digging-out can follow at nine.
+- **Snow has a depth,** in tenths of an inch. It grows minute by minute while snow falls, loses half an inch a day in the cold and over two in the mild, more with rain, and is gone by April. It never lies deeper than 18 inches.
+- **People** do not sit out, call on neighbors or play outdoors in rain or heavy snow, and go in when it starts. They still work, shop, and come to the player's door. Children play in lighter snow.
+- **Gatherings** with a date stay dry; snow may fall on them.
+- **On screen:** a grey sky, wet streets, puddles that dry in three hours, umbrellas, streaks on the windows at home; snow on lawns, roofs, cars and trees, whiter as it deepens, and banks along the curbs. Rain is heard, more softly indoors.
+- **Nothing is stored,** so saves are unchanged. Fixture Street has no weather.
 
 ## 4. Real events
 

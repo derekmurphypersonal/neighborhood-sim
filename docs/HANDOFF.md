@@ -1,15 +1,15 @@
 # Handoff
 
-Last updated: 2026-12-28, by Claude (Opus 5.6). **Built last (D-115, P-065 to P-069): what neighbors care about, evenings with the family, things to save for, seasons and gatherings, and a layout that fills the screen. Tests `test_confidences.gd`, `test_family_life.gd`, `test_household_things.gd`, `test_street_events.gd`. Not yet played by Derek; the full-screen fix was checked at his screen's size in the cloud, not on his Mac.** **Before that: friendship made by the player, greetings, the one key, and a guide card that catches up (D-114, P-064; [MAIN_CHARACTER.md](MAIN_CHARACTER.md) §4 to §6; `sim/systems/friends.gd`, `test_friends.gd`). Not yet played by Derek.** **The first stage of M2 is built (D-099) and awaits Derek's judgment in play:** time skips, life events, everyday happenings and real events of 1950, and since 2026-12-23 household bills (D-111) and same-sex couples treated the same as everyone (D-112), and walking with the arrow keys (D-113). Read [YEAR.md](YEAR.md). Nothing else is in progress.
+Last updated: 2026-12-29, by Claude (Opus 5.6). **M2 is a release candidate: [RELEASE_M2.md](RELEASE_M2.md) has what it contains and the checklist; most of what is left is Derek's (play it, check it on the Mac, confirm P-070 and P-071, answer Q-025).** P-061 to P-069 are confirmed as D-117 to D-125; older text here uses the P-numbers. **Built last (D-116):** the weather (P-070; `sim/systems/weather.gd`, `test_weather.gd`; [YEAR.md](YEAR.md) §3) and a steady fence on the title screen (whether a post was drawn hung on how a sum rounded). Not yet played by Derek. Nothing else is in progress.
 
 This file says what is in progress and what is next. Settled matters are in [DECISIONS.md](../DECISIONS.md) and [ROADMAP.md](ROADMAP.md) and are not repeated here. Read `DECISIONS.md` first, then this.
 
 ## 00. Done: M2, first stage, "A Year on the Block"
 
-- **What it is, its rules and its limits:** [YEAR.md](YEAR.md). P-054 to P-060 are confirmed (D-104 to D-110). Proposals P-061 (bills) and P-062 (couples), P-063 (arrow keys) and question Q-024 (who reads the 1950 sources) await Derek.
+- **What it is, its rules and its limits:** [YEAR.md](YEAR.md). P-054 to P-060 are confirmed (D-104 to D-110). Question Q-024 (who reads the 1950 sources) awaits Derek.
 - **Where it is:** `sim/systems/skip.gd`, `life.gd`, `history.gd`; `sim/reports/while_away.gd`; `view/skip_card.gd`, `away_page.gd`, `news_page.gd`, `life_words.gd`; data in `historical/timeline/`, `fiction/life/`, `tuning/life.json`; tests in `test_life.gd`.
 - **Checked:** a run from April 1950 to June 1951 by "next event" (84 stops, no errors), the tests, and the self-check, which skips a day, stops a week partway, opens all 24 news pages and answers a choice. The storm, the smoke and the blackout were looked at in pictures.
-- **Not checked by a person:** any of it in play; the sources of the 24 events.
+- **Not checked by a person:** the sources of the 24 events. Derek has played it since and accepted its parts as they came (D-115, D-116).
 - **Watch for:** in the test runner a script error in the middle of a test is printed but counts as a failure only if the test had made no checks yet. Look for `SCRIPT ERROR` in the output.
 
 ## 0. Done: M1-E, "Your life at 62 Maynard"
@@ -119,11 +119,11 @@ Known from the rounds, not acted on:
 
 ## 3. Test status
 
-Run in the cloud on Linux, Godot 4.7.2 stable, on 2026-12-28, with everything of D-115:
+Run in the cloud on Linux, Godot 4.7.2 stable, on 2026-12-29, with the weather:
 
 | Command | Result |
 |---|---|
-| `godot --headless --path game --script res://tests/run_tests.gd` | `281 tests, 9925 checks, 0 failed` (exit 0) |
+| `godot --headless --path game --script res://tests/run_tests.gd` | `288 tests, 13098 checks, 0 failed`. (In the full run one check failed, on a word in a comment in `weather.gd`; with it reworded, the test files `test_world` and `test_weather` were run again and pass.) |
 | `godot --headless --path game --script res://tools/validate_data.gd` | `Data validation: 0 error(s).` |
 | `xvfb-run -a -s "-screen 0 1600x900x24" godot --path game -- --self-check` (Maynard Street) | `SELF-CHECK  passed` (exit 0) |
 | the same with `--scenario fixture_street_spring_1950` | `SELF-CHECK  passed` (exit 0) |
@@ -131,9 +131,11 @@ Run in the cloud on Linux, Godot 4.7.2 stable, on 2026-12-28, with everything of
 | `run_days.gd -- --days 3 --seed 1950` | `befd8ee994d735d0764dd647f30cc4ce8462906dc4a462b5c12b2d0b964a6825` |
 | `run_decade.gd -- --seed 1950` | `Events logged: 5388`, `24e2dab9d34093b10e14f0aec0cdf5aa4119d606c99173810e911cd69e7f48aa` |
 | `playtest_week.gd` | `d295cc18bd804e65117dbee2dfca30c5df7658c52a82249ebb88c680b9c976c8` |
-| `run_days.gd -- --days 3 --seed 1950 --scenario maynard_street_spring_1950` | `5af83bead7acf8cd92654a22c8a5f606b42a44e57f30f095b673a52f84e79894` |
-| `run_decade.gd -- --seed 1950 --scenario maynard_street_spring_1950` | `Events logged: 33210`, `1efbf582c7277eb9ad15d1742e2c8e1e9c17f27842270d265a94327ec82309cd` |
-| `playtest_week.gd -- --scenario maynard_street_spring_1950` | `18142cab4b4732f1aae9de2918dec5ffff697afdc15a59f733d084ba6e7490a9` |
+| `run_days.gd -- --days 3 --seed 1950 --scenario maynard_street_spring_1950` | `190b5c43605790fa0de9e953811c1ebdfaee403d3b0b1bf1dfaf6ed62605633a` |
+| `run_decade.gd -- --seed 1950 --scenario maynard_street_spring_1950` | `Events logged: 33210`, `70c95661566099beb45d555469787f912d157c1b9b1fefa4f5344f1187a5d9a4` |
+| `playtest_week.gd -- --scenario maynard_street_spring_1950` | `d4ce8380177ca8a39cb1b1ed26614233448c3064f6f4368d8f01f7a67379a97f` |
+
+**2026-12-29.** Only Maynard Street's hashes changed: people come in from the rain.
 
 **2026-12-28.** Only Maynard Street's hashes changed: neighbors greet the main character instead of beginning talks (P-064), and the family, the gatherings and the rest of D-115.
 
@@ -147,8 +149,8 @@ Run in the cloud on Linux, Godot 4.7.2 stable, on 2026-12-28, with everything of
 
 ## 4. Remaining tasks, in order
 
-1. Derek: play a stretch of 1950 and judge it; answer P-061 to P-069 and Q-024. Watch whether friends come too often or too seldom (`friend_*` in `data/tuning/life.json`).
-2. If anything still looks wrong in full screen on the Mac, ask for a picture (F12, or a screenshot): only what shows in the cloud's renderer could be checked.
+1. The checklist in [RELEASE_M2.md](RELEASE_M2.md) §2. Watch whether friends come too often or too seldom (`friend_*` in `data/tuning/life.json`), whether saving is too quick, and whether it is too wet or too white (`wet_*`, `cold_spell_percent`, `snow_*`).
+2. Suggested, not authorized: clearing your own walk, or a neighbor's, after snow (P-070 gives the depth to hang it on).
 3. Optionally check the measured geometry against the overlay picture (§1) and run the checks on the Mac (§3).
 
 Known, not acted on: the storekeeper misses a day's pay on Saturday because she spends too much of it talking (talk does not count as minutes at work; seen before M1-E too); friendship forms more slowly on a street of 53.
