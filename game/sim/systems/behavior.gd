@@ -17,12 +17,15 @@ const Social := preload("res://sim/systems/social.gd")
 const MainCharacter := preload("res://sim/systems/main_character.gd")
 const Life := preload("res://sim/systems/life.gd")
 const History := preload("res://sim/systems/history.gd")
+const Weather := preload("res://sim/systems/weather.gd")
 const Footpaths := preload("res://sim/world/footpaths.gd")
 
 const MINUTES_PER_DAY: int = 1440
 ## The kind of room each action is carried out in, where the building has an
 ## interior. Actions not listed here have no particular room.
 const ROOM_FOR: Dictionary = {"eat": "kitchen", "sleep": "bedroom", "be_home": "living", "pastime": "living", "together": "living"}
+## What people do outdoors only when it is dry.
+const FAIR_WEATHER: Array[String] = ["sit_out", "visit", "play"]
 ## What a person does when the player sends them to a room of a given kind.
 const ACTION_IN_ROOM: Dictionary = {"kitchen": "eat", "bedroom": "sleep", "living": "pastime"}
 
@@ -113,12 +116,12 @@ static func _give_way(sim: RefCounted, person: Dictionary) -> void:
 		else:
 			person["action"] = {}
 		return
-	# Children playing together stop when the timetable or the player calls
-	# one of them; both are settled for the time they had (D-061).
+	# Children playing together stop when rain, the timetable or the player
+	# calls one of them in; both are settled for the time they had (D-061).
 	if action["kind"] == "play_together":
 		var timetable: Dictionary = plan_today(sim, person)
 		if not person["orders"].is_empty() or is_sleep_time(timetable, sim.clock.minute_of_day) \
-				or not away_now(sim, timetable).is_empty() or set_meal_due(sim, person, timetable):
+				or not away_now(sim, timetable).is_empty() or set_meal_due(sim, person, timetable) or Weather.keeps_in(sim):
 			Social.end_play_together(sim, person)
 		return
 	# Visitors leave an institution when it closes; staff finish their shift.
@@ -127,6 +130,10 @@ static func _give_way(sim: RefCounted, person: Dictionary) -> void:
 		person["action"] = {}
 		return
 	if not person["orders"].is_empty() and action["source"] != "player" and person["at"] != Records.AT_OFFMAP:
+		person["action"] = {}
+		return
+	# Rain sends in whoever is out for no reason but their own (P-070).
+	if FAIR_WEATHER.has(action["kind"]) and (action["source"] == "need" or action["source"] == "idle") and Weather.keeps_in(sim):
 		person["action"] = {}
 		return
 	# Everybody else is out on the street: leave what can be left.
@@ -198,6 +205,8 @@ static func _choose(sim: RefCounted, person: Dictionary) -> Dictionary:
 
 	# The ill, and everyone in a storm, keep indoors.
 	var housebound: bool = schedule.get("housebound", false) or Life.is_ill(sim, person["id"]) or History.is_now(sim, "stay_in")
+	# In the rain people still shop, but do not sit out, call or play outdoors.
+	var wet: bool = Weather.keeps_in(sim)
 	if not housebound:
 		var store: String = Economy.shopping_errand(sim, person)
 		if store != "":
@@ -209,7 +218,7 @@ static func _choose(sim: RefCounted, person: Dictionary) -> Dictionary:
 	var homebody: bool = (person["traits"] as Array).has("homebody")
 
 	# Of company and fun, see to whichever is lower, if it is low enough.
-	var wants_company: bool = not housebound and needs["company"] < int(tuning["company_threshold"])
+	var wants_company: bool = not housebound and not wet and needs["company"] < int(tuning["company_threshold"])
 	var wants_fun: bool = not housebound and needs["fun"] < int(tuning["fun_threshold"])
 	if wants_fun and (not wants_company or needs["fun"] <= needs["company"]):
 		return _amusement(sim, person, home, generator)
@@ -229,7 +238,7 @@ static func _choose(sim: RefCounted, person: Dictionary) -> Dictionary:
 		var drop_in: Dictionary = _drop_in(sim, generator)
 		if not drop_in.is_empty():
 			return drop_in
-	if not housebound and generator.randi_range(1, 100) <= outdoors_chance:
+	if not housebound and not wet and generator.randi_range(1, 100) <= outdoors_chance:
 		return _sit_out(sim, person, home, "idle", generator)
 	var be_home: Dictionary = Records.new_action("be_home", "idle", Records.AT_INSIDE, home)
 	be_home["minutes"] = generator.randi_range(int(tuning["idle_min_minutes"]), int(tuning["idle_max_minutes"]))
@@ -311,7 +320,8 @@ static func _amusement(sim: RefCounted, person: Dictionary, home: String, genera
 	var minutes: int = generator.randi_range(int(tuning["pastime_min_minutes"]), int(tuning["pastime_max_minutes"]))
 	var age: int = SimDate.age_on(person["birth_day"], sim.clock.day_index)
 	var minute: int = sim.clock.minute_of_day
-	var playtime: bool = minute >= int(tuning["play_from_minute"]) and minute < int(tuning["play_until_minute"])
+	var playtime: bool = minute >= int(tuning["play_from_minute"]) and minute < int(tuning["play_until_minute"]) \
+			and not Weather.keeps_in(sim)
 	if playtime and age >= int(tuning["play_min_age"]) and age <= int(tuning["play_max_age"]):
 		var play: Dictionary = Records.new_action("play", "need", Records.AT_OUTSIDE, home)
 		var front: Array = sim.area.front_of(home)

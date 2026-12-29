@@ -25,6 +25,7 @@ const Simulation := preload("res://sim/simulation.gd")
 const History := preload("res://sim/systems/history.gd")
 const Records := preload("res://sim/state/records.gd")
 const SimDate := preload("res://sim/clock/sim_date.gd")
+const Weather := preload("res://sim/systems/weather.gd")
 const FigureArt := preload("res://view/figure_art.gd")
 const Describe := preload("res://view/describe.gd")
 const WorldView := preload("res://view/world_view.gd")
@@ -97,6 +98,10 @@ var _people: Dictionary = {}
 var _order: Array = []
 var _subjects: Dictionary = {}
 var _night: float = 0.0
+## The weather seen through the windows: [rain, snow], how grey, snow lying.
+var _falling: Array = [0, 0]
+var _grey: float = 0.0
+var _white: bool = false
 var _shown_state: Array = []
 var _first_look: bool = true
 
@@ -150,6 +155,10 @@ func refresh() -> void:
 	_night = WorldView.night_at(simulation.clock.minute_of_day)
 	_place_people()
 	var state: Array = [snappedf(_night, 0.05), size, History.is_now(simulation, "lights_out")]
+	_falling = [Weather.rain_now(simulation), Weather.snow_now(simulation)]
+	_grey = snappedf(float(Weather.cloud(simulation)) / 100.0, 0.25)
+	_white = Weather.depth(simulation) >= 5
+	state.append_array([_falling, _grey, _white])
 	state.append(simulation.state.things.get("owned", {}).size())
 	for room: Dictionary in _rooms:
 		state.append(room["beds"].size())
@@ -690,11 +699,18 @@ func _paint_window(room: Dictionary, x: float, curtain: Color, furthest: float =
 	var pane: Rect2 = Rect2(x - _h * 0.22, rect.position.y + wall * 0.17, _h * 0.44, wall * 0.50)
 	_c.draw_rect(pane.grow(_h * 0.04), ENAMEL)
 	_c.draw_rect(pane.grow(_h * 0.04), Color(INK, 0.35), false, 1.0)
-	_c.draw_rect(pane, Color("#A9D3E8").lerp(Color("#1B2447"), _night))
+	_c.draw_rect(pane, Color("#A9D3E8").lerp(Color("#A3ADB8"), _grey).lerp(Color("#1B2447"), _night))
 	if _night < 0.5:
-		_c.draw_rect(Rect2(pane.position + Vector2(0, pane.size.y * 0.7), Vector2(pane.size.x, pane.size.y * 0.3)), Color("#8DB46E").lerp(Color("#1C2B33"), _night))
-	else:
+		_c.draw_rect(Rect2(pane.position + Vector2(0, pane.size.y * 0.7), Vector2(pane.size.x, pane.size.y * 0.3)), (Color("#EDF1F6") if _white else Color("#8DB46E")).lerp(Color("#1C2B33"), _night))
+	elif _grey < 0.5:
 		_c.draw_circle(pane.position + pane.size * Vector2(0.72, 0.28), _h * 0.035, Color("#F6EFC9"))
+	# Rain on the glass, or snow going by.
+	for mark: int in (16 if int(_falling[0]) + int(_falling[1]) > 0 else 0):
+		var on_pane: Vector2 = pane.position + pane.size * Vector2(0.06 + 0.88 * float(mark * 37 % 17) / 16.0, 0.06 + 0.76 * float(mark * 23 % 19) / 18.0)
+		if int(_falling[0]) > 0:
+			_c.draw_line(on_pane, on_pane + Vector2(-_h * 0.008, _h * 0.05), Color(0.95, 0.98, 1.0, 0.65), maxf(1.0, _h * 0.009), true)
+		else:
+			_c.draw_circle(on_pane, maxf(0.9, _h * 0.009), Color(1, 1, 1, 0.9))
 	_c.draw_line(Vector2(x, pane.position.y), Vector2(x, pane.end.y), ENAMEL, maxf(1.5, _h * 0.03))
 	_c.draw_line(Vector2(pane.position.x, pane.get_center().y), Vector2(pane.end.x, pane.get_center().y), ENAMEL, maxf(1.5, _h * 0.03))
 	for side: float in [-1.0, 1.0]:

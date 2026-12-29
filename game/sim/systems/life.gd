@@ -742,7 +742,7 @@ static func _cast(sim: RefCounted, needs: Array, generator: RandomNumberGenerato
 				fits = sim.state.households[sim.state.player_household_id()]["member_ids"].filter(func(id: String) -> bool:
 					return id != me and _age(sim, id) >= 8)
 			"snow":
-				if not Weather.snows(sim, sim.clock.day_index):
+				if not Weather.snowed_in_the_night(sim, sim.clock.day_index):
 					return {}
 				continue
 			"neighbor":

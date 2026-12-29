@@ -2,15 +2,15 @@
 
 Everything here is synthesized by this script: two original, simple music
 loops (a waltz for the day and a slower piece for the evening), short chimes,
-two ambience loops (a daytime outdoor bed with birdsong, and a night bed with
-crickets) and a handful of short interface sounds (clicks, a page swish, a
+three ambience loops (a daytime outdoor bed with birdsong, a night bed with
+crickets, and rain) and a handful of short interface sounds (clicks, a page swish, a
 door, a bell). Nothing is sampled or copied from any recording or existing
 composition, and no sound imitates a particular product's sound.
 Run from the repository root:
 
     python3 tools/make_audio.py --missing    # only files that do not exist yet
     python3 tools/make_audio.py              # everything
-    python3 tools/make_audio.py ambience     # only the two ambience loops
+    python3 tools/make_audio.py ambience     # only the ambience loops
     python3 tools/make_audio.py music        # only the waltz and the two chimes
     python3 tools/make_audio.py evening      # only the evening piece
     python3 tools/make_audio.py ui           # only the interface sounds
@@ -224,6 +224,22 @@ def make_night() -> np.ndarray:
     return normalize(bed + crickets, 0.45)
 
 
+def make_rain() -> np.ndarray:
+    """Steady rain: soft hiss, with single drops pattering close by."""
+    rng = np.random.default_rng(1953)
+    n = int(AMBIENCE_SECONDS * AMBIENCE_RATE)
+    bed = 0.055 * air(n, rng, 500.0, 6500.0) * swell(n, [1, 3], 0.25, rng)
+    bed += 0.030 * air(n, rng, 120.0, 700.0) * swell(n, [2], 0.35, rng)
+    drops = np.zeros(n)
+    size = int(0.030 * AMBIENCE_RATE)
+    t = np.arange(size) / AMBIENCE_RATE
+    for _ in range(int(AMBIENCE_SECONDS * 26)):
+        pitch = rng.uniform(900.0, 3200.0)
+        drop = np.sin(2 * np.pi * pitch * t) * np.exp(-t * rng.uniform(160.0, 420.0)) * np.minimum(t / 0.001, 1.0)
+        fold(drops, rng.uniform(0.01, 0.07) * drop, int(rng.integers(n)))
+    return normalize(bed + drops, 0.55)
+
+
 def normalize(samples: np.ndarray, peak: float) -> np.ndarray:
     return samples / np.max(np.abs(samples)) * peak
 
@@ -411,6 +427,7 @@ FILES = [
     ("chime_notice.ogg", lambda: make_chime(["C5", "E5", "G5"]), RATE, "4", "music"),
     ("ambience_day.ogg", make_day, AMBIENCE_RATE, "2", "ambience"),
     ("ambience_night.ogg", make_night, AMBIENCE_RATE, "2", "ambience"),
+    ("ambience_rain.ogg", make_rain, AMBIENCE_RATE, "2", "ambience"),
     ("music_placeholder_evening.ogg", make_evening, RATE, "4", "evening"),
     ("ui_click.ogg", make_click, RATE, "3", "ui"),
     ("ui_hover.ogg", make_hover, RATE, "3", "ui"),

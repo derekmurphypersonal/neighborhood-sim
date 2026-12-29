@@ -227,7 +227,17 @@ var _spring: bool = false
 var _autumn: float = 0.0
 var _bare: bool = false
 var _snowy: bool = false
-var _snowing: bool = false
+## How much of the ground the snow hides, 0 to 1; how deep it lies, in tenths
+## of an inch; how hard rain and snow fall now, 0 to 3; how wet the ground is
+## and how grey the sky, 0 to 1.
+var _cover: float = 0.0
+var _depth: int = 0
+var _raining: int = 0
+var _snowing: int = 0
+var _wet: float = 0.0
+var _grey: float = 0.0
+## Where puddles stand after rain: [place, size], in the streets.
+var _puddles: Array = []
 ## 1, or -1 when the street is drawn turned half round.
 var _turn: float = 1.0
 
@@ -1535,6 +1545,7 @@ func _plan_decoration() -> void:
 			colors.append(TULIPS[(first_color + (index % 2 if tulip_rng.randf() < 0.5 else 0)) % TULIPS.size()])
 		_tulips.append({"a": base + away * 4.5 * FOOT, "b": base + away * 15.0 * FOOT, "colors": colors})
 
+	_plan_puddles()
 	var corridors: Array = []
 	for run: Dictionary in _runs:
 		var reach: Vector2 = (run["across"] as Vector2) * (float(run["half"]) + SIDEWALK_WIDTH + 0.5 * FOOT)
@@ -2113,7 +2124,9 @@ func _update_light() -> void:
 	var warm: Color = Color(1.0, 0.85, 0.68)
 	# Moonlight: blue, but light enough that the street stays readable.
 	var dark: Color = Color(0.27, 0.33, 0.60)
-	_ambient = Color.WHITE.lerp(warm, _golden * 0.75).lerp(dark, _night)
+	_grey = float(Weather.cloud(simulation)) / 100.0
+	_golden *= 1.0 - _grey
+	_ambient = Color.WHITE.lerp(warm, _golden * 0.75).lerp(Color(0.74, 0.78, 0.84), 0.8 * _grey).lerp(dark, _night)
 	_light_of_history()
 	var month: int = int(SimDate.from_day_index(simulation.clock.day_index)["month"])
 	_spring = month == 4 or month == 5
@@ -2121,19 +2134,23 @@ func _update_light() -> void:
 	# From mid-September to mid-October the leaves turn; by mid-November they are down.
 	_autumn = 0.0 if into < 915 else clampf(float((into / 100 - 9) * 30 + into % 100 - 15) / 30.0, 0.0, 1.0)
 	_bare = into >= 1112 or into < 401
-	_snowy = Weather.snow_lies(simulation, simulation.clock.day_index)
-	_snowing = Weather.snows(simulation, simulation.clock.day_index)
+	_depth = Weather.depth(simulation)
+	_cover = 0.0 if _depth < 2 else clampf(0.35 + float(_depth) / 30.0, 0.0, 1.0)
+	_snowy = _cover > 0.0
+	_raining = Weather.rain_now(simulation)
+	_snowing = Weather.snow_now(simulation)
+	_wet = float(Weather.wetness(simulation)) / 100.0
 
 
 ## Grass by the season: tired in autumn, faded in winter, white under snow.
 func _grass(color: Color, under: float = 1.0) -> Color:
 	var shown: Color = color.lerp(Color(0.62, 0.58, 0.36), 0.30 * _autumn if not _bare else 0.55)
-	return shown.lerp(SNOW, 0.86 * under) if _snowy else shown
+	return shown.lerp(SNOW, 0.88 * under * _cover).darkened(0.10 * _wet)
 
 
 ## A roof, with snow on it when it lies.
 func _roofed(color: Color) -> Color:
-	return color.lerp(SNOW, 0.80) if _snowy else color
+	return color.lerp(SNOW, 0.84 * _cover).darkened(0.12 * _wet)
 
 
 const SNOW: Color = Color(0.93, 0.95, 0.98)
@@ -2555,7 +2572,7 @@ func _refresh_world() -> void:
 	var minute: int = simulation.clock.minute_of_day
 	# The light is taken in steps, so that a slowly changing sky does not
 	# redraw everything every frame.
-	var light: Array = [snappedf(_ambient.r, LIGHT_STEP), snappedf(_ambient.g, LIGHT_STEP), snappedf(_ambient.b, LIGHT_STEP), snappedf(_night, 0.1), _spring, _blackout, snappedf(_autumn, 0.2), _bare, _snowy]
+	var light: Array = [snappedf(_ambient.r, LIGHT_STEP), snappedf(_ambient.g, LIGHT_STEP), snappedf(_ambient.b, LIGHT_STEP), snappedf(_night, 0.1), _spring, _blackout, snappedf(_autumn, 0.2), _bare, snappedf(_cover, 0.1), snappedi(_depth, 15), snappedf(_wet, 0.2), _snowing > 0]
 	if light != _light_now:
 		# A sudden change (a saved game loaded, time skipped) is not spread out.
 		_all_at_once = _light_now.is_empty() or absf(float(light[2]) - float(_light_now[2])) > LIGHT_STEP * 4.0
@@ -2569,7 +2586,7 @@ func _refresh_world() -> void:
 		_behind = true
 	_refresh(_layers[PAINT_GROUND], [_light_now], _bake_scale)
 	@warning_ignore("integer_division")
-	_refresh(_layers[PAINT_SHADOWS], [minute / 10, snappedf(_night, 0.05)], _bake_scale)
+	_refresh(_layers[PAINT_SHADOWS], [minute / 10, snappedf(_night, 0.05), snappedf(_grey, 0.1)], _bake_scale)
 	_refresh(_layers[PAINT_SOFT], [_light_now], _bake_scale)
 	_redraw(_layers[PAINT_UNDER], [], _scale)
 	_redraw(_layers[PAINT_SMOKE], [], _scale)
@@ -2726,6 +2743,7 @@ func _paint_layer(what: int, index: int) -> void:
 		PAINT_UNDER:
 			_draw_cloud_shadows()
 			_draw_glints()
+			_draw_splashes()
 			_draw_mist()
 			_draw_order_path()
 		PAINT_STATIC:
@@ -2929,7 +2947,7 @@ func _draw_streets() -> void:
 		var half: float = run["half"]
 		for side: float in [1.0, -1.0]:
 			var middle: Vector2 = across * side * (half + SIDEWALK_WIDTH / 2.0)
-			_draw_strip(a + middle, b + middle, SIDEWALK_WIDTH, _tint(COLOR_SIDEWALK.lerp(SNOW, 0.35) if _snowy else COLOR_SIDEWALK))
+			_draw_strip(a + middle, b + middle, SIDEWALK_WIDTH, _tint(_paved(COLOR_SIDEWALK)))
 			# Joints in the sidewalk every five feet.
 			var at: float = 0.0
 			while at <= a.distance_to(b):
@@ -2938,9 +2956,10 @@ func _draw_streets() -> void:
 				_cv.draw_line(_iso(p.x, p.y), _iso(q.x, q.y), joint, 1.0)
 				at += 5.0 * FOOT
 	for run: Dictionary in _runs:
-		_draw_strip(run["a"], run["b"], float(run["half"]) * 2.0, _tint(COLOR_ASPHALT))
+		_draw_strip(run["a"], run["b"], float(run["half"]) * 2.0, _tint(_paved(COLOR_ASPHALT)))
 	# Worn, lighter wheel tracks and a darker gutter along each curb.
-	var track: Color = _tint(Color(COLOR_ASPHALT.lightened(0.10), 0.35))
+	# In snow the tracks are where the wheels have cleared it.
+	var track: Color = _tint(Color(COLOR_ASPHALT.lightened(0.10).darkened(0.30 * _wet), 0.35 + 0.35 * _cover))
 	for piece: Array in _tracks:
 		_draw_strip(piece[0], piece[1], piece[2], track)
 	var gutter: Color = _tint(Color(0.30, 0.30, 0.31, 0.45))
@@ -2952,6 +2971,83 @@ func _draw_streets() -> void:
 		var a: Vector2 = piece[0]
 		var b: Vector2 = piece[1]
 		_cv.draw_line(_iso(a.x, a.y), _iso(b.x, b.y), curb, curb_width)
+	_draw_puddles()
+	_draw_snowbanks()
+
+
+## Something paved: dark when wet, whitened while snow is falling on it, and
+## mostly cleared afterwards.
+func _paved(color: Color) -> Color:
+	return color.lerp(SNOW, (0.62 if _snowing > 0 else 0.28) * _cover).darkened(0.30 * _wet)
+
+
+## What was cleared from street and sidewalk, heaped along the curbs: the
+## deeper the snow, the higher.
+func _draw_snowbanks() -> void:
+	if _depth < 15:
+		return
+	var high: float = clampf(float(_depth) / 60.0, 0.35, 2.6) * FOOT
+	var wide: float = high * 1.1 + 0.8 * FOOT
+	var spots: Array[Vector3] = []
+	for piece: Array in _curbs:
+		var a: Vector2 = piece[0]
+		var b: Vector2 = piece[1]
+		var steps: int = maxi(int(a.distance_to(b) / (wide * 0.62)), 1)
+		for step: int in steps + 1:
+			var spot: Vector2 = a.lerp(b, float(step) / float(steps))
+			# Uneven, but always the same in the same place.
+			spots.append(Vector3(spot.x, spot.y, 0.75 + 0.10 * float(absi(int(spot.x) * 13 + int(spot.y) * 7) % 6)))
+	for spot: Vector3 in spots:
+		_ellipse(_iso(spot.x, spot.y), wide * spot.z * _scale, 0.52, _tint(SNOW.darkened(0.17)))
+	for spot: Vector3 in spots:
+		_ellipse(_p3(spot.x, spot.y, high * 0.42 * spot.z), wide * 0.80 * spot.z * _scale, 0.52, _tint(SNOW))
+
+
+func _plan_puddles() -> void:
+	_puddles.clear()
+	for run: Dictionary in _runs:
+		var a: Vector2 = run["a"]
+		var rng: RandomNumberGenerator = _rng_for("puddles:%d:%d" % [int(a.x), int(a.y)])
+		var at: float = 12.0 * FOOT
+		while at < a.distance_to(run["b"]):
+			var side: float = (1.0 if rng.randf() < 0.5 else -1.0) * rng.randf_range(0.35, 0.80) * float(run["half"])
+			_puddles.append([a + (run["along"] as Vector2) * at + (run["across"] as Vector2) * side, rng.randf_range(2.2, 4.6) * FOOT])
+			at += rng.randf_range(16.0, 44.0) * FOOT
+
+
+## Puddles in the street, with a little of the sky in them.
+func _draw_puddles() -> void:
+	if _wet < 0.35:
+		return
+	var sky: Color = Color(0.80, 0.86, 0.92).lerp(Color(0.56, 0.63, 0.72), _grey)
+	for puddle: Array in _puddles:
+		var spot: Vector2 = puddle[0]
+		var size: float = float(puddle[1]) * clampf(_wet * 1.2, 0.4, 1.0) * _scale
+		var at: Vector2 = _iso(spot.x, spot.y)
+		_ellipse(at, size, 0.46, _tint(Color(sky.darkened(0.25), 0.55)))
+		_ellipse(at - Vector2(size * 0.14, size * 0.06), size * 0.66, 0.42, _tint(Color(sky, 0.55)))
+
+
+## Rings where drops fall in the puddles.
+func _draw_splashes() -> void:
+	if _raining == 0 or _wet < 0.35:
+		return
+	var now: int = Time.get_ticks_msec()
+	for index: int in _puddles.size():
+		var spot: Vector2 = _puddles[index][0]
+		if not _clip.has_point(_iso(spot.x, spot.y)):
+			continue
+		var reach: float = float(_puddles[index][1]) * 0.55
+		for drop: int in _raining + 1:
+			var beat: int = now + index * 311 + drop * 457
+			var age: float = float(beat % 900) / 900.0
+			@warning_ignore("integer_division")
+			var key: int = absi((beat / 900) * 7919 + index * 131 + drop * 53)
+			@warning_ignore("integer_division")
+			var at: Vector2 = _iso(spot.x + (float(key % 21) / 10.0 - 1.0) * reach, spot.y + (float(key / 21 % 21) / 10.0 - 1.0) * reach)
+			_cv.draw_set_transform(at, 0.0, Vector2(1.0, 0.48))
+			_cv.draw_arc(Vector2.ZERO, (0.2 + 0.9 * age) * FOOT * _scale, 0.0, TAU, 14, Color(0.94, 0.97, 1.0, 0.55 * (1.0 - age)), 1.0, true)
+	_cv.draw_set_transform(Vector2.ZERO)
 
 
 func _draw_street_names() -> void:
@@ -2976,7 +3072,7 @@ func _draw_street_names() -> void:
 ## The shadows of what stands still, drawn again as the sun moves. All are
 ## one colour, so their order does not matter.
 func _draw_shadows() -> void:
-	var strength: float = 0.20 * (1.0 - _night)
+	var strength: float = 0.20 * (1.0 - _night) * (1.0 - 0.7 * _grey)
 	if strength <= 0.01:
 		return
 	var shade: Color = Color(0.10, 0.12, 0.08, strength)
@@ -3241,7 +3337,7 @@ func _draw_garage(building: Dictionary, rect: Rect2, h: float) -> void:
 	var top: PackedVector2Array = PackedVector2Array([_p3(x0, y0, h + lip), _p3(x1, y0, h + lip), _p3(x1, y1, h + lip), _p3(x0, y1, h + lip)])
 	_face(PackedVector2Array([_p3(x0, y0, h), _p3(x1, y0, h), _p3(x1, y0, h + lip), _p3(x0, y0, h + lip)]), _tint(wall.darkened(0.3)), edge)
 	_face(PackedVector2Array([_p3(x1, y0, h), _p3(x1, y1, h), _p3(x1, y1, h + lip), _p3(x1, y0, h + lip)]), _tint(wall.darkened(0.38)), edge)
-	_face(top, _tint(Color(0.36, 0.35, 0.34)), edge)
+	_face(top, _tint(_roofed(Color(0.36, 0.35, 0.34))), edge)
 
 func _draw_clapboard(a: Vector2, b: Vector2, h: float, color: Color) -> void:
 	if _scale * 2.0 * FOOT < 3.0:
@@ -3370,7 +3466,7 @@ func _draw_gable_roof(building: Dictionary, rect: Rect2, h: float, siding: Color
 		_draw_gable_window(Vector2(x0, y0), Vector2(x1, y0), h, rise)
 		var back: PackedVector2Array = PackedVector2Array([_p3(x0 - o, y0 - o, h - o * 0.4), _p3(x0 - o, y1 + o, h - o * 0.4), _p3(xm, y1 + o, h + rise), _p3(xm, y0 - o, h + rise)])
 		var front: PackedVector2Array = PackedVector2Array([_p3(x1 + o, y0 - o, h - o * 0.4), _p3(x1 + o, y1 + o, h - o * 0.4), _p3(xm, y1 + o, h + rise), _p3(xm, y0 - o, h + rise)])
-		_face(back, _tint(_roofed(roof.darkened(0.12)).darkened(0.06 if _snowy else 0.0)), roof_edge)
+		_face(back, _tint(_roofed(roof.darkened(0.12)).darkened(0.06 * _cover)), roof_edge)
 		_face(front, _tint(_roofed(roof.lightened(0.08))), roof_edge)
 		_draw_shingles(front, roof)
 		_draw_roof_trim(front, [front[0], front[3]], [back[0], back[3]], roof)
@@ -3385,7 +3481,7 @@ func _draw_gable_roof(building: Dictionary, rect: Rect2, h: float, siding: Color
 		_draw_gable_window(Vector2(x1, y0), Vector2(x1, y1), h, rise)
 		var back: PackedVector2Array = PackedVector2Array([_p3(x0 - o, y1 + o, h - o * 0.4), _p3(x1 + o, y1 + o, h - o * 0.4), _p3(x1 + o, ym, h + rise), _p3(x0 - o, ym, h + rise)])
 		var front: PackedVector2Array = PackedVector2Array([_p3(x0 - o, y0 - o, h - o * 0.4), _p3(x1 + o, y0 - o, h - o * 0.4), _p3(x1 + o, ym, h + rise), _p3(x0 - o, ym, h + rise)])
-		_face(back, _tint(_roofed(roof.darkened(0.12)).darkened(0.06 if _snowy else 0.0)), roof_edge)
+		_face(back, _tint(_roofed(roof.darkened(0.12)).darkened(0.06 * _cover)), roof_edge)
 		_draw_chimney(_chimneys.get(building["id"], Vector3.ZERO), h)
 		_face(front, _tint(_roofed(roof.lightened(0.08))), roof_edge)
 		_draw_shingles(front, roof)
@@ -3730,7 +3826,7 @@ func _draw_dormer(building: Dictionary, rect: Rect2, h: float, rise: float, sidi
 	var edge: Color = _tint(roof.darkened(0.35))
 	var lit: bool = _night > 0.2 and not _blackout and _anyone_awake(building["id"])
 	_face(PackedVector2Array([_on_slope(frame, u - side * (w + o), d_f - o, zt - 0.3 * FOOT), _on_slope(frame, u, d_f - o, zt + peak),
-			_on_slope(frame, u, d_p, zt + peak), _on_slope(frame, u - side * (w + o), d_e, zt - 0.3 * FOOT)]), _tint(roof.darkened(0.1)), edge)
+			_on_slope(frame, u, d_p, zt + peak), _on_slope(frame, u - side * (w + o), d_e, zt - 0.3 * FOOT)]), _tint(_roofed(roof.darkened(0.1))), edge)
 	_face(PackedVector2Array([_on_slope(frame, u + side * w, d_f, zs), _on_slope(frame, u + side * w, d_f, zt), _on_slope(frame, u + side * w, d_t, zt)]),
 			_tint(_wall_shade(siding, along * side).darkened(0.06)))
 	_face(PackedVector2Array([_on_slope(frame, u - w, d_f, zs), _on_slope(frame, u + w, d_f, zs), _on_slope(frame, u + w, d_f, zt), _on_slope(frame, u - w, d_f, zt)]),
@@ -3741,7 +3837,7 @@ func _draw_dormer(building: Dictionary, rect: Rect2, h: float, rise: float, sidi
 	_outline(pane, _tint(COLOR_TRIM))
 	_face(PackedVector2Array([_on_slope(frame, u - w, d_f, zt), _on_slope(frame, u + w, d_f, zt), _on_slope(frame, u, d_f, zt + peak)]), _tint(_wall_shade(siding, out)))
 	_face(PackedVector2Array([_on_slope(frame, u + side * (w + o), d_f - o, zt - 0.3 * FOOT), _on_slope(frame, u, d_f - o, zt + peak),
-			_on_slope(frame, u, d_p, zt + peak), _on_slope(frame, u + side * (w + o), d_e, zt - 0.3 * FOOT)]), _tint(roof.lightened(0.1)), edge)
+			_on_slope(frame, u, d_p, zt + peak), _on_slope(frame, u + side * (w + o), d_e, zt - 0.3 * FOOT)]), _tint(_roofed(roof.lightened(0.1))), edge)
 	_cv.draw_polyline(PackedVector2Array([_on_slope(frame, u - w - o, d_f - o, zt - 0.3 * FOOT), _on_slope(frame, u, d_f - o, zt + peak),
 			_on_slope(frame, u + w + o, d_f - o, zt - 0.3 * FOOT)]), _tint(COLOR_TRIM), maxf(1.0, 0.28 * FOOT * _scale), true)
 
@@ -4259,6 +4355,10 @@ func _draw_car(car: Dictionary) -> void:
 	var cx: float = hx * 0.5 if car["along_x"] else hx * 0.9
 	var cy: float = hy * 0.9 if car["along_x"] else hy * 0.5
 	_draw_box(x - cx - (FOOT if car["along_x"] else 0.0), y - cy, x + cx - (FOOT if car["along_x"] else 0.0), y + cy, 3.4 * FOOT, 5.0 * FOOT, Color(0.96, 0.95, 0.90))
+	if _snowy:
+		# Snow on the roof, as deep as it lies.
+		var back: float = FOOT if car["along_x"] else 0.0
+		_draw_box(x - cx - back, y - cy, x + cx - back, y + cy, 5.0 * FOOT, 5.0 * FOOT + clampf(float(_depth) * 0.12, 1.5, 14.0), SNOW)
 	# Wheels.
 	for along: float in [-0.6, 0.6]:
 		var wx: float = x + (hx * along if car["along_x"] else hx)
@@ -4282,6 +4382,9 @@ func _draw_fence(index: int) -> void:
 		pickets.append(_p3(p.x, p.y, height))
 		at += step
 	_cv.draw_line(_p3(a.x, a.y, height * 0.7), _p3(b.x, b.y, height * 0.7), _tint(COLOR_FENCE.darkened(0.25)), maxf(1.0, 0.25 * FOOT * _scale))
+	if _depth >= 10:
+		# Snow heaped along the foot of the fence.
+		_cv.draw_line(_p3(a.x, a.y, height * 0.10), _p3(b.x, b.y, height * 0.10), _tint(SNOW), clampf(float(_depth) * 0.11, 2.0, 20.0) * _scale)
 	if pickets.size() >= 2:
 		_cv.draw_multiline(pickets, _tint(COLOR_FENCE), maxf(1.0, 0.3 * FOOT * _scale))
 
@@ -4378,6 +4481,7 @@ func _draw_smoke() -> void:
 func _draw_cloud_shadows() -> void:
 	var minute: float = float(simulation.clock.minute_of_day)
 	var day: float = clampf((minute - 420.0) / 60.0, 0.0, 1.0) * clampf((1080.0 - minute) / 60.0, 0.0, 1.0)
+	day *= 1.0 - _grey
 	if day <= 0.01:
 		return
 	var seconds: float = float(Time.get_ticks_msec()) / 1000.0
@@ -4462,35 +4566,47 @@ func _draw_table(at: Vector2, cloth: Color) -> void:
 		_ellipse(_pv(at + x * (float(index) / 2.5 - 0.8) + y * (0.4 if index % 2 == 0 else -0.4), 2.7 * FOOT), 0.42 * FOOT * _scale, 0.6, _tint([Color.WHITE, Color(0.93, 0.76, 0.34), Color(0.98, 0.94, 0.82)][index % 3]))
 
 
-## Now and then a few small birds cross the sky by day.
-## Rain driven across the street by the wind.
-func _draw_rain() -> void:
+## Rain: in an ordinary fall nearly straight down, in a storm driven by the
+## wind. Drops are spread over the whole map, whatever its size.
+func _draw_rain(strength: int, wind: float) -> void:
 	var now: float = float(Time.get_ticks_msec()) / 1000.0
-	var ink: Color = Color(0.85, 0.90, 0.96, 0.34)
-	for drop: int in 150:
+	var ink: Color = Color(0.88, 0.93, 0.99, 0.26 + 0.05 * float(strength))
+	var span: Vector2 = map_rect.size + Vector2(40.0, 40.0)
+	var lines: PackedVector2Array = PackedVector2Array()
+	for drop: int in int(span.x * span.y / 1000000.0 * [0.0, 70.0, 130.0, 230.0][strength]):
 		var speed: float = 620.0 + float(drop * 37 % 260)
-		var y: float = fposmod(float(drop * 97 % 733) + now * speed, map_rect.size.y + 40.0) - 20.0
-		var x: float = fposmod(float(drop * 211 % 1291) - now * speed * 0.55, map_rect.size.x + 40.0) - 20.0
+		var y: float = fposmod(float(drop * 97 % 733) / 733.0 * span.y + now * speed, span.y) - 20.0
+		var x: float = fposmod(float(drop * 211 % 1291) / 1291.0 * span.x - now * speed * wind, span.x) - 20.0
 		var at: Vector2 = map_rect.position + Vector2(x, y)
-		_cv.draw_line(at, at + Vector2(-9.0, 16.0), ink, 1.1)
+		lines.append(at)
+		lines.append(at + Vector2(-wind, 1.0) * (12.0 + 2.0 * float(strength)))
+	if lines.size() >= 2:
+		_cv.draw_multiline(lines, ink, 1.1)
 
 
 func _draw_snowfall() -> void:
 	var now: float = float(Time.get_ticks_msec()) / 1000.0
 	var flake: Color = Color(1, 1, 1, 0.85 - 0.25 * _night)
-	for index: int in 170:
-		var speed: float = 34.0 + float(index * 37 % 40)
-		var y: float = fposmod(float(index * 97 % 733) * 1.3 + now * speed, map_rect.size.y + 20.0) - 10.0
-		var x: float = fposmod(float(index * 211 % 1291) + sin(now * 0.7 + float(index)) * 16.0 - now * 9.0, map_rect.size.x + 20.0) - 10.0
+	var span: Vector2 = map_rect.size + Vector2(20.0, 20.0)
+	var wind: float = [0.0, 5.0, 12.0, 34.0][_snowing]
+	for index: int in int(span.x * span.y / 1000000.0 * [0.0, 110.0, 210.0, 380.0][_snowing]):
+		var speed: float = 34.0 + float(index * 37 % 40) + wind * 0.6
+		var y: float = fposmod(float(index * 97 % 733) / 733.0 * span.y + now * speed, span.y) - 10.0
+		var x: float = fposmod(float(index * 211 % 1291) / 1291.0 * span.x + sin(now * 0.7 + float(index)) * 16.0 - now * wind, span.x) - 10.0
 		_dot(map_rect.position + Vector2(x, y), 1.0 + float(index % 3) * 0.5, flake)
 
 
+## Whatever falls; and when it is dry, by day, now and then a few small birds.
 func _draw_birds() -> void:
 	if _stormy:
-		_draw_rain()
+		_draw_rain(3, 0.55)
 		return
-	if _snowing:
+	if _raining > 0:
+		_draw_rain(_raining, 0.10 * float(_raining))
+		return
+	if _snowing > 0:
 		_draw_snowfall()
+		return
 	if _night > 0.3:
 		return
 	var now: int = Time.get_ticks_msec()
@@ -4768,7 +4884,38 @@ func _pose_of(person: Dictionary, now: int) -> int:
 	var needs: Dictionary = person["needs"]
 	var least: int = mini(mini(int(needs["hunger"]), int(needs["rest"])), mini(int(needs["company"]), int(needs["fun"])))
 	var mood: int = 2 if least < Records.NEED_MAX / 5 else (1 if least < Records.NEED_MAX / 2 else 0)
-	return ((mood * 4 + facing) * 4 + pose) * 16 + step
+	return (((mood + 3 * int(_under_umbrella(person, pose))) * 4 + facing) * 4 + pose) * 16 + step
+
+
+## Whether someone holds an umbrella: out in the rain, and not sitting.
+func _under_umbrella(person: Dictionary, pose: int) -> bool:
+	return (_raining > 0 or _stormy) and pose != POSE_SIT and SimDate.age_on(person["birth_day"], simulation.clock.day_index) >= 5
+
+
+const UMBRELLAS: Array[Color] = [Color(0.17, 0.18, 0.22), Color(0.24, 0.30, 0.42), Color(0.55, 0.20, 0.20), Color(0.22, 0.38, 0.32), Color(0.17, 0.18, 0.22)]
+
+
+## An open umbrella over a head: a scalloped canopy, its ribs and its handle.
+func _draw_umbrella(canvas: CanvasItem, person_id: String, feet: Vector2, h: float, facing: float) -> void:
+	var cloth: Color = UMBRELLAS[_id_hash(person_id) % UMBRELLAS.size()]
+	var lean: float = 0.07 * h * signf(facing)
+	var top: Vector2 = feet + Vector2(lean, -h * 1.30)
+	var half: float = h * 0.36
+	var rim: float = top.y + h * 0.22
+	var dome: PackedVector2Array = PackedVector2Array()
+	for step: int in 13:
+		var turn: float = PI + PI * float(step) / 12.0
+		dome.append(Vector2(top.x + cos(turn) * half, rim + sin(turn) * h * 0.22))
+	for scallop: int in 4:
+		var right: float = top.x + half - half * 0.5 * float(scallop)
+		dome.append(Vector2(right - half * 0.25, rim - h * 0.035))
+		if scallop < 3:
+			dome.append(Vector2(right - half * 0.5, rim))
+	canvas.draw_colored_polygon(dome, cloth)
+	for rib: float in [-0.5, 0.0, 0.5]:
+		canvas.draw_line(top, Vector2(top.x + half * rib, rim - h * 0.004), Color(cloth.lightened(0.22), 0.8), maxf(0.8, h * 0.012), true)
+	dome.append(dome[0])
+	canvas.draw_polyline(dome, Color(INK, 0.75), maxf(0.8, h * 0.014), true)
 
 
 func _show_pose(figure: Figure, pose: int, mine: bool, light: Color) -> void:
@@ -4828,7 +4975,7 @@ func _draw_pose(canvas: CanvasItem, person_id: String, pose: int, feet: Vector2,
 	@warning_ignore("integer_division")
 	var facing: float = [-0.9, -0.3, 0.3, 0.9][pose / 64 % 4]
 	@warning_ignore("integer_division")
-	var mood: String = MOODS[pose / 256]
+	var mood: String = MOODS[pose / 256 % 3]
 	var who: Dictionary = _subjects[person_id]
 	var h: float = _figure_baked
 	if with_ground:
@@ -4841,7 +4988,12 @@ func _draw_pose(canvas: CanvasItem, person_id: String, pose: int, feet: Vector2,
 		phase = TAU * float(step) / float(WALK_FRAMES)
 	elif kind == POSE_WAVE:
 		phase = PI * 0.5 * float(step)
+	var tall: float = h * FigureArt.height_factor(who["sex"], who["age"])
+	if pose >= 768:
+		canvas.draw_line(feet + Vector2(0.07 * tall * signf(facing), -tall * 1.30), feet + Vector2(0.16 * tall * signf(facing), -tall * 0.52), Color(0.30, 0.22, 0.16), maxf(1.0, tall * 0.022), true)
 	FigureArt.figure(canvas, feet, h, who, POSE_WORDS[kind], phase, facing, mood)
+	if pose >= 768:
+		_draw_umbrella(canvas, person_id, feet, tall, facing)
 
 
 func _paint_pose(canvas: CanvasItem, person_id: String, pose: int) -> void:
@@ -4911,6 +5063,8 @@ func _head_top(person_id: String) -> Vector2:
 	var action: Dictionary = simulation.state.people[person_id]["action"]
 	if not action.is_empty() and action["kind"] == "sit_out" and not _walkers.has(person_id):
 		tall *= 0.84
+	elif _under_umbrella(simulation.state.people[person_id], POSE_STAND):
+		tall *= 1.27
 	return (_screen_positions[person_id] as Vector2) - Vector2(0, _figure_height * tall * 1.04)
 
 

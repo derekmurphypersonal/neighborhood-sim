@@ -46,6 +46,8 @@ var input_log: Array = []
 var trails: Dictionary = {}
 ## What today holds (history.gd), worked out from the data; not state.
 var day_info: Dictionary = {}
+## The weather of days already worked out (weather.gd), by day; not state.
+var weather_days: Dictionary = {}
 
 
 func _init(loaded_world: Dictionary) -> void:

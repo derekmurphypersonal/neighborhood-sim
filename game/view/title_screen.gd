@@ -32,7 +32,8 @@ const ROOFS: Array[Color] = [Color("#3B3550"), Color("#4A3A44"), Color("#323E4C"
 const LIT: Color = Color(1.0, 0.82, 0.48)
 const STAR_COUNT: int = 70
 const FIREFLY_COUNT: int = 14
-const BUILD_LINE: String = "M1-E preview build"
+const FENCE_STEP: float = 14.0
+const BUILD_LINE: String = "M2 preview build"
 const INTRO_TITLE_SECONDS: float = 1.5
 const INTRO_PART_SECONDS: float = 0.7
 ## How far each layer moves with the slow sway, as a share of the houses'
@@ -304,7 +305,7 @@ func _build_ui() -> void:
 func fit() -> void:
 	_column.position = Vector2(92, 92 + (Look.screen.y - VIEW_SIZE.y) * 0.4)
 	_place_badge.position = Vector2(92, Look.screen.y - 56)
-	_build_note.position = Look.screen - Vector2(364, 46)
+	_build_note.position = Look.screen - Vector2(364, 32)
 
 
 ## The words and the picture inside Continue, laid over the button.
@@ -469,8 +470,8 @@ func _draw_ground(drift: float) -> void:
 	_gradient(GROUND_Y + 28, GROUND_Y + 50, Color("#6F6E78"), Color("#5E5D68"))
 	draw_rect(Rect2(0, GROUND_Y + 50, VIEW_SIZE.x, 5), Color("#8A8790"))
 	_gradient(GROUND_Y + 55, VIEW_SIZE.y, Color("#2A2B35"), Color("#1D1E27"))
-	for dash: int in 14:
-		var x: float = fposmod(dash * 110.0 + drift * 1.4, VIEW_SIZE.x + 110.0) - 60.0
+	for dash: int in 13:
+		var x: float = dash * 110.0 - 80.0 + drift * 1.4
 		draw_rect(Rect2(x, GROUND_Y + 96, 56, 3), Color(0.85, 0.80, 0.60, 0.25))
 
 
@@ -554,13 +555,22 @@ func _draw_front_trees(drift: float) -> void:
 		draw_arc(crown, size * 0.45, -0.6, 0.5, 12, Color(1.0, 0.7, 0.45, 0.18), 3.0)
 
 
+## Where the fence's posts stand, from left to right. They are counted in whole
+## numbers: which are left out for the gaps must not hang on how a sum rounds,
+## or a post beside a gap comes and goes as the view sways.
+static func fence_posts(drift: float) -> Array[float]:
+	var found: Array[float] = []
+	var shift: float = drift * 1.2
+	for post: int in range(floori(-shift / FENCE_STEP) - 1, ceili((VIEW_SIZE.x - shift) / FENCE_STEP) + 1):
+		if posmod(post, 20) > 2:
+			found.append(float(post) * FENCE_STEP + shift)
+	return found
+
+
 func _draw_fence(drift: float) -> void:
 	var y: float = GROUND_Y + 26.0
-	var x: float = fposmod(drift * 1.2, 14.0) - 14.0
-	while x < VIEW_SIZE.x:
-		if fposmod(x - drift * 1.2, 280.0) > 40.0:
-			draw_colored_polygon(PackedVector2Array([Vector2(x, y), Vector2(x, y - 16), Vector2(x + 3, y - 20), Vector2(x + 6, y - 16), Vector2(x + 6, y)]), Color("#C9C3C6", 0.85))
-		x += 14.0
+	for x: float in fence_posts(drift):
+		draw_colored_polygon(PackedVector2Array([Vector2(x, y), Vector2(x, y - 16), Vector2(x + 3, y - 20), Vector2(x + 6, y - 16), Vector2(x + 6, y)]), Color("#C9C3C6", 0.85))
 	draw_rect(Rect2(0, y - 12, VIEW_SIZE.x, 2), Color("#C9C3C6", 0.6))
 
 

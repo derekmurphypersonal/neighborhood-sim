@@ -24,17 +24,10 @@ static func record(sim: RefCounted, event_id: String) -> Dictionary:
 
 ## The gathering on a day, or {}.
 static func on_day(sim: RefCounted, day: int) -> Dictionary:
-	var date: Dictionary = SimDate.from_day_index(day)
 	for one: Dictionary in sim.world["life"]["street_events"]:
 		var on: Dictionary = one["on"]
-		if on.get("first", "") == "snow":
-			if Weather.is_first_snow(sim, day):
-				return one
-		elif int(on["month"]) == int(date["month"]):
-			@warning_ignore("integer_division")
-			if int(on.get("day", 0)) == int(date["day"]) \
-					or (on.has("nth") and SimDate.weekday(day) == int(on["weekday"]) and (int(date["day"]) - 1) / 7 + 1 == int(on["nth"])):
-				return one
+		if Weather.is_first_snow(sim, day) if on.get("first", "") == "snow" else Weather.falls_on(on, day):
+			return one
 	return {}
 
 

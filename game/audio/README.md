@@ -17,6 +17,7 @@ Placeholder audio, all of it generated from scratch by `tools/make_audio.py` at 
 | `chime_goal.ogg` | A three-note flourish when one of the week's things to try is done |
 | `chime_payday.ogg` | A small bell "ding" after a soft knock, for your household's payday |
 | `ambience_night.ogg` | A 24-second seamless loop: three synthesized crickets (pulsed sine tones around 4 to 5 kHz, each at its own chirp rate) over a quieter, darker air bed |
+| `ambience_rain.ogg` | A 24-second seamless loop: soft filtered noise with single synthesized drops, heard while it rains in the game |
 
 The ambience follows the in-game time of day, read from the simulation clock: the day loop is full from 06:30 to 18:30, crossfades to the night loop through dusk (18:30 to 20:30) and back through dawn (04:30 to 06:30). It plays under the music and is switched with the chimes and interface sounds by the "Sounds" button (and follows the Sounds volume); the music has its own button and volume.
 

@@ -155,7 +155,7 @@ func _curtain(layer: CanvasLayer, color: Color) -> ColorRect:
 
 
 func _process(delta: float) -> void:
-	sounds.follow(screen.simulation.clock.minute_of_day if screen != null else -1, delta)
+	sounds.follow(screen.simulation.clock.minute_of_day if screen != null else -1, delta, screen.rain_heard() if screen != null else 0.0)
 
 
 func _unhandled_key_input(event: InputEvent) -> void:

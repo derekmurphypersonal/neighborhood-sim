@@ -6,6 +6,7 @@ const SimDate := preload("res://sim/clock/sim_date.gd")
 const Records := preload("res://sim/state/records.gd")
 const WeekSummary := preload("res://sim/reports/week_summary.gd")
 const History := preload("res://sim/systems/history.gd")
+const Weather := preload("res://sim/systems/weather.gd")
 const Confidences := preload("res://sim/systems/confidences.gd")
 const StreetEvents := preload("res://sim/systems/street_events.gd")
 const FamilyLife := preload("res://sim/systems/family_life.gd")
@@ -464,6 +465,27 @@ const MONTH_NAMES: Array[String] = [
 static func long_date(day_index: int) -> String:
 	var date: Dictionary = SimDate.from_day_index(day_index)
 	return "%s %d %s %d" % [SimDate.weekday_name(day_index), date["day"], MONTH_NAMES[int(date["month"]) - 1], date["year"]]
+
+
+## The weather now in a few words ("Heavy rain", "Snow · 4 inches lying"), or
+## "" on a street without weather.
+static func weather(sim: RefCounted) -> String:
+	if sim.state.life.is_empty():
+		return ""
+	if History.is_now(sim, "stay_in"):
+		return "A great storm"
+	var rain: int = Weather.rain_now(sim)
+	var snow: int = Weather.snow_now(sim)
+	var words: String = "Cloudy" if Weather.cloud(sim) >= 60 else "Clear"
+	if rain > 0:
+		words = ["", "Light rain", "Rain", "Heavy rain"][rain]
+	elif snow > 0:
+		words = ["", "Light snow", "Snow", "Heavy snow"][snow]
+	var deep: int = Weather.depth(sim)
+	if deep >= 2:
+		@warning_ignore("integer_division")
+		words += " · " + ("a dusting" if deep < 10 else ("an inch lying" if deep < 20 else "%d inches lying" % (deep / 10)))
+	return words
 
 
 ## "Tuesday 4 April 1950, 6:00 pm": a moment in the game, for the saved game.

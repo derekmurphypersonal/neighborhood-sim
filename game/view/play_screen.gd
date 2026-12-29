@@ -56,6 +56,7 @@ const Footpaths := preload("res://sim/world/footpaths.gd")
 const Skip := preload("res://sim/systems/skip.gd")
 const WhileAway := preload("res://sim/reports/while_away.gd")
 const History := preload("res://sim/systems/history.gd")
+const Weather := preload("res://sim/systems/weather.gd")
 
 const MAX_TICKS_PER_FRAME: int = 240
 ## While time is passed over, how long each frame may spend simulating.
@@ -250,7 +251,7 @@ func _build() -> void:
 	_veil_day.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_veil.add_child(_veil_day)
 	skip_card = SkipCard.new()
-	skip_card.position = Vector2(12, 78)
+	skip_card.position = Vector2(12, 90)
 	_root.add_child(skip_card)
 	skip_card.setup()
 	skip_card.skip_chosen.connect(start_skip)
@@ -503,6 +504,12 @@ func _ask_or_tell() -> void:
 			_news_due.erase(event_id)
 			show_news(event_id)
 			return
+
+
+## How loud the rain is, 0 to 1: softer from indoors.
+func rain_heard() -> float:
+	var rain: int = 3 if History.is_now(simulation, "stay_in") else Weather.rain_now(simulation)
+	return [0.0, 0.45, 0.7, 1.0][rain] * (0.45 if simulation.state.main_character().get("at", "") == Records.AT_INSIDE else 1.0)
 
 
 func show_news(event_id: String) -> void:

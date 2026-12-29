@@ -37,6 +37,11 @@ const CHIME_GAP_MS: int = 450
 const AMBIENCE_DAY_FILE: String = "ambience_day.ogg"
 const AMBIENCE_NIGHT_FILE: String = "ambience_night.ogg"
 const AMBIENCE_VOLUME_DB: float = -19.0
+## Rain takes the place of the birds and crickets while it falls; it is heard
+## softly from indoors, and comes and goes over a second or two.
+const AMBIENCE_RAIN_FILE: String = "ambience_rain.ogg"
+const RAIN_VOLUME_DB: float = -15.0
+const RAIN_FADE_PER_SECOND: float = 0.6
 const DAWN_START: int = 270
 const DAWN_END: int = 390
 const DUSK_START: int = 1110
@@ -63,15 +68,20 @@ var _sfx: Dictionary = {}
 var _sfx_last_ms: Dictionary = {}
 var _ambience_day: AudioStreamPlayer
 var _ambience_night: AudioStreamPlayer
+var _ambience_rain: AudioStreamPlayer
+## How loud the rain is heard now, 0 to 1.
+var _rain: float = 0.0
 var _last_chime_ms: int = 0
 ## The game's time of day in minutes, or -1 when no game is on screen.
 var _minute: int = -1
 
 
-## To be called every frame with the game's time of day, or -1 for none.
-func follow(minute_of_day: int, delta: float) -> void:
+## To be called every frame with the game's time of day, or -1 for none, and
+## how hard it rains, 0 to 1.
+func follow(minute_of_day: int, delta: float, rain: float = 0.0) -> void:
+	_rain = move_toward(_rain, rain if minute_of_day >= 0 else 0.0, delta * RAIN_FADE_PER_SECOND)
 	if _minute >= 0 and minute_of_day < 0:
-		for player: AudioStreamPlayer in [_ambience_day, _ambience_night]:
+		for player: AudioStreamPlayer in [_ambience_day, _ambience_night, _ambience_rain]:
 			if player != null:
 				player.volume_db = SILENT_DB
 	_minute = minute_of_day
@@ -92,6 +102,7 @@ func setup(start_playing: bool) -> void:
 			_sfx[entry[0]] = effect
 	_ambience_day = _player(AMBIENCE_DAY_FILE, SILENT_DB, SOUNDS_BUS)
 	_ambience_night = _player(AMBIENCE_NIGHT_FILE, SILENT_DB, SOUNDS_BUS)
+	_ambience_rain = _player(AMBIENCE_RAIN_FILE, SILENT_DB, SOUNDS_BUS)
 	apply_volumes()
 	for player: AudioStreamPlayer in [_music, _music_evening]:
 		if player != null:
@@ -102,7 +113,7 @@ func setup(start_playing: bool) -> void:
 	if _music == null and _music_evening == null:
 		music_on = false
 	_mix_music(0.0)
-	for player: AudioStreamPlayer in [_ambience_day, _ambience_night]:
+	for player: AudioStreamPlayer in [_ambience_day, _ambience_night, _ambience_rain]:
 		if player != null:
 			(player.stream as AudioStreamOggVorbis).loop = true
 			if start_playing:
@@ -169,7 +180,7 @@ func set_sound(on: bool) -> void:
 	if on and sound_volume <= 0.0:
 		sound_volume = 0.5
 		apply_volumes()
-	for player: AudioStreamPlayer in [_ambience_day, _ambience_night]:
+	for player: AudioStreamPlayer in [_ambience_day, _ambience_night, _ambience_rain]:
 		if player != null:
 			player.stream_paused = not on
 			if on and not player.playing:
@@ -195,13 +206,15 @@ static func day_share(minute_of_day: int) -> float:
 func _mix_ambience() -> void:
 	if _ambience_day == null or _ambience_night == null or _minute < 0:
 		return
+	if _ambience_rain != null:
+		_ambience_rain.volume_db = _level_db(RAIN_VOLUME_DB, _rain) if sound_on else SILENT_DB
 	if not sound_on:
 		_ambience_day.volume_db = SILENT_DB
 		_ambience_night.volume_db = SILENT_DB
 		return
 	var share: float = day_share(_minute)
-	_ambience_day.volume_db = _ambience_db(sin(share * PI * 0.5))
-	_ambience_night.volume_db = _ambience_db(cos(share * PI * 0.5))
+	_ambience_day.volume_db = _ambience_db(sin(share * PI * 0.5) * (1.0 - 0.85 * _rain))
+	_ambience_night.volume_db = _ambience_db(cos(share * PI * 0.5) * (1.0 - 0.85 * _rain))
 
 
 static func _ambience_db(gain: float) -> float:
@@ -285,7 +298,7 @@ func watch_button(node: Node) -> void:
 ## piece that does not loop, or a mix that does not follow the clock.
 func problems() -> Array[String]:
 	var found: Array[String] = []
-	var all: Array[Array] = [["day music", _music], ["evening music", _music_evening], ["day ambience", _ambience_day], ["night ambience", _ambience_night]]
+	var all: Array[Array] = [["day music", _music], ["evening music", _music_evening], ["day ambience", _ambience_day], ["night ambience", _ambience_night], ["rain", _ambience_rain]]
 	for entry: Array in all:
 		if entry[1] != null and not ((entry[1] as AudioStreamPlayer).stream as AudioStreamOggVorbis).loop:
 			found.append("%s is not set to loop" % entry[0])
