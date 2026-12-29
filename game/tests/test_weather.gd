@@ -144,7 +144,7 @@ func test_title_fence_posts_do_not_flicker() -> void:
 	var gap: float = 3.0 * TitleScreen.FENCE_STEP
 	for frame: int in 60 * 60:
 		var time: float = float(frame) / 60.0
-		var posts: Array[float] = TitleScreen.fence_posts(sin(time * 0.07) * 10.0 + sin(time * 0.031 + 1.3) * 4.0)
+		var posts: Array[float] = TitleScreen.fence_posts((sin(time * 0.07) * 10.0 + sin(time * 0.031 + 1.3) * 4.0) * TitleScreen.KERB_PARALLAX)
 		var steady: bool = posts[0] <= gap + TitleScreen.FENCE_STEP and posts[-1] >= 1280.0 - gap - TitleScreen.FENCE_STEP
 		for index: int in range(1, posts.size()):
 			var step: float = posts[index] - posts[index - 1]

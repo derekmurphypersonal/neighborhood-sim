@@ -40,6 +40,7 @@ const INTRO_PART_SECONDS: float = 0.7
 ## movement: distant things less, near things more.
 const FAR_PARALLAX: float = 0.35
 const CLOUD_PARALLAX: float = 0.2
+const KERB_PARALLAX: float = 1.2
 ## Each house: x of its left wall, width, wall height, and whether it has two
 ## storeys (presentation only; the shapes are invented).
 const HOUSES: Array[Vector4] = [
@@ -392,15 +393,21 @@ func _draw() -> void:
 	# A very slow sway of the whole street, like a camera breathing. Nearer
 	# layers move further than distant ones.
 	var drift: float = sin(_time * 0.07) * 10.0 + sin(_time * 0.031 + 1.3) * 4.0
+	# Each layer moves by whole pixels of the screen, all of it at once. Moved
+	# by less, every edge would cross to its next pixel at a moment of its own,
+	# and fine upright things (posts, window frames) would shimmer.
+	var pixel: float = 1.0 / maxf(enlarged * get_viewport().get_final_transform().get_scale().x, 0.01)
+	var houses: float = snappedf(drift, pixel)
+	var kerb: float = snappedf(drift * KERB_PARALLAX, pixel)
 	_draw_clouds(drift * CLOUD_PARALLAX)
 	_draw_far_trees(drift * FAR_PARALLAX)
 	_draw_ground(drift)
 	for index: int in HOUSES.size():
-		_draw_house(HOUSES[index], index, drift)
+		_draw_house(HOUSES[index], index, houses)
 	_draw_front_trees(drift)
-	_draw_fence(drift)
-	_draw_lamp(Vector2(905 + drift * 1.2, GROUND_Y + 34), 0)
-	_draw_lamp(Vector2(1240 + drift * 1.2, GROUND_Y + 34), 1)
+	_draw_fence(kerb)
+	_draw_lamp(Vector2(905 + kerb, GROUND_Y + 34), 0)
+	_draw_lamp(Vector2(1240 + kerb, GROUND_Y + 34), 1)
 	_draw_fireflies(drift)
 	_draw_vignette()
 
@@ -558,18 +565,17 @@ func _draw_front_trees(drift: float) -> void:
 ## Where the fence's posts stand, from left to right. They are counted in whole
 ## numbers: which are left out for the gaps must not hang on how a sum rounds,
 ## or a post beside a gap comes and goes as the view sways.
-static func fence_posts(drift: float) -> Array[float]:
+static func fence_posts(shift: float) -> Array[float]:
 	var found: Array[float] = []
-	var shift: float = drift * 1.2
 	for post: int in range(floori(-shift / FENCE_STEP) - 1, ceili((VIEW_SIZE.x - shift) / FENCE_STEP) + 1):
 		if posmod(post, 20) > 2:
 			found.append(float(post) * FENCE_STEP + shift)
 	return found
 
 
-func _draw_fence(drift: float) -> void:
+func _draw_fence(shift: float) -> void:
 	var y: float = GROUND_Y + 26.0
-	for x: float in fence_posts(drift):
+	for x: float in fence_posts(shift):
 		draw_colored_polygon(PackedVector2Array([Vector2(x, y), Vector2(x, y - 16), Vector2(x + 3, y - 20), Vector2(x + 6, y - 16), Vector2(x + 6, y)]), Color("#C9C3C6", 0.85))
 	draw_rect(Rect2(0, y - 12, VIEW_SIZE.x, 2), Color("#C9C3C6", 0.6))
 

@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated: 2026-12-29, by Claude (Opus 5.6). **M2 is a release candidate: [RELEASE_M2.md](RELEASE_M2.md) has what it contains and the checklist; most of what is left is Derek's (play it, check it on the Mac, confirm P-070 and P-071, answer Q-025).** P-061 to P-069 are confirmed as D-117 to D-125; older text here uses the P-numbers. **Built last (D-116):** the weather (P-070; `sim/systems/weather.gd`, `test_weather.gd`; [YEAR.md](YEAR.md) §3) and a steady fence on the title screen (whether a post was drawn hung on how a sum rounded). Not yet played by Derek. Nothing else is in progress.
+Last updated: 2026-12-29, by Claude (Opus 5.6). **M2 is a release candidate: [RELEASE_M2.md](RELEASE_M2.md) has what it contains and the checklist; most of what is left is Derek's (play it, check it on the Mac, confirm P-070 and P-071, answer Q-025).** P-061 to P-069 are confirmed as D-117 to D-125; older text here uses the P-numbers. **Built last (D-116):** the weather (P-070; `sim/systems/weather.gd`, `test_weather.gd`; [YEAR.md](YEAR.md) §3) and a steady fence on the title screen (whether a post was drawn hung on how a sum rounded; and each post crossed to its next pixel at its own moment, so the street now moves by whole pixels). Not yet played by Derek. Nothing else is in progress.
 
 This file says what is in progress and what is next. Settled matters are in [DECISIONS.md](../DECISIONS.md) and [ROADMAP.md](ROADMAP.md) and are not repeated here. Read `DECISIONS.md` first, then this.
 
