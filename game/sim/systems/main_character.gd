@@ -24,11 +24,13 @@ const HouseholdThings := preload("res://sim/systems/household_things.gd")
 const StreetEvents := preload("res://sim/systems/street_events.gd")
 const FamilyLife := preload("res://sim/systems/family_life.gd")
 const Confidences := preload("res://sim/systems/confidences.gd")
+const HouseCalls := preload("res://sim/systems/house_calls.gd")
+const GoingsOn := preload("res://sim/systems/goings_on.gd")
 
 const APPROACHES: Array[String] = ["chat", "ask", "joke"]
 const REQUESTS: Array[String] = ["groceries", "come_home", "go_out"]
 ## Activities that give way when it is time to leave for work.
-const YIELDS_TO_WORK: Array[String] = ["wait", "walk_to", "go_to", "be_inside", "be_home", "pastime", "sleep"]
+const YIELDS_TO_WORK: Array[String] = ["wait", "walk_to", "go_to", "be_inside", "be_in", "be_home", "pastime", "sleep"]
 ## What is logged about the main character, by the kind of action begun.
 const DEEDS: Dictionary = {
 	"eat": "eat", "sleep": "sleep", "pastime": "pastime", "work": "work", "be_inside": "look_around", "walk_to": "walk", "go_to": "walk",
@@ -61,9 +63,11 @@ static func adopt(sim: RefCounted) -> String:
 	var household: Dictionary = sim.state.households[sim.state.player_household_id()]
 	var chosen: String = household["member_ids"][0]
 	for member_id: String in household["member_ids"]:
-		if SimDate.age_on(sim.state.people[member_id]["birth_day"], sim.clock.day_index) >= int(sim.tuning["adult_min_age"]):
+		if sim.state.people[member_id]["role"] == "self":
 			chosen = member_id
 			break
+		if SimDate.age_on(sim.state.people[chosen]["birth_day"], sim.clock.day_index) < int(sim.tuning["adult_min_age"]):
+			chosen = member_id
 	sim.state.main_character_id = chosen
 	# Orders used to wait in a line; the main character's act at once.
 	sim.state.people[chosen]["orders"] = []
@@ -99,10 +103,19 @@ static func refusal(sim: RefCounted, person_id: String, order: Dictionary) -> St
 			if Vector2(person["x"], person["y"]).distance_to(Vector2(order["x"], order["y"])) > float(sim.tuning["walk_inches_per_minute"]):
 				return "That is too far for a step."
 		"stand_in":
-			if person["at"] != Records.AT_INSIDE or person["place_id"] != home:
-				return "You're not at home."
-			if not sim.area.has_interior(home) or not sim.area.interiors[home]["rooms"].has(order.get("room_id", "")):
-				return "No such room at home."
+			if person["at"] != Records.AT_INSIDE:
+				return "You're not indoors."
+			var here: String = person["place_id"]
+			if not sim.area.has_interior(here) or not sim.area.interiors[here]["rooms"].has(order.get("room_id", "")):
+				return "No such room here."
+			if here != home:
+				return private(sim, here, order["room_id"])
+		"go_in":
+			return HouseCalls.refusal(sim, str(order.get("place_id", "")))
+		"have_cup":
+			return HouseCalls.cup_refusal(sim)
+		"look_in":
+			return GoingsOn.join_refusal(sim)
 		"step_out":
 			if person["at"] != Records.AT_INSIDE:
 				return "You're outside already."
@@ -179,6 +192,9 @@ static func give(sim: RefCounted, order: Dictionary) -> void:
 			# An invitation for this very minute (visits.gd); nobody holds them up.
 			sim.state.people[order["other_id"]]["action"] = {}
 			sim.state.invitation = Records.new_invitation(order["other_id"], person["id"], person["household_id"], sim.clock.abs_minute())
+			return
+		"have_cup":
+			HouseCalls.have_cup(sim)
 			return
 		"ask":
 			_ask(sim, person, sim.state.people[order["other_id"]], order["request"])
@@ -280,6 +296,10 @@ static func _action_for(sim: RefCounted, person: Dictionary, order: Dictionary) 
 	match kind:
 		"join":
 			return StreetEvents.going_along(sim, person, "player")
+		"look_in":
+			return GoingsOn.going_over(sim, person)
+		"go_in":
+			return HouseCalls.going_in(sim, order["place_id"])
 		"walk_to":
 			var walk: Dictionary = Records.new_action("walk_to", "player", Records.AT_OUTSIDE, "")
 			var goal: Array = Footpaths.clear_point(sim.area, int(order["x"]), int(order["y"]))
@@ -465,6 +485,16 @@ static func _ask_in_refusal(sim: RefCounted, person: Dictionary, other_id: Strin
 	return Visits.invite_refusal(sim, person, other_id)
 
 
+## Rooms in other people's buildings one does not walk into, in words, or "".
+static func private(sim: RefCounted, building_id: String, room_id: String) -> String:
+	var kind: String = sim.area.interiors[building_id]["rooms"][room_id]["kind"]
+	if kind.begins_with("bedroom") or kind == "bath":
+		return "That's their bedroom. You'd better not."
+	if kind == "stockroom" or kind == "back_room":
+		return "That's for whoever keeps the store."
+	return ""
+
+
 ## True for a neighbor who has walked up to the player's home to call.
 static func is_at_your_door(sim: RefCounted, person_id: String) -> bool:
 	if not sim.state.people.has(person_id):
@@ -566,6 +596,9 @@ static func give_way(sim: RefCounted, person: Dictionary) -> void:
 			_failed(sim, person, {"place_id": action["place_id"], "reason": "closed"})
 		person["action"] = {}
 		return
+	if action["started"] and action["where"] == Records.AT_INSIDE and HouseCalls.must_leave(sim, person):
+		person["action"] = {}  # choose() sees them out
+		return
 	if not action["started"] or not YIELDS_TO_WORK.has(action["kind"]):
 		return
 	if action["kind"] == "wait" and action["source"] != "player":
@@ -589,7 +622,7 @@ static func choose(sim: RefCounted, person: Dictionary) -> Dictionary:
 		return pressing
 	if person["at"] == Records.AT_OFFMAP:
 		return _go_home(home)
-	if person["at"] == Records.AT_INSIDE and person["place_id"] != home and _closed(sim, person["place_id"]) != "":
+	if HouseCalls.must_leave(sim, person):
 		var out: Dictionary = Records.new_action("go_to", "idle", Records.AT_OUTSIDE, person["place_id"])
 		var front: Array = sim.area.front_of(person["place_id"])
 		out["tx"] = front[0]
@@ -659,7 +692,7 @@ static func pursue(sim: RefCounted, person: Dictionary, action: Dictionary) -> v
 	var goal: Array = []
 	if other["at"] == Records.AT_OUTSIDE:
 		goal = _beside(sim, person, other)
-	elif other["place_id"] == _home(sim) or sim.area.is_institution(other["place_id"]):
+	elif other["place_id"] == _home(sim) or sim.area.is_institution(other["place_id"]) or (person["at"] == Records.AT_INSIDE and person["place_id"] == other["place_id"]):
 		enter = other["place_id"]
 		goal = sim.area.door_of(enter)
 	else:

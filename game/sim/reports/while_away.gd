@@ -31,7 +31,7 @@ static func facts(sim: RefCounted, first_event: int, from_day: int) -> Dictionar
 		"from_day": from_day, "to_day": sim.clock.day_index, "family": [], "street": [], "news": [],
 		"moments": [], "saved_cents": 0, "put_by_cents": 0, "ahead": false,
 	}
-	var seen: Dictionary = {"meals": [], "came": {}, "guests": {}, "talks": {}, "met": [], "together": 0, "work": 0}
+	var seen: Dictionary = {"meals": [], "came": {}, "guests": {}, "talks": {}, "met": [], "together": 0, "work": 0, "incidents": []}
 	for event: Dictionary in sim.state.event_log.slice(first_event):
 		var type: String = event["type"]
 		var ours: bool = event.get("household_id", "") == home \
@@ -54,6 +54,8 @@ static func facts(sim: RefCounted, first_event: int, from_day: int) -> Dictionar
 			made["street"].append(event)
 		elif type == "joined_in":
 			made["family"].append(event)
+		elif type == "incident_over":
+			seen["incidents"].append(event)
 		elif type == "friend_came":
 			if event["reason"] == "meals":
 				seen["meals"].append(event["person_id"])
@@ -78,6 +80,8 @@ static func facts(sim: RefCounted, first_event: int, from_day: int) -> Dictionar
 				made["family"].append(event)
 			elif not FAMILY_ONLY.has(type):
 				made["street"].append(event)
+	# The last few of the small things that went on along the street.
+	made["street"].append_array((seen["incidents"] as Array).slice(-MOST_INCIDENTS))
 	made["moments"] = _moments(seen)
 	return made
 
@@ -103,6 +107,10 @@ static func _moments(seen: Dictionary) -> Array:
 	if int(seen["work"]) >= OFTEN:
 		found.append({"kind": "work", "person_ids": [], "count": seen["work"]})
 	return found.slice(0, MOST_MOMENTS)
+
+
+## How many of the incidents nobody took a hand in are told of (P-074).
+const MOST_INCIDENTS: int = 3
 
 
 static func _most(counts: Dictionary) -> String:

@@ -70,7 +70,7 @@ static func load_world(scenario_id: String) -> Dictionary:
 	var world: Dictionary = {
 		"scenario": {}, "area": null, "schedules": {}, "tuning": {}, "jobs": {},
 		"story": {"chapter": {}, "steps": [], "suggestions": [], "free_time": {}},
-		"life": {"happenings": [], "favors": [], "requests": [], "suppers": [], "things": [], "street_events": [], "inner": {"interest": [], "worry": [], "hope": []}, "newcomers": [], "baby_names": {}}, "timeline": [],
+		"life": {"happenings": [], "favors": [], "requests": [], "suppers": [], "things": [], "street_events": [], "incidents": [], "arcs": [], "pastimes": [], "room_notes": {}, "inner": {"interest": [], "worry": [], "hope": []}, "newcomers": [], "baby_names": {}}, "timeline": [],
 		"households": [], "persons": [], "fingerprints": {}, "errors": [],
 	}
 	var root: String = DataFiles.data_root()
@@ -125,6 +125,10 @@ static func load_world(scenario_id: String) -> Dictionary:
 					"thing": world["life"]["things"].append(record)
 					"street_event": world["life"]["street_events"].append(record)
 					"favor": world["life"]["favors"].append(record)
+					"incident": world["life"]["incidents"].append(record)
+					"arc": world["life"]["arcs"].append(record)
+					"pastime": world["life"]["pastimes"].append(record)
+					"room_notes": world["life"]["room_notes"][record["kind"]] = record["lines"]
 					"newcomers": world["life"]["newcomers"].append(record)
 					"baby_names": world["life"]["baby_names"] = record
 	if str(world["scenario"].get("timeline", "")) != "":

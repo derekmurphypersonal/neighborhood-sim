@@ -8,6 +8,7 @@ const People := preload("res://view/people.gd")
 const SimDate := preload("res://sim/clock/sim_date.gd")
 const HouseholdThings := preload("res://sim/systems/household_things.gd")
 const Life := preload("res://sim/systems/life.gd")
+const GoingsOn := preload("res://sim/systems/goings_on.gd")
 
 
 ## {title, text, answers: [[id, label, hint, reason]]} for the waiting
@@ -37,7 +38,7 @@ static func _worded(sim: RefCounted, choice: Dictionary) -> Dictionary:
 			var answers: Dictionary = {}
 			for option: Dictionary in record["options"]:
 				answers[option["id"]] = [fill(sim, choice, option["label"]), fill(sim, choice, option["hint"])]
-			return {"title": record["title"], "text": fill(sim, choice, record["text"]), "answers": answers}
+			return {"title": fill(sim, choice, record["title"]), "text": fill(sim, choice, record["text"]), "answers": answers}
 		"ill":
 			return {"title": "%s unwell" % ("You're" if me else who + " is"),
 				"text": "%s woken up with a fever. It will pass, sooner with rest." % ("You've" if me else who + " has"), "answers": {
@@ -89,7 +90,31 @@ static func fill(sim: RefCounted, choice: Dictionary, text: String) -> String:
 	var neighbor: String = Describe.given_name(sim, choice["other_id"]) if choice["other_id"] != "" else ""
 	var child: String = Describe.given_name(sim, choice["person_id"]) if choice["person_id"] != me else ""
 	var friend: String = Describe.given_name(sim, choice["friend_id"]) if choice.get("friend_id", "") != "" else ""
-	return text.replace("{neighbor}", neighbor).replace("{child}", child).replace("{member}", child).replace("{friend}", friend)
+	var second: String = Describe.given_name(sim, choice["second_id"]) if choice.get("second_id", "") != "" else "Someone"
+	return text.replace("{second}", second).replace("{neighbor}", neighbor).replace("{child}", child).replace("{member}", child).replace("{friend}", friend)
+
+
+## An incident as it is seen, or as it ended by itself.
+static func incident(sim: RefCounted, entry: Dictionary, which: String) -> String:
+	var record: Dictionary = GoingsOn.incident(sim.world, entry["incident_id"])
+	if record.is_empty():
+		return "Something went on along the street."
+	var text: String = record["seen"] if which == "seen" else record["alone"]["text"]
+	var second: String = Describe.given_name(sim, entry["second_id"]) if entry["second_id"] != "" else "Someone"
+	return text.replace("{neighbor}", Describe.given_name(sim, entry["person_id"])).replace("{second}", second)
+
+
+## The incident going on now, as it is seen.
+static func seen(sim: RefCounted, one: Dictionary) -> String:
+	return incident(sim, {"incident_id": one["id"], "person_id": one["a"], "second_id": one["b"]}, "seen")
+
+
+## Something to notice in a room: the same all week.
+static func room_note(sim: RefCounted, building_id: String, room_id: String) -> String:
+	var kind: String = sim.area.interiors[building_id]["rooms"][room_id]["kind"]
+	var lines: Array = sim.world["life"]["room_notes"].get(kind, [])
+	@warning_ignore("integer_division")
+	return "" if lines.is_empty() else str(lines[absi((building_id + room_id + str(sim.clock.day_index / 7)).hash()) % lines.size()])
 
 
 ## How an everyday happening turned out.

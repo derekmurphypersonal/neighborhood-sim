@@ -16,6 +16,8 @@ const TIPS: Dictionary = {
 	"talk": "People differ. Some love a joke, some like to be asked about themselves. What you learn about someone gives you more to talk about next time.",
 	"hello": "Neighbors say hello as you pass. Stop and talk if you like: friends are made by what you do, not by waiting.",
 	"payday": "Wages come in on Friday for the days worked, and the rent and any bills go out on Monday.",
+	"mark": "A \"!\" means something is going on. Click it to go and see, and perhaps take a hand in it. Or leave them to it: it will end by itself.",
+	"inside": "This is what it's like inside. Click a room to see what you can do there, the people to talk with them, and the door to go out.",
 	"night": "You go to bed by yourself when it's late. Once you're asleep, press \"Skip ahead\".",
 }
 ## The bubble's lower right corner, from the screen's: above the row of buttons.

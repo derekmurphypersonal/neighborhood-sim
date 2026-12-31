@@ -18,6 +18,8 @@ const MainCharacter := preload("res://sim/systems/main_character.gd")
 const Life := preload("res://sim/systems/life.gd")
 const History := preload("res://sim/systems/history.gd")
 const Weather := preload("res://sim/systems/weather.gd")
+const HouseCalls := preload("res://sim/systems/house_calls.gd")
+const Pastimes := preload("res://sim/systems/pastimes.gd")
 const Footpaths := preload("res://sim/world/footpaths.gd")
 
 const MINUTES_PER_DAY: int = 1440
@@ -25,7 +27,7 @@ const MINUTES_PER_DAY: int = 1440
 ## interior. Actions not listed here have no particular room.
 const ROOM_FOR: Dictionary = {"eat": "kitchen", "sleep": "bedroom", "be_home": "living", "pastime": "living", "together": "living"}
 ## What people do outdoors only when it is dry.
-const FAIR_WEATHER: Array[String] = ["sit_out", "visit", "play"]
+const FAIR_WEATHER: Array[String] = ["sit_out", "visit", "play", "potter"]
 ## What a person does when the player sends them to a room of a given kind.
 const ACTION_IN_ROOM: Dictionary = {"kitchen": "eat", "bedroom": "sleep", "living": "pastime"}
 
@@ -38,6 +40,8 @@ static func step(sim: RefCounted, person: Dictionary) -> void:
 		_give_way(sim, person)
 	if person["action"].is_empty():
 		var chosen: Dictionary = MainCharacter.choose(sim, person) if main else _choose(sim, person)
+		if not main:
+			Pastimes.choose(sim, person, chosen)
 		if chosen["room_kind"] == "":
 			chosen["room_kind"] = ROOM_FOR.get(chosen["kind"], "")
 		person["action"] = chosen
@@ -616,6 +620,8 @@ static func _arrive(sim: RefCounted, person: Dictionary, action: Dictionary) -> 
 		MainCharacter.log_begun(sim, person, action)
 	if action["kind"] == "bring_meals":
 		Economy.deliver_meals(sim, person, action)
+	if action["kind"] == "be_in":
+		HouseCalls.arrived(sim, action["place_id"])
 	# A child come to play beside another: together if the other is still
 	# playing there on their own, otherwise just playing (D-061).
 	if action["kind"] == "play" and action["other_id"] != "":

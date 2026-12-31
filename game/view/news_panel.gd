@@ -10,7 +10,7 @@ const LINES: int = 40
 ## Logged for the story, or said at once where it matters; not news.
 const History := preload("res://sim/systems/history.gd")
 const MONEY: Array[String] = ["payday", "rent_paid", "bill_paid"]
-const NOT_NEWS: Array[String] = ["main_did", "order_failed", "choice", "greeted", "time_passed"]
+const NOT_NEWS: Array[String] = ["main_did", "order_failed", "choice", "greeted", "time_passed", "incident"]
 
 
 func _title() -> String:
@@ -30,7 +30,7 @@ func _fill() -> void:
 	var day: int = -1
 	for index: int in range(log.size() - 1, -1, -1):
 		var event: Dictionary = log[index]
-		if NOT_NEWS.has(event["type"]):
+		if NOT_NEWS.has(event["type"]) or Describe.event(_sim, event) == "":
 			continue
 		# What other households pay and earn is their own affair.
 		if MONEY.has(event["type"]) and event["household_id"] != _sim.state.player_household_id():

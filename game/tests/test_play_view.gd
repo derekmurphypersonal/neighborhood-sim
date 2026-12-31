@@ -49,7 +49,7 @@ func test_menus_use_the_storys_words() -> void:
 	check(_choice(store, "enter").is_empty(), "and nothing to look around")
 	check_eq(_choice(Choices.menu_for(simulation, "door", home), "step_outside")["label"], "Step outside", "the door")
 	simulation.advance_minutes(90)
-	check_eq(_choice(Choices.menu_for(simulation, "building", simulation.area.institution_of_kind("store")), "enter")["label"], "Look around", "once open")
+	check_eq(_choice(Choices.menu_for(simulation, "building", simulation.area.institution_of_kind("store")), "enter")["label"], "Go in", "once open")
 
 
 func test_strangers_are_talked_with_and_only_then_invited() -> void:

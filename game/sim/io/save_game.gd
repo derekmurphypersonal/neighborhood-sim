@@ -9,13 +9,14 @@ extends RefCounted
 ##
 ## THE CONTRACT
 ##   to_text(simulation)   -> the whole save document as text.
-##   restore(text, world)  -> {"ok", "error", "simulation", "changed_data"}.
+##   restore(text, world)  -> {"ok", "error", "simulation", "changed_data", "mended"}.
 ##                            The one call for turning save text back into a
 ##                            running simulation. Never crashes on bad input:
 ##                            "ok" is false, "simulation" is null and "error"
 ##                            says why.
-##   parse(text)           -> {"ok", "error", "document"}. Reads and checks
-##                            the document without building a simulation.
+##   A save of any age or version loads (D-127); see save_mender.gd.
+##   parse(text)           -> {"ok", "error", "document"}. Reads the
+##                            document without building a simulation.
 ##                            "document" is {} when "ok" is false.
 ##   Simulation.from_save(world, saved) is the low-level step restore() uses.
 ##   It takes only the document's "simulation" part, already checked by
@@ -26,15 +27,12 @@ extends RefCounted
 ## Where saves are kept is the caller's choice; nothing here assumes a folder.
 
 const Simulation := preload("res://sim/simulation.gd")
+const SaveMender := preload("res://sim/io/save_mender.gd")
 
+## Written down for whoever reads a save, and never checked: what a save
+## holds is what decides how it is read (D-127). It stays 1, so that builds from
+## before that, which did check it, can read what is written now.
 const FORMAT_VERSION: int = 1
-## Parts every save must have: the document, then its "simulation" part.
-const DOCUMENT_PARTS: Array[String] = ["format_version", "scenario_id", "fingerprints", "simulation"]
-const SIMULATION_PARTS: Dictionary = {
-	"clock": ["day_index", "minute_of_day"],
-	"rng": ["master_seed", "streams"],
-	"state": ["people", "households", "relationships", "event_log", "next_event_id", "last_abstract_day"],
-}
 
 
 static func to_text(simulation: RefCounted) -> String:
@@ -48,26 +46,24 @@ static func to_text(simulation: RefCounted) -> String:
 	return JSON.stringify(document, "", true)
 
 
-## Reads save text and checks it has every part a save needs.
+## Reads save text. All it asks for is people and the households they live in;
+## whatever else is missing has a value a new game would give it.
 static func parse(text: String) -> Dictionary:
 	var parser: JSON = JSON.new()
 	if text.strip_edges() == "" or parser.parse(text) != OK or typeof(parser.data) != TYPE_DICTIONARY:
 		return _refused("The save file is not readable.")
 	var document: Dictionary = whole_numbers(parser.data)
-	if document.get("format_version", 0) != FORMAT_VERSION:
-		return _refused("The save file is from a different save format.")
-	for part: String in DOCUMENT_PARTS:
-		if not document.has(part):
-			return _refused("The save file is incomplete: \"%s\" is missing." % part)
-	if typeof(document["simulation"]) != TYPE_DICTIONARY or typeof(document["fingerprints"]) != TYPE_DICTIONARY:
-		return _refused("The save file is damaged.")
-	var saved: Dictionary = document["simulation"]
-	for section: String in SIMULATION_PARTS:
-		if typeof(saved.get(section)) != TYPE_DICTIONARY:
-			return _refused("The save file is incomplete: \"%s\" is missing." % section)
-		for part: String in SIMULATION_PARTS[section]:
-			if not (saved[section] as Dictionary).has(part):
-				return _refused("The save file is incomplete: \"%s\" is missing." % part)
+	var saved: Variant = document.get("simulation")
+	var state: Variant = saved.get("state") if typeof(saved) == TYPE_DICTIONARY else null
+	for part: String in ["people", "households"]:
+		if typeof(state) != TYPE_DICTIONARY or typeof(state.get(part)) != TYPE_DICTIONARY or (state[part] as Dictionary).is_empty():
+			return _refused("There is nobody in the save file: \"%s\" is missing." % part)
+	for part: String in ["clock", "rng"]:
+		if typeof(saved.get(part)) != TYPE_DICTIONARY:
+			saved[part] = {}
+	if typeof(document.get("fingerprints")) != TYPE_DICTIONARY:
+		document["fingerprints"] = {}
+	document["scenario_id"] = str(document.get("scenario_id", ""))
 	return {"ok": true, "error": "", "document": document}
 
 
@@ -75,23 +71,32 @@ static func _refused(reason: String) -> Dictionary:
 	return {"ok": false, "error": reason, "document": {}}
 
 
-## Turns save text back into a simulation running in the given world.
-## "changed_data" lists data files that differ from when the save was made;
-## the save still loads, and the caller decides whether to warn.
+## Turns save text back into a simulation running in the given world, whatever
+## version of the game wrote it: save_mender.gd makes it fit. "changed_data"
+## lists data files that differ from when the save was made, and "mended" what
+## had to be let go; both are for whoever is developing, not for the player.
 static func restore(text: String, world: Dictionary) -> Dictionary:
-	var result: Dictionary = {"ok": false, "error": "", "simulation": null, "changed_data": [] as Array[String]}
+	var result: Dictionary = {"ok": false, "error": "", "simulation": null, "changed_data": [] as Array[String], "mended": [] as Array[String]}
 	var parsed: Dictionary = parse(text)
 	if not parsed["ok"]:
 		result["error"] = parsed["error"]
 		return result
 	var document: Dictionary = parsed["document"]
-	if document["scenario_id"] != world["scenario"].get("id", ""):
-		result["error"] = "The save is from a different scenario (%s)." % document["scenario_id"]
+	if document["scenario_id"] != world["scenario"].get("id", "") and not _lives_here(document["simulation"]["state"], world):
+		result["error"] = "The save is from a street that is not in this game (%s)." % document["scenario_id"]
 		return result
+	result["mended"] = SaveMender.mend(document["simulation"], world)
 	result["simulation"] = Simulation.from_save(world, document["simulation"])
 	result["changed_data"] = changed_data(document, world)
 	result["ok"] = true
 	return result
+
+
+## Whether the households of a save live on this street: a scenario may have
+## been given another name since.
+static func _lives_here(state: Dictionary, world: Dictionary) -> bool:
+	return world["area"] != null and (state["households"] as Dictionary).values().any(func(household: Variant) -> bool:
+		return typeof(household) == TYPE_DICTIONARY and world["area"].buildings.has(household.get("home_id", "")))
 
 
 ## Data files whose content differs from when the save was made.

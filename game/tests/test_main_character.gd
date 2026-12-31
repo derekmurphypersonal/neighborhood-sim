@@ -363,7 +363,7 @@ func test_someone_who_moves_is_followed() -> void:
 		var walker: String = ""
 		for person_id: String in simulation.state.sorted_person_ids():
 			var person: Dictionary = simulation.state.people[person_id]
-			if person["household_id"] != "mn_hh_01" and _doing(person) == "sit_out" and simulation.order_refusal(ME, {"kind": "talk_to", "other_id": person_id}) == "":
+			if person["household_id"] != "mn_hh_01" and ["sit_out", "potter"].has(_doing(person)) and simulation.order_refusal(ME, {"kind": "talk_to", "other_id": person_id}) == "":
 				walker = person_id
 				break
 		if walker == "":

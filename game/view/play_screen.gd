@@ -112,11 +112,13 @@ var _nearby_button: Button
 var _nearby: Dictionary = {}
 var _nearby_ms: int = 0
 var _panel: SidePanel
-## What is open on the right: "", "home", "family", "neighbors" or "news".
+## What is open on the right: "", "home" (the inside of the building the main
+## character is in, or home), "family", "neighbors" or "news".
 var _open_panel: String = ""
 ## The player put the home away: it stays so until they come home again.
 var _home_dismissed: bool = false
-var _was_home: bool = false
+## The building seen from inside, while the main character is in it.
+var _was_in: String = ""
 var _pending: float = 0.0
 var _seen_events: int = 0
 var _last_doing: String = ""
@@ -178,8 +180,9 @@ func setup(sim: Simulation) -> void:
 		if person_id != main_id():
 			_words[person_id] = People.standing(sim, person_id)
 	_build()
-	_was_home = Choices.at_home(sim)
-	if _was_home:
+	_was_in = Choices.inside(sim)
+	if _was_in != "":
+		_look_into(_was_in)
 		_set_panel("home", false)
 	_after_change(true)
 	world_view.start_on(main_id())
@@ -350,11 +353,9 @@ func set_large_text(large: bool) -> void:
 
 
 ## After loading: the game waits, and says so.
-func welcome_back(data_changed: bool) -> void:
+func welcome_back() -> void:
 	_fx.show_day(simulation.clock.day_index, "WELCOME BACK")
 	notices.say("Your saved game. Do something, or press play, to carry on.")
-	if data_changed:
-		notices.say("The game's data files have changed since it was saved, so it may not play out as it would have.")
 
 
 ## The street alone, without the cards, as a small picture for the saved game.
@@ -468,7 +469,7 @@ func _end_skip() -> void:
 	_seen_events = simulation.state.event_log.size()
 	_day = simulation.clock.day_index
 	_week = WeekSummary.week_start(_day)
-	_was_home = not Choices.at_home(simulation)  # so that the home is shown afresh
+	_was_in = "?"  # so that the inside is shown afresh
 	_after_change(true)
 	_note_news(int(done["first_event"]))
 	var page: AwayPage = AwayPage.new()
@@ -700,7 +701,8 @@ func _arrow_indoors(toward: Vector2) -> void:
 	var me: Dictionary = simulation.state.main_character()
 	if me["action"].get("started", false) and ["sleep", "shop"].has(me["action"]["kind"]):
 		return
-	if Choices.at_home(simulation) and simulation.area.has_interior(me["place_id"]):
+	if Choices.inside(simulation) != "":
+		_look_into(me["place_id"])
 		var here: String = me["spot"] if me["spot"] != "" else home_view.front_room()
 		var room: String = home_view.room_beside(here, toward)
 		if room != "":
@@ -783,17 +785,17 @@ func _stop_steering() -> void:
 	_after_change(false)
 
 
-## Pushing against the wall beside a door one may use goes in: home, or the
-## store while it is open.
+## Pushing against the wall beside a door one may use goes in: home, the
+## store while it is open, or where one would be asked in.
 func _go_in(way: Vector2) -> bool:
-	for place: String in [Choices.home_of(simulation), simulation.area.institution_of_kind("store")]:
-		if place == "":
-			continue
+	for place: String in simulation.area.sorted_building_ids():
 		var door: Array = simulation.area.door_of(place)
 		var to_door: Vector2 = Vector2(door[0], door[1]) - _steer_at
 		if to_door.length() > DOOR_REACH or to_door.dot(way) <= 0.0:
 			continue
-		var order: Dictionary = {"kind": "go_home"} if place == Choices.home_of(simulation) else {"kind": "enter", "place_id": place}
+		var order: Dictionary = {"kind": "enter" if simulation.area.is_institution(place) else "go_in", "place_id": place}
+		if place == Choices.home_of(simulation):
+			order = {"kind": "go_home"}
 		if simulation.order_refusal(main_id(), order) != "":
 			continue
 		_arrows_spent = true
@@ -872,7 +874,11 @@ func show_me(target: Dictionary) -> void:
 			world_view.follow_person(id)
 			return
 		var person: Dictionary = simulation.state.people[id]
-		at_home = person["at"] == Records.AT_INSIDE and person["place_id"] == Choices.home_of(simulation)
+		at_home = person["at"] == Records.AT_INSIDE and [Choices.home_of(simulation), Choices.inside(simulation)].has(person["place_id"])
+		if at_home:
+			_look_into(person["place_id"])
+	elif at_home:
+		_look_into(Choices.home_of(simulation))
 	if at_home:
 		_set_panel("home")
 		home_view.point_at(kind, id)
@@ -909,6 +915,7 @@ func press(id: String) -> void:
 		_:
 			if id == "home":
 				_home_dismissed = _open_panel == "home"
+				_look_into(Choices.inside(simulation))
 			_set_panel("" if _open_panel == id else id)
 			sound_wanted.emit("sheet_open" if _open_panel != "" else "sheet_close")
 
@@ -923,7 +930,7 @@ func panel() -> SidePanel:
 
 func _set_panel(id: String, animate: bool = true) -> void:
 	# A list put away gives the home its place back while you are in it.
-	if id == "" and _open_panel != "home" and not _home_dismissed and Choices.at_home(simulation):
+	if id == "" and _open_panel != "home" and not _home_dismissed and Choices.inside(simulation) != "":
 		id = "home"
 	_open_panel = id
 	if _panel != null:
@@ -1057,6 +1064,8 @@ func _announce(event: Dictionary) -> void:
 	if line == "":
 		return
 	notices.say(line)
+	if event["type"] == "incident":
+		tips.offer("mark")
 	sound_wanted.emit("payday" if event["type"] == "payday" else "notice")
 	if event["type"] == "payday":
 		tips.offer("payday")
@@ -1084,18 +1093,29 @@ func _hear(me: Dictionary) -> void:
 		sound_wanted.emit("talk")
 
 
-## The home opens by itself when the main character comes in, and closes
-## when they go out.
+## The inside of a building opens by itself when the main character comes in,
+## at home, in the store or at a neighbor's (P-072), and closes when they go out.
 func _follow_home(quietly: bool) -> void:
-	var home_now: bool = Choices.at_home(simulation)
-	if home_now == _was_home:
+	var now_in: String = Choices.inside(simulation)
+	if now_in == _was_in:
 		return
-	_was_home = home_now
+	_was_in = now_in
 	_home_dismissed = false
-	if home_now and _open_panel == "":
+	_look_into(now_in)
+	if now_in != "" and now_in != Choices.home_of(simulation) and not quietly:
+		tips.offer("inside")
+	if now_in != "" and _open_panel == "":
 		_set_panel("home", not quietly)
-	elif not home_now and _open_panel == "home":
+	elif now_in == "" and _open_panel == "home":
 		_set_panel("", not quietly)
+
+
+## Which building the inside view shows; home when it is none in particular.
+func _look_into(building_id: String) -> void:
+	var shown: String = building_id if building_id != "" else Choices.home_of(simulation)
+	buttons.show_inside(shown == Choices.home_of(simulation))
+	if home_view.building_id != shown:
+		home_view.setup(simulation, shown)
 
 
 func _refresh_left() -> void:

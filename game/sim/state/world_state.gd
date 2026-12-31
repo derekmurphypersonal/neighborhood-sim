@@ -5,6 +5,10 @@ extends RefCounted
 
 const Records := preload("res://sim/state/records.gd")
 
+## Every part of the state a saved game may hold.
+const PARTS: Array[String] = ["people", "households", "relationships", "event_log", "next_event_id", "last_abstract_day", "invitation", "main_character_id",
+		"day_off", "life", "living_on", "greetings", "friends", "known", "family", "things", "street", "goings"]
+
 var people: Dictionary = {}
 var households: Dictionary = {}
 var relationships: Dictionary = {}
@@ -50,6 +54,12 @@ var things: Dictionary = {}
 ## The gathering on the street today (systems/street_events.gd); {} on other
 ## days, and then not saved.
 var street: Dictionary = {}
+## What goes on from day to day (systems/goings_on.gd). Saved only once
+## there has been something.
+var goings: Dictionary = {}
+## Whatever a saved game held that this version does not know, such as
+## something a newer one wrote: kept, and written back (D-127).
+var unknown: Dictionary = {}
 ## The sorted IDs, kept between changes: they are asked for many times a
 ## minute. Not part of the state.
 var _person_ids: Array = []
@@ -188,6 +198,9 @@ func to_save() -> Dictionary:
 		saved["things"] = things
 	if not street.is_empty():
 		saved["street"] = street
+	if not goings.is_empty():
+		saved["goings"] = goings
+	saved.merge(unknown)
 	return saved
 
 
@@ -211,6 +224,11 @@ func load_save(data: Dictionary) -> void:
 	family = data.get("family", {})
 	things = data.get("things", {})
 	street = data.get("street", {})
+	goings = data.get("goings", {})
+	unknown = {}
+	for part: String in data:
+		if not PARTS.has(part):
+			unknown[part] = data[part]
 	_ids_for = []
 	for person_id: String in people:
 		Records.complete_person(people[person_id])

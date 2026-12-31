@@ -1,8 +1,9 @@
 extends Control
 ## The inside of a building seen as an open doll's house: its rooms from the
 ## floor plan, furnished, with everyone who is in it doing what they are
-## doing. Made for the player's home; a store's rooms are furnished as a
-## store's; a building nobody has made an inside for says so and still shows
+## doing: the player's home, a neighbor's or the store (P-072). Each house has
+## its own paper on the walls, its own furniture and some one thing of its own;
+## a building nobody has made an inside for says so and still shows
 ## who is there. Presentation only: reads the simulation, changes nothing.
 ##
 ## Rooms are where the player clicks to do things, so each has a button-like
@@ -53,8 +54,27 @@ const WALLS: Dictionary = {
 }
 const QUILTS: Array[Color] = [Color("#4F78A8"), Color("#C0564A"), Color("#6D9A5B"), Color("#D79B3C"), Color("#8C6496"), Color("#4B8C8C")]
 const RUGS: Array[Color] = [Color("#A8483C"), Color("#3F6C80"), Color("#7C5C8A")]
-## What a room at home is for, on its tag.
+## What other people have on their walls, one set to a house.
+const PAPERS: Array[Dictionary] = [
+	{"living": Color("#C9D6B8"), "kitchen": Color("#F0DFA8"), "bedroom": Color("#C6CFE3"), "bedroom_spare": Color("#EBCFA9")},
+	{"living": Color("#D9B7A0"), "kitchen": Color("#C5DDE0"), "bedroom": Color("#D9D2A6"), "bedroom_spare": Color("#C9DAC0")},
+	{"living": Color("#B9CBD6"), "kitchen": Color("#F1D3BE"), "bedroom": Color("#DDC3D8"), "bedroom_spare": Color("#F0E2AE")},
+	{"living": Color("#E8D7A2"), "kitchen": Color("#D5DBC9"), "bedroom": Color("#BFD9CF"), "bedroom_spare": Color("#D4C4E0")},
+	{"living": Color("#D8C3CE"), "kitchen": Color("#D8E3B6"), "bedroom": Color("#EED2B4"), "bedroom_spare": Color("#B9D3DE")},
+	{"living": Color("#CDC0A4"), "kitchen": Color("#E9C7C1"), "bedroom": Color("#C3D7E6"), "bedroom_spare": Color("#DCD9A8")},
+]
+const SOFAS: Array[Color] = [Color("#7A4B5E"), Color("#5E7F4E"), Color("#B06A3A"), Color("#46688F"), Color("#8C7A4A"), Color("#944A40"), Color("#5C5F78")]
+const CHAIRS: Array[Color] = [Color("#4F7F86"), Color("#A8553F"), Color("#6E8C4A"), Color("#8B6BA0"), Color("#C4A24B"), Color("#59779B")]
+const CURTAINS: Array[Color] = [Color("#4F7D6A"), Color("#C79A3F"), Color("#6A6FA5"), Color("#B8605A"), Color("#8FA35A"), Color("#A9779A")]
+const TILES: Array[Color] = [Color("#9DBB8E"), Color("#8FB2CB"), Color("#D9B25F"), Color("#C98F9E"), Color("#A7A29A")]
+const CUPBOARDS: Array[Color] = [Color("#F0D9A0"), Color("#BFD8E2"), Color("#EBC9BC"), Color("#D3D9B4"), Color("#E9E2D0")]
+## The one thing a house has that others may not: beside the sofa, and on the
+## floor in front.
+const PIECES: Array[String] = ["clock", "books", "birdcage", "sewing", "fish", "form"]
+const FLOOR_PIECES: Array[String] = ["cat", "papers", "plant", "blocks", "dog", "basket", "boots"]
+## What a room is for, on its tag.
 const USES: Dictionary = {"living": "relax", "kitchen": "eat", "bedroom": "sleep"}
+const USES_ELSEWHERE: Dictionary = {"kitchen": "have a cup", "shop": "buy"}
 
 const MARGIN: float = 10.0
 const HEADER: float = 30.0
@@ -383,8 +403,13 @@ func _make_beds(sleepers: Array[Dictionary], kept: Dictionary) -> void:
 	while first.size() > 2:
 		others.append(first.pop_back())
 	var children: int = 0
+	var grown: int = 0
 	for id: String in simulation.state.households[_household()]["member_ids"] if _household() != "" else []:
-		children += int(not simulation.state.people[id]["role"] in ["self", "spouse"])
+		var member: Dictionary = simulation.state.people[id]
+		if _is_theirs() and SimDate.age_on(member["birth_day"], simulation.clock.day_index) >= 18 and grown < 2:
+			grown += 1  # they have the big bed
+		elif not member["role"] in ["self", "spouse"]:
+			children += 1
 	var singles: int = maxi(others.size(), clampi(children, 0 if spare.is_empty() else 1, 5))
 	main_room["beds"] = _beds_in(main_room, 0 if not spare.is_empty() else singles, true)
 	if not spare.is_empty():
@@ -435,7 +460,15 @@ func _put(kept: Dictionary, person: Dictionary, room: Dictionary, at: Vector2, p
 
 ## Finds everyone awake in a room a place that suits what they are doing: at
 ## the table, in a chair with a book, on the rug with blocks, or standing.
-func _seat(room: Dictionary, people: Array, kept: Dictionary) -> void:
+func _seat(room: Dictionary, everyone: Array, kept: Dictionary) -> void:
+	var people: Array = everyone
+	if room["kind"] == "shop":
+		# Whoever keeps the store is behind the counter.
+		var counter: Rect2 = _shop_counter(room)
+		var keepers: Array = everyone.filter(func(person: Dictionary) -> bool: return person["workplace_id"] == building_id)
+		people = everyone.filter(func(person: Dictionary) -> bool: return person["workplace_id"] != building_id)
+		for index: int in keepers.size():
+			_put(kept, keepers[index], room, Vector2(lerpf(counter.position.x, counter.end.x, 0.38 + 0.3 * float(index)), counter.position.y + _h * 0.10), "stand", 0.3)
 	var seats: Array[Vector2] = _seats(room)
 	var rug: Array[Vector2] = _rug_places(room)
 	var standing: Array[Dictionary] = []
@@ -453,8 +486,9 @@ func _seat(room: Dictionary, people: Array, kept: Dictionary) -> void:
 			var prop: String = ""
 			if room["kind"] == "kitchen":
 				prop = "meal"
-			elif kind == "pastime":
-				prop = "book" if used % 2 == 0 else "paper"
+			elif kind == "pastime" or str(action.get("what", "")) != "":
+				prop = {"pas_read": "book", "pas_crossword": "paper", "pas_letters": "paper", "pas_sums": "paper", "pas_draw": "paper", "pas_stamps": "book",
+						"": "book" if used % 2 == 0 else "paper"}.get(str(action.get("what", "")), "")
 			_put(kept, person, room, seats[used], "sit", 0.0, -1, prop)
 			used += 1
 		else:
@@ -466,7 +500,8 @@ func _seat(room: Dictionary, people: Array, kept: Dictionary) -> void:
 			# Clear of the table: by the stove.
 			y = ground.position.y + _h * 0.20
 		elif room["kind"] == "shop":
-			y = minf(ground.position.y + _h * 1.95, y)
+			# Two rows, so that a full store is not one long line.
+			y = minf(ground.position.y + _h * (1.95 if index % 2 == 0 else 2.3), y)
 		elif room["kind"].begins_with("bedroom"):
 			y = ground.end.y - _h * 0.20
 		var x: float = _free_place(room, kept)
@@ -570,7 +605,27 @@ func _paint(canvas: CanvasItem, layer: int) -> void:
 
 
 func _pick(colors: Array[Color], key: String) -> Color:
-	return colors[absi((building_id + key).hash()) % colors.size()]
+	return colors[_which(key, colors.size())]
+
+
+## Which of so many this house has. Houses go through them in turn, so that no
+## two side by side have the same; the player's own keeps what it always had.
+func _which(key: String, count: int) -> int:
+	if not _is_theirs():
+		return absi((building_id + key).hash()) % count
+	var index: int = simulation.area.sorted_building_ids().find(building_id)
+	@warning_ignore("integer_division")
+	return (index + index / count + absi(key.hash())) % count
+
+
+## Whether this is a home other than the player's, with its own things in it.
+func _is_theirs() -> bool:
+	return building_id != _home() and not simulation.area.is_institution(building_id)
+
+
+## A color of the player's own home, or the one this other house has instead.
+func _own(mine: Color, theirs: Array[Color], key: String) -> Color:
+	return _pick(theirs, key) if _is_theirs() else mine
 
 
 func _text(at: Vector2, text: String, font_size: int, color: Color) -> void:
@@ -600,6 +655,11 @@ func _paint_rooms() -> void:
 	var title: String = str(simulation.area.buildings[building_id]["label"])
 	if building_id == _home():
 		title = "Your home" if size.x < 480.0 else "Your home, %s" % title
+	elif simulation.area.is_institution(building_id):
+		title = "The %s" % simulation.area.institutions[building_id]["kind"] if size.x < 480.0 else "The %s, %s" % [simulation.area.institutions[building_id]["kind"], title]
+	elif _household() != "":
+		var whose: String = "The %s" % simulation.state.households[_household()]["name"]
+		title = whose if size.x < 480.0 else "%s, %s" % [whose, title]
 	_text(Vector2(MARGIN + 2.0, 21.0), title, 16, TEAL_DARK)
 	var note: String = "Inside is invented"
 	_text(Vector2(size.x - MARGIN - _width(note, 12) - 2.0, 20.0), note, 12, Color("#7A6555"))
@@ -636,6 +696,8 @@ func _paint_shell(room: Dictionary) -> void:
 	var ground: Rect2 = room["floor"]
 	var kind: String = room["kind"]
 	var paper: Color = WALLS.get(kind, Color("#E2D3B2"))
+	if _is_theirs():
+		paper = PAPERS[_which("paper", PAPERS.size())].get(kind, paper)
 	var wall: Rect2 = Rect2(rect.position, Vector2(rect.size.x, ground.position.y - rect.position.y))
 	_c.draw_rect(wall, paper)
 	# Wallpaper: stripes, or sprigs in a bedroom.
@@ -666,12 +728,12 @@ func _paint_shell(room: Dictionary) -> void:
 		while y < ground.end.y:
 			var tx: float = ground.position.x + float(row % 2) * tile
 			while tx < ground.end.x:
-				_c.draw_rect(Rect2(tx, y, tile, tile * 0.7).intersection(ground), Color("#D99A86") if kind == "kitchen" else Color("#A9C9CF"))
+				_c.draw_rect(Rect2(tx, y, tile, tile * 0.7).intersection(ground), _own(Color("#D99A86"), TILES, "tile") if kind == "kitchen" else Color("#A9C9CF"))
 				tx += tile * 2.0
 			y += tile * 0.7
 			row += 1
 	else:
-		var boards: Color = Color("#C99A64") if not kind in ["stockroom", "back_room"] else Color("#A98A63")
+		var boards: Color = _own(Color("#C99A64"), [Color("#C99A64"), Color("#B5824F"), Color("#D3AA78"), Color("#A9764A")], "boards") if not kind in ["stockroom", "back_room"] else Color("#A98A63")
 		_c.draw_rect(ground, boards)
 		var plank: float = _h * 0.16
 		var y: float = ground.position.y + plank
@@ -737,7 +799,7 @@ func _paint_living(room: Dictionary) -> void:
 	var chair: Rect2 = _armchair(room)
 	var rug: Rect2 = _rug(room)
 	var weave: Color = Color("#3F6C8A") if _has("rug") else _pick(RUGS, "rug")
-	var curtain: Color = Color("#B5533F")
+	var curtain: Color = _own(Color("#B5533F"), CURTAINS, "curtain")
 	_paint_picture(Vector2(sofa.get_center().x, _wall_at(room, 0.32)), Vector2(_h * 0.24, _h * 0.15), Color("#BFD8D2"))
 	_paint_window(room, ground.position.x + ground.size.x * 0.14 + _h * 0.1, curtain, sofa.get_center().x - _h * 0.60)
 	# A rug with a border and fringe.
@@ -762,11 +824,16 @@ func _paint_living(room: Dictionary) -> void:
 			_paint_television(Vector2(radio_x, cabinet.end.y))
 	if _has("phonograph"):
 		_paint_phonograph(Vector2(sofa.position.x - _h * 0.34, ground.position.y + _h * 0.08))
-	if ground.size.y > _h * 2.2:
+	if _is_theirs():
+		_paint_piece(PIECES[_which("piece", PIECES.size())], Vector2(sofa.position.x - _h * 0.34, ground.position.y + _h * 0.10))
+		if ground.size.y > _h * 1.5:
+			_paint_floor_piece(FLOOR_PIECES[_which("floor", FLOOR_PIECES.size())], Vector2(ground.end.x - _h * 0.46, ground.end.y - _h * 0.10))
+			_paint_floor_piece(FLOOR_PIECES[(_which("floor", FLOOR_PIECES.size()) + 3) % FLOOR_PIECES.size()], Vector2(ground.position.x + _h * 0.40, ground.end.y - _h * 0.10))
+	elif ground.size.y > _h * 2.2:
 		_paint_plant(Vector2(ground.end.x - _h * 0.46, ground.end.y - _h * 0.12))
 		_paint_plant(Vector2(ground.position.x + _h * 0.46, ground.end.y - _h * 0.12))
 	# The sofa.
-	var cloth: Color = Color("#A8433A") if _has("sofa") else Color("#4F8A86")
+	var cloth: Color = Color("#A8433A") if _has("sofa") else _own(Color("#4F8A86"), SOFAS, "sofa")
 	_soft_shadow(Vector2(sofa.get_center().x, sofa.end.y + _h * 0.06), sofa.size.x * 0.56)
 	_piece(Rect2(sofa.position - Vector2(0, _h * 0.10), Vector2(sofa.size.x, _h * 0.40)), cloth.darkened(0.12), _h * 0.10)
 	_piece(Rect2(sofa.position.x, sofa.position.y + _h * 0.20, sofa.size.x, _h * 0.26), cloth, _h * 0.05)
@@ -776,13 +843,111 @@ func _paint_living(room: Dictionary) -> void:
 	for side: float in [0.0, 1.0]:
 		_piece(Rect2(sofa.position.x - _h * 0.09 + side * sofa.size.x, sofa.position.y + _h * 0.06, _h * 0.18, _h * 0.42), cloth.darkened(0.06), _h * 0.07)
 	# The armchair by the window, a standing lamp beside it.
-	var seat: Color = Color("#C98A3E")
+	var seat: Color = _own(Color("#C98A3E"), CHAIRS, "chair")
 	_soft_shadow(Vector2(chair.get_center().x, chair.end.y + _h * 0.06), _h * 0.42)
 	_piece(Rect2(chair.position.x, chair.position.y - _h * 0.24, chair.size.x, _h * 0.58), seat.darkened(0.12), _h * 0.14)
 	_piece(Rect2(chair.position.x + _h * 0.05, chair.position.y + _h * 0.22, chair.size.x - _h * 0.10, _h * 0.30), seat, _h * 0.05)
 	for side: float in [0.0, 1.0]:
 		_piece(Rect2(chair.position.x - _h * 0.06 + side * (chair.size.x - _h * 0.06), chair.position.y + _h * 0.10, _h * 0.18, _h * 0.44), seat.darkened(0.05), _h * 0.07)
 	_paint_floor_lamp(_lamp_place(room))
+
+
+## The thing beside the sofa in somebody else's living room.
+func _paint_piece(piece: String, feet: Vector2) -> void:
+	_soft_shadow(feet, _h * 0.22)
+	match piece:
+		"clock":
+			_piece(Rect2(feet.x - _h * 0.13, feet.y - _h * 1.02, _h * 0.26, _h * 1.02), WOOD, _h * 0.05)
+			_piece(Rect2(feet.x - _h * 0.07, feet.y - _h * 0.68, _h * 0.14, _h * 0.44), WOOD_DARK)
+			_c.draw_circle(feet - Vector2(0, _h * 0.86), _h * 0.09, ENAMEL, true, -1.0, true)
+			_c.draw_line(feet - Vector2(0, _h * 0.86), feet - Vector2(0, _h * 0.93), INK, 1.5)
+			_c.draw_line(feet - Vector2(0, _h * 0.86), feet - Vector2(-_h * 0.045, _h * 0.84), INK, 1.5)
+			_c.draw_circle(feet - Vector2(0, _h * 0.32), _h * 0.045, MUSTARD, true, -1.0, true)
+		"books":
+			var case: Rect2 = Rect2(feet.x - _h * 0.22, feet.y - _h * 0.84, _h * 0.44, _h * 0.84)
+			_piece(case, WOOD)
+			for shelf: int in 3:
+				var y: float = case.position.y + _h * (0.26 + 0.27 * float(shelf))
+				for book: int in 6:
+					var tall: float = _h * (0.15 + 0.02 * float((book * 5 + shelf) % 4))
+					_c.draw_rect(Rect2(case.position.x + _h * (0.04 + 0.06 * float(book)), y - tall, _h * 0.05, tall), QUILTS[(book * 7 + shelf * 5) % QUILTS.size()])
+				_c.draw_line(Vector2(case.position.x, y), Vector2(case.end.x, y), WOOD_DARK, 1.5)
+		"birdcage":
+			_c.draw_line(feet, feet - Vector2(0, _h * 0.52), WOOD_DARK, maxf(2.0, _h * 0.035))
+			var cage: Vector2 = feet - Vector2(0, _h * 0.70)
+			_c.draw_circle(cage, _h * 0.19, Color(1, 1, 1, 0.35), true, -1.0, true)
+			for bar: int in 5:
+				var across: float = _h * 0.19 * (float(bar) / 2.0 - 1.0) * 0.85
+				var rise: float = sqrt(maxf(0.0, _h * _h * 0.0361 - across * across))
+				_c.draw_line(cage + Vector2(across, -rise), cage + Vector2(across, rise), STEEL.darkened(0.2), 1.0, true)
+			_c.draw_arc(cage, _h * 0.19, 0.0, TAU, 28, STEEL.darkened(0.3), 1.5, true)
+			_c.draw_circle(cage + Vector2(-_h * 0.02, _h * 0.03), _h * 0.05, MUSTARD, true, -1.0, true)
+			_c.draw_circle(cage + Vector2(_h * 0.03, -_h * 0.02), _h * 0.03, MUSTARD.lightened(0.2), true, -1.0, true)
+		"sewing":
+			_piece(Rect2(feet.x - _h * 0.24, feet.y - _h * 0.42, _h * 0.48, _h * 0.07), WOOD_LIGHT)
+			for side: float in [-0.18, 0.18]:
+				_c.draw_line(feet + Vector2(_h * side, -_h * 0.36), feet + Vector2(_h * side, 0), INK, maxf(1.5, _h * 0.03))
+			_piece(Rect2(feet.x - _h * 0.14, feet.y - _h * 0.62, _h * 0.26, _h * 0.09), INK.lightened(0.1), _h * 0.03)
+			_piece(Rect2(feet.x + _h * 0.05, feet.y - _h * 0.56, _h * 0.07, _h * 0.14), INK.lightened(0.1))
+			_c.draw_circle(feet + Vector2(_h * 0.16, -_h * 0.57), _h * 0.05, STEEL, true, -1.0, true)
+			_c.draw_rect(Rect2(feet.x - _h * 0.22, feet.y - _h * 0.44, _h * 0.16, _h * 0.10), CHERRY.lightened(0.2))
+		"fish":
+			_piece(Rect2(feet.x - _h * 0.17, feet.y - _h * 0.44, _h * 0.34, _h * 0.44), WOOD)
+			var bowl: Vector2 = feet - Vector2(0, _h * 0.58)
+			_c.draw_circle(bowl, _h * 0.15, Color("#A8D3E0"), true, -1.0, true)
+			_c.draw_arc(bowl, _h * 0.15, 0.0, TAU, 28, Color("#5F8E9E"), 1.5, true)
+			_c.draw_colored_polygon(FigureArt._oval(bowl + Vector2(-_h * 0.02, _h * 0.02), Vector2(_h * 0.05, _h * 0.028), 14), Color("#E2752E"))
+			_c.draw_colored_polygon(PackedVector2Array([bowl + Vector2(_h * 0.02, _h * 0.02), bowl + Vector2(_h * 0.07, -_h * 0.01), bowl + Vector2(_h * 0.07, _h * 0.05)]), Color("#E2752E"))
+		"form":
+			# A dressmaker's form, with something begun on it.
+			_c.draw_line(feet, feet - Vector2(0, _h * 0.40), WOOD_DARK, maxf(2.0, _h * 0.035))
+			var body: PackedVector2Array = PackedVector2Array([feet + Vector2(-_h * 0.13, -_h * 0.90), feet + Vector2(_h * 0.13, -_h * 0.90), feet + Vector2(_h * 0.08, -_h * 0.66),
+					feet + Vector2(_h * 0.17, -_h * 0.36), feet + Vector2(-_h * 0.17, -_h * 0.36), feet + Vector2(-_h * 0.08, -_h * 0.66)])
+			_c.draw_colored_polygon(body, _pick(QUILTS, "form"))
+			body.append(body[0])
+			_c.draw_polyline(body, INK, 1.2, true)
+			_c.draw_line(feet + Vector2(0, -_h * 0.90), feet + Vector2(0, -_h * 0.98), WOOD, maxf(2.0, _h * 0.05))
+
+
+## And what lies about on the floor in front.
+func _paint_floor_piece(piece: String, feet: Vector2) -> void:
+	match piece:
+		"plant":
+			_paint_plant(feet)
+		"cat":
+			_soft_shadow(feet, _h * 0.18)
+			var fur: Color = _pick([Color("#8A8580"), Color("#C98B4B"), Color("#3E3A3C"), Color("#E7DCC8")], "cat")
+			_c.draw_colored_polygon(FigureArt._oval(feet - Vector2(0, _h * 0.06), Vector2(_h * 0.17, _h * 0.09), 22), fur)
+			_c.draw_arc(feet - Vector2(0, _h * 0.04), _h * 0.15, 0.2, 2.2, 14, fur.darkened(0.18), maxf(2.0, _h * 0.04), true)
+			var head: Vector2 = feet + Vector2(-_h * 0.12, -_h * 0.12)
+			_c.draw_circle(head, _h * 0.065, fur.lightened(0.06), true, -1.0, true)
+			for ear: float in [-1.0, 1.0]:
+				_c.draw_colored_polygon(PackedVector2Array([head + Vector2(ear * _h * 0.06, -_h * 0.02), head + Vector2(ear * _h * 0.055, -_h * 0.10), head + Vector2(ear * _h * 0.01, -_h * 0.055)]), fur)
+		"dog":
+			_soft_shadow(feet, _h * 0.24)
+			var coat: Color = _pick([Color("#9A6B42"), Color("#D9C39A"), Color("#5A4638")], "dog")
+			_c.draw_colored_polygon(FigureArt._oval(feet - Vector2(0, _h * 0.08), Vector2(_h * 0.23, _h * 0.11), 22), coat)
+			_c.draw_circle(feet + Vector2(_h * 0.20, -_h * 0.12), _h * 0.09, coat.lightened(0.08), true, -1.0, true)
+			_c.draw_colored_polygon(FigureArt._oval(feet + Vector2(_h * 0.16, -_h * 0.11), Vector2(_h * 0.035, _h * 0.08), 14), coat.darkened(0.3))
+			_c.draw_circle(feet + Vector2(_h * 0.285, -_h * 0.10), _h * 0.022, INK, true, -1.0, true)
+		"papers":
+			for sheet: int in 6:
+				_piece(Rect2(feet.x - _h * (0.16 + 0.01 * float(sheet % 3)), feet.y - _h * (0.05 + 0.04 * float(sheet)), _h * 0.32, _h * 0.05), Color("#EFEBDD").darkened(0.05 * float(sheet % 2)))
+		"blocks":
+			for block: int in 6:
+				var at: Vector2 = feet + Vector2(_h * (-0.16 + 0.12 * float(block % 3)), -_h * (0.11 * floorf(float(block) / 3.0)))
+				_piece(Rect2(at - Vector2(0, _h * 0.11), Vector2(_h * 0.11, _h * 0.11)), QUILTS[block])
+		"basket":
+			_soft_shadow(feet, _h * 0.20)
+			_piece(Rect2(feet.x - _h * 0.17, feet.y - _h * 0.20, _h * 0.34, _h * 0.20), WOOD_LIGHT, _h * 0.05)
+			for ball: int in 3:
+				_c.draw_circle(feet + Vector2(_h * (-0.10 + 0.10 * float(ball)), -_h * 0.22), _h * 0.065, QUILTS[(ball * 2 + 1) % QUILTS.size()], true, -1.0, true)
+		"boots":
+			for pair: int in 3:
+				var at: Vector2 = feet + Vector2(_h * (-0.18 + 0.16 * float(pair)), 0)
+				for side: float in [0.0, 0.065]:
+					_piece(Rect2(at + Vector2(_h * side, -_h * 0.15), Vector2(_h * 0.05, _h * 0.15)), [WOOD_DARK, INK, Color("#7A3B2C")][pair])
+					_piece(Rect2(at + Vector2(_h * side, -_h * 0.05), Vector2(_h * 0.085, _h * 0.05)), [WOOD_DARK, INK, Color("#7A3B2C")][pair])
 
 
 ## Whether the household has bought something (household_things.gd), at home.
@@ -894,12 +1059,12 @@ func _paint_kitchen(room: Dictionary) -> void:
 	if x - left > _h * 0.40:
 		var counter: Rect2 = Rect2(left, base - _h * 0.48, x - left, _h * 0.48)
 		_soft_shadow(Vector2(counter.get_center().x, base), counter.size.x * 0.52)
-		_piece(counter, Color("#DCE6CF"))
+		_piece(counter, _own(Color("#DCE6CF"), CUPBOARDS, "cupboard"))
 		_piece(Rect2(counter.position - Vector2(_h * 0.02, _h * 0.05), Vector2(counter.size.x + _h * 0.04, _h * 0.08)), WOOD_LIGHT)
 		var doors: int = maxi(1, int(counter.size.x / (_h * 0.38)))
 		for door: int in doors:
 			var wide: float = counter.size.x / float(doors)
-			_c.draw_rect(Rect2(counter.position + Vector2(wide * float(door) + _h * 0.04, _h * 0.09), Vector2(wide - _h * 0.08, _h * 0.32)), Color("#C3D3B2"), false, 1.5)
+			_c.draw_rect(Rect2(counter.position + Vector2(wide * float(door) + _h * 0.04, _h * 0.09), Vector2(wide - _h * 0.08, _h * 0.32)), _own(Color("#DCE6CF"), CUPBOARDS, "cupboard").darkened(0.14), false, 1.5)
 			_c.draw_circle(counter.position + Vector2(wide * float(door) + _h * 0.09, _h * 0.24), _h * 0.02, STEEL.darkened(0.3))
 		_paint_window(room, counter.get_center().x, Color("#E7D9A6") if _night < 0.5 else Color("#C9BB88"), counter.end.x - _h * 0.30)
 		_c.draw_line(Vector2(counter.get_center().x, counter.position.y - _h * 0.05), Vector2(counter.get_center().x, counter.position.y - _h * 0.19), STEEL, maxf(1.5, _h * 0.03))
@@ -915,7 +1080,7 @@ func _paint_kitchen(room: Dictionary) -> void:
 
 
 func _paint_chair(feet: Vector2) -> void:
-	var red: Color = Color("#C2543F")
+	var red: Color = _own(Color("#C2543F"), CHAIRS, "kitchen chair")
 	var w: float = _h * 0.15
 	for side: float in [-1.0, 1.0]:
 		_c.draw_line(feet + Vector2(side * w, -_h * 0.62), feet + Vector2(side * w, 0), WOOD_DARK, maxf(1.5, _h * 0.035))
@@ -1078,10 +1243,10 @@ func _paint_front_door() -> void:
 	var rect: Rect2 = _door
 	_c.draw_rect(rect.grow(_h * 0.055), ENAMEL)
 	_c.draw_rect(rect.grow(_h * 0.055), Color(INK, 0.4), false, 1.0)
-	_piece(rect, Color("#3E7D6B"))
+	_piece(rect, _own(Color("#3E7D6B"), [Color("#7A4B3A"), Color("#44617E"), Color("#8A3F35"), Color("#5B7A45"), Color("#6B5A44")], "door"))
 	_c.draw_rect(Rect2(rect.position + rect.size * Vector2(0.18, 0.08), rect.size * Vector2(0.64, 0.30)), Color("#BFE0EA").lerp(Color("#27325A"), _night))
 	_c.draw_line(rect.position + rect.size * Vector2(0.5, 0.08), rect.position + rect.size * Vector2(0.5, 0.38), ENAMEL, 1.5)
-	_c.draw_rect(Rect2(rect.position + rect.size * Vector2(0.18, 0.50), rect.size * Vector2(0.64, 0.38)), Color("#2F6456"), false, 1.5)
+	_c.draw_rect(Rect2(rect.position + rect.size * Vector2(0.18, 0.50), rect.size * Vector2(0.64, 0.38)), _own(Color("#3E7D6B"), [Color("#7A4B3A"), Color("#44617E"), Color("#8A3F35"), Color("#5B7A45"), Color("#6B5A44")], "door").darkened(0.22), false, 1.5)
 	_c.draw_circle(rect.position + rect.size * Vector2(0.86, 0.56), _h * 0.03, MUSTARD)
 	# A mat.
 	var mat: PackedVector2Array = PackedVector2Array([Vector2(rect.position.x, rect.end.y + _h * 0.06), Vector2(rect.end.x, rect.end.y + _h * 0.06),
@@ -1284,7 +1449,7 @@ func _paint_marks() -> void:
 ## a narrow room the words are smaller, or only the name.
 func _tag(room: Dictionary) -> Dictionary:
 	var rect: Rect2 = room["rect"]
-	var use: String = USES.get(room["kind"], "") if building_id == _home() else ""
+	var use: String = USES.get(room["kind"], "") if building_id == _home() else str(USES_ELSEWHERE.get(room["kind"], ""))
 	var letters: int = 13
 	for attempt: Array in [[15 if _h > 85.0 else 13, use], [12, use], [13, ""], [12, ""], [11, ""], [10, ""]]:
 		letters = attempt[0]
@@ -1343,7 +1508,7 @@ func _figure_rect(id: String) -> Rect2:
 
 func _paint_name(id: String, lit: bool) -> void:
 	var person: Dictionary = _people[id]
-	var name_text: String = simulation.state.people[id]["given_name"] if _knows(id) else "Stranger"
+	var name_text: String = simulation.state.people[id]["given_name"] if _knows(id) else ("Stranger" if lit else "?")
 	var body: Rect2 = _figure_rect(id)
 	var mine: bool = id == _main_id()
 	var letters: int = (14 if mine else 12) + (2 if _h > 85.0 else 0)
@@ -1406,10 +1571,10 @@ func _paint_hover(on: Array) -> void:
 			var person: Dictionary = simulation.state.people[on[1]]
 			text = "%s: %s" % [person["given_name"], _lower_first(Describe.activity(simulation, person))] if _knows(on[1]) else "Someone you haven't met"
 		"door":
-			text = "Click to go out" if building_id == _home() else "The door"
+			text = "Click to go out"
 		"room":
 			var room: Dictionary = _room(on[1])
-			text = "Click to choose what to do here" if USES.has(room["kind"]) and building_id == _home() else str(room["name"])
+			text = "Click to choose what to do here" if USES.has(room["kind"]) and building_id == _home() else ("Click to go in there" if room["name"] != "" else "")
 	if text == "":
 		return
 	var box: Vector2 = Vector2(_width(text, 13) + 16.0, 23.0)

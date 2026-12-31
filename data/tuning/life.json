@@ -80,6 +80,27 @@
     {"id": "snow_deepest_tenths", "value": 180, "label": "gameplay_tuned", "note": "However much falls, snow lies no deeper than this, in tenths of an inch. Invented weather, not a climate statistic."},
     {"id": "street_event_percent", "value": 70, "label": "gameplay_tuned", "note": "How many residents in 100 come out to a gathering on the street."},
     {"id": "put_by_percent", "value": 33, "label": "gameplay_tuned", "note": "Of what a household has beyond a week's needs each payday, the share put by for the thing it is saving for."},
-    {"id": "street_event_out_inches", "value": 190, "label": "gameplay_tuned", "note": "How far out from the front of the house a gathering stands."}
+    {"id": "street_event_out_inches", "value": 190, "label": "gameplay_tuned", "note": "How far out from the front of the house a gathering stands."},
+    {"id": "incidents_min", "value": 2, "label": "gameplay_tuned", "note": "Fewest incidents planned for the street in a day. Some come to nothing for want of people or weather."},
+    {"id": "incidents_max", "value": 4, "label": "gameplay_tuned", "note": "Most incidents planned for the street in a day."},
+    {"id": "incident_again_days", "value": 12, "label": "gameplay_tuned", "note": "Days before the same incident happens again by itself."},
+    {"id": "surprise_quiet_days", "value": 2, "label": "gameplay_tuned", "note": "Days a new game goes without everyday choices turning up at odd hours."},
+    {"id": "surprise_per_mille", "value": 380, "label": "gameplay_tuned", "note": "Chance in 1000 each day that an everyday choice turns up at some hour of it."},
+    {"id": "surprise_from_minute", "value": 480, "label": "gameplay_tuned", "note": "From when something may be put to the player in the middle of a day (8:00)."},
+    {"id": "surprise_until_minute", "value": 1200, "label": "gameplay_tuned", "note": "Until when (20:00)."},
+    {"id": "surprise_gap_minutes", "value": 90, "label": "gameplay_tuned", "note": "Fewest minutes between two such questions."},
+    {"id": "arcs_at_once", "value": 2, "label": "gameplay_tuned", "note": "How many little stories may be under way together."},
+    {"id": "arc_per_mille", "value": 220, "label": "gameplay_tuned", "note": "Chance in 1000 each day that a new one begins."},
+    {"id": "arc_again_days", "value": 240, "label": "gameplay_tuned", "note": "Days before the same story may be told again, with others in it."},
+    {"id": "potter_percent", "value": 60, "label": "gameplay_tuned", "note": "Of those going to sit out in front, how many in 100 find something to do there."},
+    {"id": "ask_in_regard", "value": 0, "label": "gameplay_tuned", "note": "How well somebody must think of the main character to ask them in."},
+    {"id": "call_from_minute", "value": 480, "label": "gameplay_tuned", "note": "From when one may call on people (8:00)."},
+    {"id": "call_until_minute", "value": 1260, "label": "gameplay_tuned", "note": "Until when (21:00)."},
+    {"id": "call_minutes", "value": 60, "label": "gameplay_tuned", "note": "How long a call lasts unless the player leaves sooner or stays on."},
+    {"id": "company_gain_calling", "value": 220, "label": "gameplay_tuned", "note": "Company gained each minute in a neighbor's home."},
+    {"id": "cup_regard", "value": 2, "label": "gameplay_tuned", "note": "What a cup of something at a neighbor's table adds to regard, both ways."},
+    {"id": "cup_company", "value": 9000, "label": "gameplay_tuned", "note": "Company the main character has from it."},
+    {"id": "cup_fun", "value": 4000, "label": "gameplay_tuned", "note": "Fun they have from it."},
+    {"id": "cup_hunger", "value": 6000, "label": "gameplay_tuned", "note": "How much less hungry it leaves them."}
   ]
 }

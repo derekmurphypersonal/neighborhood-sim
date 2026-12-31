@@ -5,6 +5,12 @@ extends RefCounted
 
 const Describe := preload("res://view/describe.gd")
 const People := preload("res://view/people.gd")
+const LifeWords := preload("res://view/life_words.gd")
+const GoingsOn := preload("res://sim/systems/goings_on.gd")
+const Records := preload("res://sim/state/records.gd")
+
+## How near an incident has to be to be noticed from outdoors, in inches.
+const IN_SIGHT: int = 2600
 
 ## Money matters of the player's own household.
 const HOUSEHOLD: Array[String] = ["put_by", "bought_thing", "payday", "rent_paid", "bill_paid", "shopping", "empty_pantry", "household_short_of_money"]
@@ -33,6 +39,13 @@ static func line(sim: RefCounted, event: Dictionary) -> String:
 		return Describe.event(sim, event)
 	if type == "joined_in" or type == "street_event" or type == "supper" or type == "family_evening":
 		return Describe.event(sim, event)
+	if type == "called_in":
+		var note: String = LifeWords.room_note(sim, event["place_id"], sim.area.room_of_kind(event["place_id"], "living")) if sim.area.has_interior(event["place_id"]) else ""
+		return (Describe.event(sim, event) + " " + note).strip_edges()
+	if type == "had_cup":
+		return Describe.event(sim, event)
+	if type == "incident":
+		return Describe.event(sim, event) if _sees(sim, event) else ""
 	if type == "chose":
 		return Describe.event(sim, event)
 	if LIFE.has(type):
@@ -52,6 +65,18 @@ static func line(sim: RefCounted, event: Dictionary) -> String:
 			return str({"groceries": "%s is off to get the groceries.", "come_home": "%s is coming home.", "go_out": "%s is going out for some air."}.get(event["request"], "%s will see to it.")) % name
 		return Describe.event(sim, event)
 	return ""
+
+
+## Whether the main character is where they would see an incident begin: out
+## on the street near it, or in the same building.
+static func _sees(sim: RefCounted, event: Dictionary) -> bool:
+	var me: Dictionary = sim.state.main_character()
+	var one: Dictionary = GoingsOn.now(sim)
+	if me.is_empty() or one.is_empty() or one["id"] != event["incident_id"]:
+		return false
+	if GoingsOn.is_indoors(sim, one):
+		return me["at"] == Records.AT_INSIDE and me["place_id"] == one["place_id"]
+	return me["at"] == Records.AT_OUTSIDE and sim.area.distance_between([me["x"], me["y"]], [one["x"], one["y"]]) <= IN_SIGHT
 
 
 static func is_conversation_of(event: Dictionary, person_id: String) -> bool:

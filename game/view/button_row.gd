@@ -36,6 +36,12 @@ func setup() -> void:
 		_buttons[entry[0]] = button
 
 
+## Home, or, in the store or at a neighbor's, the inside of that.
+func show_inside(at_home: bool) -> void:
+	(_buttons["home"] as Button).text = "Home" if at_home else "Inside"
+	(_buttons["home"] as Button).tooltip_text = "Your home, seen from inside" if at_home else "Where you are, seen from inside"
+
+
 ## Lights the button whose panel is open ("" for none).
 func show_open(id: String) -> void:
 	for key: String in _buttons:

@@ -52,9 +52,9 @@ static func complete_person(person: Dictionary) -> void:
 	person.merge({"sex": "", "look": {}, "role": "", "job_id": ""})
 	var action: Dictionary = person["action"]
 	if not action.is_empty():
-		action.merge({"approach": ""})
-		if not (action.get("resume", {}) as Dictionary).is_empty():
-			action["resume"].merge({"approach": ""})
+		action.merge(new_action("", "", "", ""))
+		if not (action["resume"] as Dictionary).is_empty():
+			action["resume"].merge(new_action("", "", "", ""))
 
 
 static func new_household(id: String, household_name: String, home_id: String) -> Dictionary:
@@ -101,8 +101,10 @@ static func new_relationship(person_a: String, person_b: String) -> Dictionary:
 ##             (two children playing side by side, D-061), bring_meals
 ##             (carrying meals to another household, D-062), be_guest
 ##             (an invited neighbor in the player's home, D-063); and for the
-##             main character (P-049): walk_to (a point the player chose) and
-##             wait (staying put, indoors or out)
+##             main character (P-049): walk_to (a point the player chose),
+##             wait (staying put, indoors or out) and be_in (in a
+##             neighbor's home, P-072); potter (busy with something out in
+##             front of home) and attend (at an incident, P-074)
 ##   source    who chose it: schedule, need, idle, player, social, invite
 ##   where     AT_INSIDE, AT_OUTSIDE or AT_OFFMAP: where it is carried out
 ##   place_id  the building or exit it happens at
@@ -131,7 +133,33 @@ static func new_action(kind: String, source: String, where: String, place_id: St
 		"resume": {},                # for a conversation: the action it interrupted, to be taken up again
 		"approach": "",              # how the main character talks: chat, ask or joke (P-050); "" otherwise
 		"meals": 0,                  # meals being carried to a neighbor (bring_meals, D-062)
+		"what": "",                  # which pastime (data/fiction/life/pastimes.json) or incident it is; "" otherwise
 	}
+
+
+## Every kind of action there is. An action of any other kind in a saved game
+## is dropped as it loads (io/save_mender.gd).
+const KINDS: Array[String] = ["sleep", "eat", "work", "school", "be_home", "sit_out", "visit", "go_to", "call_on", "talk", "be_inside", "pastime", "play",
+		"play_together", "bring_meals", "be_guest", "walk_to", "wait", "shop", "gather", "together", "potter", "attend", "be_in"]
+
+
+## What every log entry of a kind has besides its number, time and importance,
+## for entries written before some of it was thought of.
+const EVENT_FIELDS: Dictionary = {
+	"conversation": {"a": "", "b": "", "minutes": 0, "a_change": 0, "b_change": 0, "first_meeting": false, "play": false, "approach": "", "outcome": "", "place_id": ""},
+	"birthday": {"person_id": "", "age": 0},
+	"payday": {"household_id": "", "wages_cents": 0, "other_cents": 0},
+	"rent_paid": {"household_id": "", "paid_cents": 0, "short_cents": 0},
+	"shopping": {"person_id": "", "household_id": "", "meals": 0, "wanted_meals": 0, "cost_cents": 0},
+	"household_short_of_money": {"household_id": "", "reason": "rent"},
+	"missed_work": {"person_id": "", "lost_cents": 0},
+	"visit_hosted": {"person_id": "", "household_id": "", "guest_id": "", "host_ids": [], "minutes": 0},
+	"friend_came": {"person_id": "", "other_id": "", "reason": "hello", "missed": 0},
+	"greeted": {"person_id": "", "other_id": "", "how": "hello"},
+	"fell_ill": {"person_id": "", "household_id": "", "days": 0, "resting": 1},
+	"main_did": {"person_id": "", "what": "", "place_id": "", "with_ids": []},
+	"chose": {"person_id": "", "household_id": "", "kind": "", "option": "", "other_id": "", "happening_id": "", "friend_id": "", "second_id": ""},
+}
 
 
 ## The one pending invitation to the player's home (D-063); {} when none.

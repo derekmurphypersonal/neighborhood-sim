@@ -16,6 +16,8 @@ const Records := preload("res://sim/state/records.gd")
 const StreetEvents := preload("res://sim/systems/street_events.gd")
 const Confidences := preload("res://sim/systems/confidences.gd")
 const MainCharacter := preload("res://sim/systems/main_character.gd")
+const GoingsOn := preload("res://sim/systems/goings_on.gd")
+const LifeWords := preload("res://view/life_words.gd")
 
 const ASKS: Array[Array] = [
 	["groceries", "Get the groceries"], ["come_home", "Come home"], ["go_out", "Get some air"],
@@ -34,6 +36,8 @@ static func menu_for(sim: RefCounted, kind: String, id: String) -> Dictionary:
 			return _room(sim, id)
 		"door":
 			return _door(sim)
+		"incident":
+			return _incident(sim)
 	return {}
 
 
@@ -63,12 +67,21 @@ static func nearby(sim: RefCounted) -> Dictionary:
 	if at_home(sim):
 		return _nearby_at_home(sim, me)
 	if me["at"] == Records.AT_INSIDE:
-		if refusal(sim, {"kind": "shop"}) == "":
+		if _something_in_here(sim, me):
+			return {"label": "See what's going on", "order": {"kind": "look_in"}}
+		var room: String = me["spot"] if me["spot"] != "" else sim.area.room_of_kind(me["place_id"], "living")
+		if sim.area.has_interior(me["place_id"]) and room != "" and sim.area.interiors[me["place_id"]]["rooms"][room]["kind"] == "kitchen" and refusal(sim, {"kind": "have_cup"}) == "":
+			return {"label": "Have a cup of something", "order": {"kind": "have_cup"}}
+		if sim.area.is_institution(me["place_id"]) and refusal(sim, {"kind": "shop"}) == "":
 			return {"label": "Buy groceries", "order": {"kind": "shop"}}
 		return _someone(sim, func(other: Dictionary) -> int: return 0 if other["at"] == Records.AT_INSIDE and other["place_id"] == me["place_id"] else -1)
 	var here: Array = [me["x"], me["y"]]
 	if refusal(sim, {"kind": "join"}) == "" and sim.area.distance_between(here, StreetEvents.middle(sim)) <= NEAR_A_GATHERING:
 		return {"label": "Join in", "order": {"kind": "join"}}
+	var incident: Dictionary = GoingsOn.now(sim)
+	if not incident.is_empty() and not GoingsOn.is_indoors(sim, incident) and refusal(sim, {"kind": "look_in"}) == "" \
+			and sim.area.distance_between(here, [incident["x"], incident["y"]]) <= NEAR_A_GATHERING:
+		return {"label": "See what's going on", "order": {"kind": "look_in"}}
 	var person: Dictionary = _someone(sim, func(other: Dictionary) -> int:
 		return sim.area.distance_between(here, [other["x"], other["y"]]) if other["at"] == Records.AT_OUTSIDE else -1)
 	if not person.is_empty():
@@ -90,6 +103,12 @@ static func nearby(sim: RefCounted) -> Dictionary:
 		var enter: Dictionary = {"kind": "enter", "place_id": nearest}
 		return {"label": "Go in", "order": enter} if refusal(sim, enter) == "" else {}
 	return {"label": "Knock at %s" % str(sim.area.buildings[nearest]["label"]).trim_suffix("."), "kind": "building", "id": nearest}
+
+
+## Whether there is an incident in the building the main character is in.
+static func _something_in_here(sim: RefCounted, me: Dictionary) -> bool:
+	var incident: Dictionary = GoingsOn.now(sim)
+	return not incident.is_empty() and GoingsOn.is_indoors(sim, incident) and incident["place_id"] == me["place_id"] and refusal(sim, {"kind": "look_in"}) == ""
 
 
 static func _nearby_at_home(sim: RefCounted, me: Dictionary) -> Dictionary:
@@ -272,8 +291,10 @@ static func _building(sim: RefCounted, building_id: String) -> Dictionary:
 		if sim.area.institutions[building_id]["kind"] == "store":
 			_add(sim, choices, "shop", "Buy groceries", "For the family's pantry", {"kind": "shop"}, true)
 		var me: Dictionary = sim.state.main_character()
-		if open and not (me["at"] == Records.AT_INSIDE and me["place_id"] == building_id):
-			_add(sim, choices, "enter", "Look around", "See who comes in", {"kind": "enter", "place_id": building_id})
+		if me["at"] == Records.AT_INSIDE and me["place_id"] == building_id:
+			_add(sim, choices, "step_outside", "Step outside", "", {"kind": "step_out"})
+		elif open:
+			_add(sim, choices, "enter", "Go in", "Look around, and see who comes in", {"kind": "enter", "place_id": building_id})
 		_add_callers(sim, choices, building_id)
 		_add(sim, choices, "go_to", "Walk to the front", "", walk)
 	else:
@@ -286,6 +307,11 @@ static func _building(sim: RefCounted, building_id: String) -> Dictionary:
 			about = "About this building"
 		else:
 			line = "The " + " and the ".join(PackedStringArray(households.map(func(h: String) -> String: return str(sim.state.households[h]["name"]))))
+			var visitor: Dictionary = sim.state.main_character()
+			if visitor["at"] == Records.AT_INSIDE and visitor["place_id"] == building_id:
+				_add(sim, choices, "step_outside", "Step outside", "", {"kind": "step_out"})
+			var going_in: Dictionary = {"kind": "go_in", "place_id": building_id}
+			_add(sim, choices, "go_in", "Go in", "Sit with them a while", going_in, not refusal(sim, going_in).begins_with("Nobody is up") and not refusal(sim, going_in).begins_with("You're inside"))
 			if _add_callers(sim, choices, building_id) == 0:
 				var quiet: Dictionary = _choice("nobody", "Knock at the door", "")
 				quiet["reason"] = _why_no_answer(sim, building_id)
@@ -339,7 +365,36 @@ static func _add_meals(sim: RefCounted, choices: Array[Dictionary], household_id
 	_add(sim, choices, "bring_meals", "Bring meals", "The %s has run short of food" % sim.state.households[household_id]["name"], order, true)
 
 
+## A room of the store or of someone else's home, while one is in it.
+static func _room_elsewhere(sim: RefCounted, building_id: String, room_id: String) -> Dictionary:
+	var room: Dictionary = sim.area.interiors[building_id]["rooms"][room_id]
+	var choices: Array[Dictionary] = []
+	var me: Dictionary = sim.state.main_character()
+	if _something_in_here(sim, me):
+		_add(sim, choices, "look_in", "See what's going on", LifeWords.seen(sim, GoingsOn.now(sim)), {"kind": "look_in"})
+	match str(room["kind"]):
+		"shop":
+			_add(sim, choices, "shop", "Buy groceries", "For the family's pantry", {"kind": "shop"}, true)
+		"kitchen":
+			_add(sim, choices, "have_cup", "Have a cup of something", "At the kitchen table", {"kind": "have_cup"}, true)
+	_add(sim, choices, "stand_in", "Come in here", "", {"kind": "stand_in", "room_id": room_id}, true)
+	return {"title": str(room["name"]), "line": LifeWords.room_note(sim, building_id, room_id), "person_id": "", "choices": choices}
+
+
+## What is going on along the street, clicked where it is.
+static func _incident(sim: RefCounted) -> Dictionary:
+	var one: Dictionary = GoingsOn.now(sim)
+	if one.is_empty():
+		return {}
+	var choices: Array[Dictionary] = []
+	_add(sim, choices, "look_in", "Go and see", "You may be able to help, or not", {"kind": "look_in"}, true)
+	return {"title": GoingsOn.incident(sim.world, one["id"])["title"], "line": LifeWords.seen(sim, one), "person_id": "", "choices": choices}
+
+
 static func _room(sim: RefCounted, room_id: String) -> Dictionary:
+	var here: String = inside(sim)
+	if here != "" and here != home_of(sim) and sim.area.interiors[here]["rooms"].has(room_id):
+		return _room_elsewhere(sim, here, room_id)
 	var room: Dictionary = sim.area.interiors[home_of(sim)]["rooms"][room_id]
 	var choices: Array[Dictionary] = []
 	var line: String = "In your home"
@@ -365,14 +420,22 @@ static func _door(sim: RefCounted) -> Dictionary:
 	if at_home(sim):
 		_add(sim, choices, "step_outside", "Step outside", "Out to the front of the house", {"kind": "go_to", "place_id": home_of(sim)}, true)
 	else:
+		_add(sim, choices, "step_outside", "Step outside", "", {"kind": "step_out"})
 		_add(sim, choices, "go_home", "Go home", "", {"kind": "go_home"}, true)
-	return {"title": "The front door", "line": str(sim.area.buildings[home_of(sim)]["label"]), "person_id": "", "choices": choices}
+	var here: String = inside(sim) if inside(sim) != "" else home_of(sim)
+	return {"title": "The door" if sim.area.is_institution(here) else "The front door", "line": str(sim.area.buildings[here]["label"]), "person_id": "", "choices": choices}
 
 
 # --- Small things ------------------------------------------------------------------
 
 static func home_of(sim: RefCounted) -> String:
 	return sim.state.households[sim.state.player_household_id()]["home_id"]
+
+
+## The building the main character is in, if it can be seen from inside; "" otherwise.
+static func inside(sim: RefCounted) -> String:
+	var me: Dictionary = sim.state.main_character()
+	return me["place_id"] if not me.is_empty() and me["at"] == Records.AT_INSIDE and sim.area.has_interior(me["place_id"]) else ""
 
 
 static func at_home(sim: RefCounted) -> bool:

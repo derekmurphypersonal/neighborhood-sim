@@ -253,9 +253,10 @@ func _move_in(world: Dictionary, family: Dictionary) -> void:
 		start_game(Family.apply(world, family)))
 
 
-## Puts a new game in this world on screen, waiting for the player.
+## Puts a new game in this world on screen, waiting for the player. Each has
+## days of its own (P-074); the self-check and the pictures have the scenario's.
 func start_game(world: Dictionary) -> void:
-	show_game(Simulation.new_game(world, int(world["scenario"].get("default_seed", 1))))
+	show_game(Simulation.new_game(world, randi_range(1, 2000000000) if settings.kept else int(world["scenario"].get("default_seed", 1))))
 
 
 ## Puts a simulation on screen: a new game, or one loaded from a save. One
@@ -318,7 +319,7 @@ func load_game() -> String:
 		show_menu(restored["error"])
 		return restored["error"]
 	show_game(restored["simulation"])
-	screen.welcome_back(not (restored["changed_data"] as Array).is_empty())
+	screen.welcome_back()
 	return ""
 
 
@@ -333,7 +334,7 @@ func continue_game() -> void:
 	await _fade_through(func() -> void:
 		title.visible = false
 		show_game(restored["simulation"])
-		screen.welcome_back(not (restored["changed_data"] as Array).is_empty()))
+		screen.welcome_back())
 
 
 func _confirm_main_menu() -> void:

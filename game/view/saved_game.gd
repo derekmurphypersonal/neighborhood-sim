@@ -22,6 +22,7 @@ var keeps_picture: bool = true
 ## Saves the game. Returns "" or the reason it could not be saved. picture
 ## is the street as it was, or null.
 func write(simulation: Simulation, picture: Image) -> String:
+	_keep_the_last()
 	var problem: String = SaveGame.write_file(path, SaveGame.to_text(simulation))
 	if problem == "" and keeps_picture:
 		if picture == null or picture.save_png(picture_path()) != OK:
@@ -31,12 +32,34 @@ func write(simulation: Simulation, picture: Image) -> String:
 	return problem
 
 
-## {ok, error, simulation, changed_data}: the saved game, or why it cannot
-## be loaded.
+## The save before the last, beside it: saved_game.before.json (D-127).
+func backup_path() -> String:
+	return path.get_basename() + ".before.json"
+
+
+## Sets aside the save about to be replaced, if it is a good one.
+func _keep_the_last() -> void:
+	var last: Dictionary = SaveGame.read_file(path)
+	if last["ok"] and SaveGame.parse(last["text"])["ok"]:
+		SaveGame.write_file(backup_path(), last["text"])
+
+
+## The text of the saved game: the last one, or the one before it if the last
+## cannot be read. {ok, error, text}.
+func _best() -> Dictionary:
+	var last: Dictionary = SaveGame.read_file(path)
+	if not last["ok"] or SaveGame.parse(last["text"])["ok"]:
+		return last
+	var before: Dictionary = SaveGame.read_file(backup_path())
+	return before if before["ok"] and SaveGame.parse(before["text"])["ok"] else last
+
+
+## {ok, error, simulation, ...} (SaveGame.restore): the saved game, or why it
+## cannot be loaded.
 func read() -> Dictionary:
-	var saved: Dictionary = SaveGame.read_file(path)
+	var saved: Dictionary = _best()
 	if not saved["ok"]:
-		return {"ok": false, "error": "There is no saved game to load.", "simulation": null, "changed_data": []}
+		return {"ok": false, "error": "There is no saved game to load.", "simulation": null}
 	var restored: Dictionary = SaveGame.restore(saved["text"], _world_for(saved["text"]))
 	if not restored["ok"]:
 		restored["error"] = "The saved game could not be loaded: %s" % restored["error"]
@@ -48,7 +71,7 @@ func read() -> Dictionary:
 ## (null if there is none).
 func preview() -> Dictionary:
 	var shown: Dictionary = {"exists": false, "text": "There is no saved game yet.", "detail": "Save game keeps the game as it is now.", "texture": null}
-	var saved: Dictionary = SaveGame.read_file(path)
+	var saved: Dictionary = _best()
 	if not saved["ok"]:
 		return shown
 	shown["exists"] = true
@@ -59,8 +82,8 @@ func preview() -> Dictionary:
 		return shown
 	var game: Dictionary = parsed["document"]["simulation"]
 	var me: Dictionary = game["state"]["people"].get(str(game["state"].get("main_character_id", "")), {})
-	var whose: String = "%s %s, " % [me["given_name"], me["family_name"]] if not me.is_empty() else ""
-	shown["text"] = whose + Describe.moment(int(game["clock"]["day_index"]), int(game["clock"]["minute_of_day"]))
+	var whose: String = "%s %s, " % [me.get("given_name", ""), me.get("family_name", "")] if not me.is_empty() else ""
+	shown["text"] = whose + Describe.moment(int(game["clock"].get("day_index", 0)), int(game["clock"].get("minute_of_day", 0)))
 	shown["detail"] = "Save game replaces it; Load game goes back to it."
 	shown["texture"] = _picture()
 	return shown

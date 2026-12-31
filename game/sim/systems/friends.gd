@@ -44,9 +44,13 @@ static func on_day_start(sim: RefCounted) -> void:
 	}
 
 
+static func fresh() -> Dictionary:
+	return {"last_day": -1000, "errand": {}, "asked": {}, "told": 0}
+
+
 static func _remember(sim: RefCounted) -> void:
 	if sim.state.friends.is_empty():
-		sim.state.friends = {"last_day": -1000, "errand": {}, "asked": {}, "told": 0}
+		sim.state.friends = fresh()
 
 
 ## Every minute: sets a friend off when both are free, and sees them to the door.

@@ -24,6 +24,10 @@ static func thing(sim: RefCounted, thing_id: String) -> Dictionary:
 	return {}
 
 
+static func fresh() -> Dictionary:
+	return {"owned": {}, "goal": "", "saved_cents": 0}
+
+
 static func owns(state: RefCounted, thing_id: String) -> bool:
 	return state.things.get("owned", {}).has(thing_id)
 
@@ -108,7 +112,7 @@ static func refusal(sim: RefCounted, order: Dictionary) -> String:
 
 static func give(sim: RefCounted, order: Dictionary) -> void:
 	if sim.state.things.is_empty():
-		sim.state.things = {"owned": {}, "goal": "", "saved_cents": 0}
+		sim.state.things = fresh()
 	match str(order["kind"]):
 		"save_for":
 			sim.state.things["goal"] = order["thing_id"]

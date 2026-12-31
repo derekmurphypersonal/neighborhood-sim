@@ -37,7 +37,8 @@ const HISTORICAL_STATUSES: Array[String] = ["verified", "probable", "hypothesis"
 ## How well a validity date is known (WORLD_DATA_MODEL §4).
 const DATE_PRECISIONS: Array[String] = ["exact", "month", "year", "between_sources", "before_start", "unknown"]
 ## What a happening's option may do, and what a real event may do in play.
-const HAPPENING_EFFECTS: Array[String] = ["money", "meals", "fun", "company", "rest", "regard_other", "regard_neighbor", "regard_friend", "regard_family"]
+const HAPPENING_EFFECTS: Array[String] = ["money", "meals", "fun", "company", "rest", "regard_other", "regard_neighbor", "regard_friend", "regard_family", "regard_second", "hunger"]
+const WEATHERS: Array[String] = ["any", "dry", "rain", "snow"]
 const TIMELINE_EFFECTS: Array[String] = ["day_off", "stay_in", "lights_out", "dim_sky"]
 ## Real place names that must never appear in the fictional fixture.
 const FIXTURE_FORBIDDEN_WORDS: Array[String] = ["linden", "malden"]
@@ -136,6 +137,13 @@ static func validate_document(
 					errors.append_array(_validate_job(record, where))
 				if ["happening", "favor", "request"].has(record.get("type", "")):
 					errors.append_array(_validate_happening(record, where))
+				match record.get("type", ""):
+					"incident": errors.append_array(_validate_incident(record, where))
+					"arc": errors.append_array(_validate_arc(record, where))
+					"pastime": errors.append_array(_validate_pastime(record, where))
+					"room_notes":
+						if str(record.get("kind", "")) == "" or typeof(record.get("lines")) != TYPE_ARRAY or (record["lines"] as Array).is_empty():
+							errors.append(where + " needs a kind of room and its lines.")
 				if record.get("type", "") == "thing" and (str(record.get("name", "")) == "" or int(record.get("price_cents", 0)) <= 0 or typeof(record.get("effects")) != TYPE_DICTIONARY):
 					errors.append(where + " needs a name, a price in cents and effects.")
 				if record.get("type", "") == "street_event" and (["name", "today", "joined", "look"].any(func(field: String) -> bool: return str(record.get(field, "")) == "") \
@@ -211,6 +219,79 @@ static func _validate_happening(record: Dictionary, where: String) -> Array[Stri
 			errors.append(where + ": an option may need only a friend, and the last, which stands if nothing is chosen, needs nobody.")
 		if not for_friends and (str(option).contains("{friend}") or option.get("effects", {}).has("regard_friend")):
 			errors.append(where + " speaks of a friend in an option that does not need one.")
+	return errors
+
+
+## Whether a record's hours are from before until, within a day.
+static func _hours_hold(record: Dictionary) -> bool:
+	return int(record.get("from", -1)) >= 0 and int(record.get("from", 0)) < int(record.get("until", 0)) and int(record.get("until", 0)) <= 1440
+
+
+## Something that goes on along the street or in the store (P-074). It is
+## worded and answered as a happening is.
+static func _validate_incident(record: Dictionary, where: String) -> Array[String]:
+	var errors: Array[String] = _validate_happening(record, where)
+	for field: String in ["look", "seen", "doing"]:
+		if str(record.get(field, "")).strip_edges() == "":
+			errors.append("%s needs %s." % [where, field])
+	var who: Variant = record.get("who")
+	if typeof(who) != TYPE_ARRAY or (who as Array).is_empty() or (who as Array).size() > 2 \
+			or not (who as Array).all(func(role: Variant) -> bool: return ["child", "adult", "older", "anyone", "keeper"].has(role)):
+		errors.append(where + " needs who it is about: one or two of child, adult, older, anyone, keeper.")
+	elif (who as Array).size() == 1 and str(record).contains("{second}"):
+		errors.append(where + " speaks of a second person it does not have.")
+	if not ["front", "road", "store", "in_store"].has(record.get("where", "")) or not WEATHERS.has(record.get("weather", "")):
+		errors.append(where + " needs a where and a weather it can have.")
+	if not _hours_hold(record) or int(record.get("minutes", 0)) < 10:
+		errors.append(where + " needs from before until, and at least ten minutes.")
+	if typeof(record.get("alone")) != TYPE_DICTIONARY or str(record["alone"].get("text", "")) == "":
+		errors.append(where + " needs alone.text: how it ends by itself.")
+	for lead: Dictionary in record.get("leads", []):
+		if str(lead.get("id", "")) == "" or not _days_hold(lead):
+			errors.append(where + " has a lead without an id and days.")
+	return errors
+
+
+static func _days_hold(record: Dictionary) -> bool:
+	var days: Variant = record.get("days")
+	return typeof(days) == TYPE_ARRAY and (days as Array).size() == 2 and int(days[0]) >= 0 and int(days[0]) <= int(days[1])
+
+
+## A little story in steps (P-074): each a happening, and every way on leads
+## to a step that exists.
+static func _validate_arc(record: Dictionary, where: String) -> Array[String]:
+	var errors: Array[String] = []
+	var steps: Variant = record.get("steps")
+	if typeof(steps) != TYPE_DICTIONARY or not (steps as Dictionary).has(record.get("first", "")):
+		errors.append(where + " needs steps, and a first one among them.")
+		return errors
+	var led_to: Dictionary = {record["first"]: true}
+	for step_name: String in steps:
+		var here: String = "%s step %s" % [where, step_name]
+		errors.append_array(_validate_happening(steps[step_name], here))
+		if not record.get("two", false) and str(steps[step_name]).contains("{second}"):
+			errors.append(here + " speaks of a second person the story does not have.")
+		for option: Dictionary in steps[step_name].get("options", []):
+			if not option.has("next"):
+				continue
+			led_to[option["next"]] = true
+			if not (steps as Dictionary).has(option["next"]) or not _days_hold(option):
+				errors.append("%s leads to a step that is not there, or does not say in how many days." % here)
+	for step_name: String in steps:
+		if not led_to.has(step_name):
+			errors.append("%s has a step nothing leads to: %s." % [where, step_name])
+	return errors
+
+
+## Something to be at (P-074).
+static func _validate_pastime(record: Dictionary, where: String) -> Array[String]:
+	var errors: Array[String] = []
+	if str(record.get("doing", "")).strip_edges() == "" or not ["outdoors", "indoors", "play"].has(record.get("where", "")) or not WEATHERS.has(record.get("weather", "")):
+		errors.append(where + " needs doing, a where and a weather.")
+	if typeof(record.get("ages")) != TYPE_ARRAY or (record["ages"] as Array).size() != 2 or not _hours_hold(record):
+		errors.append(where + " needs ages, and from before until.")
+	if record.get("where", "") == "outdoors" and int(record.get("minutes", 0)) < 5:
+		errors.append(where + " needs how long it takes.")
 	return errors
 
 

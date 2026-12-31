@@ -29,6 +29,7 @@ const StreetEvents := preload("res://sim/systems/street_events.gd")
 const Friends := preload("res://sim/systems/friends.gd")
 const Life := preload("res://sim/systems/life.gd")
 const History := preload("res://sim/systems/history.gd")
+const GoingsOn := preload("res://sim/systems/goings_on.gd")
 const MainCharacter := preload("res://sim/systems/main_character.gd")
 
 ## Static world: scenario, area, schedules, tuning (see world_loader.gd).
@@ -150,6 +151,7 @@ func tick() -> void:
 	Friends.step(self)
 	FamilyLife.step(self)
 	StreetEvents.step(self)
+	GoingsOn.step(self)
 	Social.step(self)
 	for person_id: String in state.sorted_person_ids():
 		var person: Dictionary = state.people[person_id]
@@ -193,6 +195,7 @@ func _on_day_start() -> void:
 	FamilyLife.on_day_start(self)
 	HouseholdThings.on_day_start(self)
 	StreetEvents.on_day_start(self)
+	GoingsOn.on_day_start(self)
 
 
 # --- Player orders -----------------------------------------------------------
@@ -208,6 +211,8 @@ func _on_day_start() -> void:
 ##   {"kind": "go_home"}   {"kind": "stop"}
 ##   {"kind": "go_to", "place_id": <building>}  to its front
 ##   {"kind": "enter", "place_id": <institution building>}  to look around
+##   {"kind": "go_in", "place_id": <someone's home>}   {"kind": "have_cup"}  once in
+##   {"kind": "look_in"}   over to what is going on (goings_on.gd)
 ##   {"kind": "shop"}      to the store for groceries
 ##   {"kind": "eat"}   {"kind": "sleep"}   {"kind": "pastime"}   at home
 ##   {"kind": "use_room", "room_id": <room at home>}
@@ -303,6 +308,8 @@ static func from_save(loaded_world: Dictionary, saved: Dictionary) -> RefCounted
 	sim.rng.load_save(saved["rng"])
 	sim.state.load_save(saved["state"])
 	Life.begin(sim)  # for a game saved before there were life events
+	if not sim.state.life.is_empty():
+		MainCharacter.adopt(sim)  # and before there was a main character
 	return sim
 
 

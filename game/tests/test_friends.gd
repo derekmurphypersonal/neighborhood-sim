@@ -175,7 +175,7 @@ func test_each_favor_and_each_friends_answer_works() -> void:
 			check(not str(LifeWords.question(simulation)).contains("{friend}"), "the friend is named")
 			simulation.give_order(me, {"kind": "decide", "option": "friend"})
 			check(simulation.state.regard(friend, me) >= regard, "and glad to be asked")
-	check_eq(with_friend, 3, "three answers need a friend")
+	check_eq(with_friend, 5, "five answers need a friend")
 
 
 func test_a_friend_passes_on_news_once() -> void:

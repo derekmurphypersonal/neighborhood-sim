@@ -19,6 +19,8 @@ const PersonPage := preload("res://view/person_page.gd")
 const BuildingPage := preload("res://view/building_page.gd")
 const WeekPaper := preload("res://view/week_paper.gd")
 const Life := preload("res://sim/systems/life.gd")
+const SaveGame := preload("res://sim/io/save_game.gd")
+const Simulation := preload("res://sim/simulation.gd")
 const SidePanel := preload("res://view/side_panel.gd")
 const MAIN := preload("res://view/main.gd")
 
@@ -53,6 +55,7 @@ func run(owner_scene: Node) -> void:
 		await _arrows()
 		await _one_key()
 		await _save_and_load()
+		await _insides()
 		await _covers()
 		await _another_shape()
 		await _night_and_work()
@@ -443,6 +446,41 @@ func _pages() -> void:
 	await key(KEY_ESCAPE)
 	_check(simulation.state_hash() == hash_before, "reading pages changed the game")
 	_say("the pages about people and buildings opened and changed nothing")
+
+
+## Going into the store and into a neighbor's home shows the inside of each
+## (P-072), and going out puts it away. Tried on a copy of the game, which is
+## put back afterwards.
+func _insides() -> void:
+	var kept: String = SaveGame.to_text(_screen().simulation)
+	var simulation: Simulation = _screen().simulation
+	var tried: Array[String] = []
+	for person_id: String in simulation.state.sorted_person_ids():
+		simulation.state.add_regard(person_id, _me()["id"], 1)  # everyone has been met
+	simulation.advance_minutes(maxi(0, 660 - simulation.clock.minute_of_day))
+	for building_id: String in simulation.area.sorted_building_ids():
+		var kind: String = "enter" if simulation.area.is_institution(building_id) else "go_in"
+		if tried.has(kind) or not simulation.area.has_interior(building_id) or simulation.order_refusal(_me()["id"], {"kind": kind, "place_id": building_id}) != "":
+			continue
+		tried.append(kind)
+		_screen().give({"kind": kind, "place_id": building_id})
+		_screen().choose_speed(0)
+		for minute: int in 30:
+			if _me()["at"] == Records.AT_INSIDE and _me()["place_id"] == building_id:
+				break
+			simulation.tick()
+		_screen()._after_change(false)
+		await seconds(0.3)
+		_check(_screen().open_panel() == "home" and _screen().home_view.visible and _screen().home_view.building_id == building_id, "going into %s did not show its inside" % building_id)
+		_check(visible_rect().encloses(_screen().home_view.get_global_rect()), "the inside of %s is not wholly on screen" % building_id)
+		_screen().give({"kind": "step_out"})
+		_screen()._after_change(false)
+		await seconds(0.3)
+		_check(_screen().open_panel() == "", "the inside of %s stayed open after leaving" % building_id)
+	_check(simulation.area.placeholder or tried.size() == 2, "neither the store nor a neighbor's home could be gone into: %s" % [tried])
+	main.show_game(SaveGame.restore(kept, simulation.world)["simulation"])
+	await seconds(0.3)
+	_say("the inside is shown on going in: %s" % (", ".join(PackedStringArray(tried)) if not tried.is_empty() else "none to go into here"))
 
 
 # --- Saving, settings, help -----------------------------------------------------------

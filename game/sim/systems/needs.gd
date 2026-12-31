@@ -30,6 +30,11 @@ const RESTORES: Dictionary = {
 	# Children playing side by side: fun, and company as in a conversation (D-061).
 	"play_together": [["company", "company_gain_talking"], ["fun", "fun_gain_play"]],
 	"be_inside": [["fun", "fun_gain_browsing"]],
+	# Something to do outdoors, and something to see (P-074).
+	"potter": [["fun", "fun_gain_pastime"]],
+	"attend": [["company", "company_gain_talking"], ["fun", "fun_gain_pastime"]],
+	# In a neighbor's home (P-072).
+	"be_in": [["company", "company_gain_calling"], ["fun", "fun_gain_browsing"]],
 	# An invited neighbor in the player's home: as in a conversation (D-063).
 	"be_guest": [["company", "company_gain_talking"], ["fun", "fun_gain_talking"]],
 }

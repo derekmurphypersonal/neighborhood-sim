@@ -30,6 +30,8 @@ func setup() -> void:
 
 func say(text: String) -> void:
 	said.append(text)
+	if _queue.has(text) or get_children().any(func(note: Node) -> bool: return note.get_meta("text", "") == text):
+		return  # once is enough
 	_queue.append(text)
 	while _queue.size() > SHOWN + 1:
 		_queue.pop_front()
@@ -59,6 +61,7 @@ func _process(_delta: float) -> void:
 	var words: Label = Look.wrapped(text, 14, minf(width + 6.0, MAX_WIDTH))
 	words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	note.add_child(words)
+	note.set_meta("text", text)
 	add_child(note)
 	note.modulate.a = 0.0
 	var tween: Tween = note.create_tween()

@@ -11,6 +11,8 @@ const Confidences := preload("res://sim/systems/confidences.gd")
 const StreetEvents := preload("res://sim/systems/street_events.gd")
 const FamilyLife := preload("res://sim/systems/family_life.gd")
 const LifeWords := preload("res://view/life_words.gd")
+const Pastimes := preload("res://sim/systems/pastimes.gd")
+const GoingsOn := preload("res://sim/systems/goings_on.gd")
 
 
 static func given_name(sim: RefCounted, person_id: String) -> String:
@@ -35,14 +37,25 @@ static func activity(sim: RefCounted, person: Dictionary) -> String:
 			"play": return "Going to play with " + given_name(sim, action["other_id"]) if action["other_id"] != "" else "Going out to play"
 			"go_to", "walk_to": return "Out walking"
 			"gather": return "Going to " + str(StreetEvents.now(sim).get("name", "the gathering"))
+			"potter": return "Stepping outside"
+			"attend": return "Going to see what's happening"
 			"eat": return "Going home for a meal"
 			"be_inside": return "Going to " + _place_name(sim, action["place_id"])
 			"shop": return "Going to the store for groceries"
 			"bring_meals": return "Carrying %d meals to the %s" % [int(action.get("meals", 0)), _household_at(sim, action["place_id"])]
 			"be_guest": return "Going over to the " + _household_at(sim, action["place_id"])
 		return "Heading home"
+	if kind == "attend":
+		var incident: Dictionary = GoingsOn.incident(sim.world, action["what"])
+		var one: Dictionary = GoingsOn.now(sim)
+		return str(incident.get("doing", "Looking on")) if person["id"] == one.get("a", "") or person["id"] == one.get("b", "") else "Looking on"
+	if str(action.get("what", "")) != "":
+		var busy: String = str(Pastimes.record(sim, action["what"]).get("doing", ""))
+		if busy != "":
+			return busy
 	match kind:
 		"sleep": return "Asleep"
+		"potter": return "Busy out in front"
 		"eat": return "Having a meal"
 		"work": return "At work in " + _place_name(sim, action["place_id"]) if person["workplace_id"] != "" else "Away at work"
 		"be_inside": return "In " + _place_name(sim, action["place_id"])
@@ -78,6 +91,8 @@ static func own_activity(sim: RefCounted, person: Dictionary) -> String:
 			"walk_to", "go_to": return "Walking"
 			"gather": return "Going to " + str(StreetEvents.now(sim).get("name", "the gathering"))
 			"be_inside": return "Walking to " + _place_name(sim, action["place_id"])
+			"be_in": return "Going in at the " + _household_at(sim, action["place_id"])
+			"attend": return "Going to see what's happening"
 			"shop": return "Going for groceries"
 			"bring_meals": return "Carrying meals to the " + _household_at(sim, action["place_id"])
 		if at_home:
@@ -88,6 +103,7 @@ static func own_activity(sim: RefCounted, person: Dictionary) -> String:
 		"eat": return "Having " + meal_name(sim.clock.minute_of_day)
 		"work": return "At work until " + twelve_hour(int(action["ends_at"]) % SimDate.MINUTES_PER_DAY)
 		"be_inside": return "Looking around " + _place_name(sim, action["place_id"])
+		"attend": return "Seeing what's going on"
 		"shop": return "Buying groceries"
 		"pastime": return "Enjoying a pastime"
 		"together": return "Round the radio with the family"
@@ -101,7 +117,9 @@ static func own_activity(sim: RefCounted, person: Dictionary) -> String:
 		return "At home, nothing planned"
 	if person["at"] == Records.AT_OFFMAP:
 		return "Just back from work"
-	return "Standing outside" if person["at"] == Records.AT_OUTSIDE else "In " + _place_name(sim, person["place_id"])
+	if person["at"] == Records.AT_OUTSIDE:
+		return "Standing outside"
+	return "In " + _place_name(sim, person["place_id"]) if sim.area.is_institution(person["place_id"]) else "Visiting the " + _household_at(sim, person["place_id"])
 
 
 ## The meal of the hour, as the story calls it.
@@ -289,6 +307,15 @@ static func _event(sim: RefCounted, entry: Dictionary, rich: bool) -> String:
 		"asked_family":
 			var favor: String = {"groceries": "to get the groceries", "come_home": "to come home", "go_out": "to get some air"}.get(entry["request"], "for something")
 			return "%s asked %s %s." % [_who(sim, entry["person_id"], rich, true), _who(sim, entry["other_id"], rich), favor]
+		"called_in":
+			var by: String = _who(sim, entry["other_id"], rich, true) if entry["other_id"] != "" else "Someone"
+			return "%s asked %s in." % [by, _who(sim, entry["person_id"], rich)]
+		"had_cup":
+			return "%s sat down with %s at the kitchen table, over a cup of something." % [_who(sim, entry["person_id"], rich, true), _who(sim, entry["other_id"], rich)]
+		"incident":
+			return LifeWords.incident(sim, entry, "seen")
+		"incident_over":
+			return LifeWords.incident(sim, entry, "over")
 		"news":
 			return "In the news: %s." % str(History.event_by_id(sim.world, entry["event_id"]).get("headline", "")).trim_suffix(".")
 	return LifeWords.event(sim, entry,
@@ -315,6 +342,8 @@ static func event_target(sim: RefCounted, entry: Dictionary) -> Array:
 			return []
 		"street_event":
 			return ["building", entry["home_id"]]
+		"incident", "incident_over":
+			return ["building", entry["place_id"]]
 		"payday", "rent_paid", "bill_paid", "put_by", "empty_pantry", "household_short_of_money", "leaving_soon", "new_neighbors":
 			return ["building", sim.state.households[entry["household_id"]]["home_id"]]
 		"invitation", "invitation_declined", "guest_arrived", "visit_hosted":
@@ -350,8 +379,12 @@ static func event_icon(entry: Dictionary) -> String:
 			return "short"
 		"helped_neighbor":
 			return "basket"
-		"invitation", "guest_arrived", "visit_hosted", "friend_came":
+		"invitation", "guest_arrived", "visit_hosted", "friend_came", "called_in":
 			return "guest"
+		"had_cup":
+			return "plate"
+		"incident", "incident_over", "chose":
+			return "talk"
 		"invitation_declined":
 			return "away"
 		"courting", "engaged", "married", "turned_out_well", "street_event", "joined_in":

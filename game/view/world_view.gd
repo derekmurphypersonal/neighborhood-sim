@@ -38,6 +38,8 @@ const Footpaths := preload("res://sim/world/footpaths.gd")
 const History := preload("res://sim/systems/history.gd")
 const Records := preload("res://sim/state/records.gd")
 const StreetEvents := preload("res://sim/systems/street_events.gd")
+const GoingsOn := preload("res://sim/systems/goings_on.gd")
+const Pastimes := preload("res://sim/systems/pastimes.gd")
 const Weather := preload("res://sim/systems/weather.gd")
 const SimDate := preload("res://sim/clock/sim_date.gd")
 const FigureArt := preload("res://view/figure_art.gd")
@@ -416,7 +418,7 @@ class Figure extends Node2D:
 ## those of the screen.
 enum {PAINT_GROUND, PAINT_SHADOWS, PAINT_SOFT, PAINT_UNDER, PAINT_SMOKE,
 		PAINT_SKY, PAINT_BIRDS, PAINT_MARKS, PAINT_TOP,
-		PAINT_STATIC, PAINT_DRIFT, PAINT_CAT, PAINT_DOG, PAINT_PIN, PAINT_PARTY}
+		PAINT_STATIC, PAINT_DRIFT, PAINT_CAT, PAINT_DOG, PAINT_PIN, PAINT_PARTY, PAINT_INCIDENT}
 const WORLD_LAYERS: int = 5
 const SCREEN_LAYERS: int = 4
 ## Draw indices under _stage: each still thing has a block of 64.
@@ -441,6 +443,7 @@ var _cat_layer: Layer
 var _dog_layer: Layer
 ## What stands in the middle of a gathering on the street.
 var _party_layer: Layer
+var _incident_layer: Layer
 ## The main character's pin, shown over a building they are in or at the
 ## screen's edge when they are out of view.
 var _pin: Layer
@@ -634,6 +637,7 @@ func _make_layers() -> void:
 	_cat_layer = _make_layer(PAINT_CAT, 0, _stage)
 	_dog_layer = _make_layer(PAINT_DOG, 0, _stage)
 	_party_layer = _make_layer(PAINT_PARTY, 0, _stage)
+	_incident_layer = _make_layer(PAINT_INCIDENT, 0, _stage)
 	# One figure for each person there is, made now: adding children later
 	# makes the engine renumber them all.
 	for person_id: String in simulation.state.sorted_person_ids():
@@ -2620,7 +2624,11 @@ func _update_animals() -> void:
 		var front: Array = StreetEvents.middle(simulation)
 		var middle: Vector2 = _shown(front[0], front[1])
 		party = {"at": Vector3(middle.x, middle.y, 0.0)}
-	for animal: Array in [[_cat_layer, _cat_now], [_dog_layer, _dog_now], [_party_layer, party]]:
+	var incident: Dictionary = _incident_shown()
+	if not incident.is_empty():
+		var spot: Vector2 = _shown(incident["x"], incident["y"])
+		incident = {"at": Vector3(spot.x, spot.y, 0.0)}
+	for animal: Array in [[_cat_layer, _cat_now], [_dog_layer, _dog_now], [_party_layer, party], [_incident_layer, incident]]:
 		var layer: Layer = animal[0]
 		var now: Dictionary = animal[1]
 		var at: Vector2 = Vector2.INF
@@ -2771,6 +2779,7 @@ func _paint_layer(what: int, index: int) -> void:
 			_draw_hover_outline()
 			_draw_destination()
 			_draw_ripples()
+			_draw_incident_mark()
 			_draw_home_pill()
 			_draw_conversation()
 			_draw_labels()
@@ -2780,6 +2789,8 @@ func _paint_layer(what: int, index: int) -> void:
 			_draw_pin()
 		PAINT_PARTY:
 			_draw_party()
+		PAINT_INCIDENT:
+			_draw_incident()
 		PAINT_TOP:
 			_draw_floats()
 			_draw_minimap()
@@ -4558,6 +4569,259 @@ func _draw_party() -> void:
 					_dot(hung, maxf(1.6, 0.42 * FOOT * _scale), glow)
 
 
+# --- What goes on from day to day (P-074) --------------------------------------
+
+## The incident to be seen on the street, or {}.
+func _incident_shown() -> Dictionary:
+	var one: Dictionary = GoingsOn.now(simulation)
+	return {} if one.is_empty() or GoingsOn.is_indoors(simulation, one) else one
+
+
+## What an incident looks like (incidents.json).
+func _incident_look(one: Dictionary) -> String:
+	return str(GoingsOn.incident(simulation.world, one["id"]).get("look", ""))
+
+
+func _bar(from: Vector2, to: Vector2, color: Color, feet_wide: float) -> void:
+	_cv.draw_line(from, to, _tint(color), maxf(1.4, feet_wide * FOOT * _scale), true)
+
+
+## What an incident is about, in the middle of those it is about. Each is
+## drawn small and plain, to be made out from above.
+func _draw_incident() -> void:
+	var one: Dictionary = _incident_shown()
+	if one.is_empty():
+		return
+	var at: Vector2 = _shown(one["x"], one["y"])
+	var x: Vector2 = Vector2(FOOT, 0)
+	var y: Vector2 = Vector2(0, FOOT)
+	var beat: float = float(Time.get_ticks_msec()) / 1000.0
+	var red: Color = Color(0.80, 0.24, 0.20)
+	var gold: Color = Color(0.93, 0.74, 0.28)
+	var teal: Color = Color(0.25, 0.50, 0.55)
+	var wood: Color = Color(0.58, 0.40, 0.25)
+	var f: float = FOOT * _scale
+	match _incident_look(one):
+		"kite":
+			var top: Vector2 = _pv(at, 15.0 * FOOT) + Vector2(sin(beat * 1.3) * 0.8 * f, 0)
+			_face(PackedVector2Array([top + Vector2(0, -2.0 * f), top + Vector2(1.3 * f, 0), top + Vector2(0, 2.2 * f), top + Vector2(-1.3 * f, 0)]), _tint(red), _tint(COLOR_OUTLINE))
+			_cv.draw_line(top + Vector2(0, -2.0 * f), top + Vector2(0, 2.2 * f), _tint(PAPER), 1.2)
+			var tail: PackedVector2Array = PackedVector2Array()
+			for bit: int in 9:
+				tail.append(top + Vector2(sin(beat * 2.0 + float(bit) * 0.8) * 0.5 * f, (2.2 + 0.7 * float(bit)) * f))
+			_cv.draw_polyline(tail, _tint(gold), 1.4, true)
+		"ball":
+			for shard: int in 7:
+				var angle: float = float(shard) * 0.9
+				var place: Vector2 = _pv(at + (x * cos(angle) + y * sin(angle)) * (1.0 + 0.35 * float(shard % 3)), 0)
+				_fill(PackedVector2Array([place, place + Vector2(0.5 * f, -0.3 * f), place + Vector2(0.3 * f, 0.25 * f)]), Color(0.80, 0.93, 0.98, 0.9))
+			_dot(_pv(at + y * 1.4, 0.5 * FOOT), 0.55 * f, _tint(red))
+		"cat":
+			var sits: Vector2 = _pv(at, 12.0 * FOOT)
+			_bar(sits + Vector2(-2.4 * f, 0.7 * f), sits + Vector2(2.2 * f, 0.5 * f), wood, 0.4)
+			_ellipse(sits, 0.95 * f, 0.75, _tint(Color(0.35, 0.33, 0.33)))
+			_dot(sits + Vector2(0.8 * f, -0.7 * f), 0.55 * f, _tint(Color(0.35, 0.33, 0.33)))
+			_cv.draw_arc(sits + Vector2(-1.2 * f, 0.3 * f), 0.8 * f, 0.6 + 0.3 * sin(beat * 3.0), 2.6, 10, _tint(Color(0.35, 0.33, 0.33)), maxf(1.2, 0.3 * f), true)
+		"groceries":
+			for fruit: int in 11:
+				var angle: float = float(fruit * 137 % 360) * PI / 180.0
+				_dot(_pv(at + (x * cos(angle) * 1.5 + y * sin(angle)) * (0.8 + 0.28 * float(fruit % 8)), 0.25 * FOOT), maxf(1.4, 0.33 * f), _tint([Color(0.68, 0.52, 0.33), red, Color(0.55, 0.66, 0.30)][fruit % 5 % 3]))
+			_fill(PackedVector2Array([_pv(at - x * 0.9, 0), _pv(at + x * 0.7, 0), _pv(at + x * 1.0, 1.3 * FOOT), _pv(at - x * 0.5, 1.5 * FOOT)]), _tint(Color(0.80, 0.66, 0.46)))
+		"hood":
+			for wheel: float in [-3.4, 3.4]:
+				_dot(_pv(at + x * wheel + y * 1.9, 1.0 * FOOT), 1.05 * f, _tint(Color(0.14, 0.14, 0.15)))
+			_draw_prism([at - x * 5.6 - y * 2.2, at + x * 5.6 - y * 2.2, at + x * 5.6 + y * 2.2, at - x * 5.6 + y * 2.2], 0.9 * FOOT, 3.0 * FOOT, teal.darkened(0.12), teal)
+			_draw_prism([at - x * 3.6 - y * 1.9, at + x * 1.4 - y * 1.9, at + x * 1.4 + y * 1.9, at - x * 3.6 + y * 1.9], 3.0 * FOOT, 5.0 * FOOT, Color(0.70, 0.84, 0.88), teal.lightened(0.1))
+			for side: float in [-1.7, 1.7]:
+				_dot(_pv(at + x * 5.6 + y * side, 2.2 * FOOT), 0.4 * f, _tint(Color(1.0, 0.95, 0.72)))
+			_face(PackedVector2Array([_pv(at + x * 1.8 - y * 2.0, 3.1 * FOOT), _pv(at + x * 1.8 + y * 2.0, 3.1 * FOOT), _pv(at + x * 3.4 + y * 2.0, 6.0 * FOOT), _pv(at + x * 3.4 - y * 2.0, 6.0 * FOOT)]), _tint(teal.lightened(0.12)), _tint(COLOR_OUTLINE))
+			for puff: int in 4:
+				var t: float = fposmod(beat * 0.4 + float(puff) * 0.25, 1.0)
+				_cv.draw_circle(_pv(at + x * 4.4, (3.4 + 6.0 * t) * FOOT), (0.4 + 1.0 * t) * f, Color(0.9, 0.9, 0.9, 0.45 * (1.0 - t)))
+		"words":
+			for side: int in 2:
+				var said: Vector2 = _pv(at + x * (-2.8 if side == 0 else 2.8), 8.6 * FOOT)
+				if int(beat * 1.6) % 2 == side:
+					for ray: int in 5:
+						var angle: float = -PI * (0.1 + 0.2 * float(ray))
+						_cv.draw_line(said + Vector2.from_angle(angle) * 0.7 * f, said + Vector2.from_angle(angle) * 1.7 * f, CHERRY, maxf(1.6, 0.3 * f), true)
+		"pie":
+			_ellipse(_pv(at, 3.4 * FOOT), 1.1 * f, 0.5, _tint(Color(0.72, 0.74, 0.76)))
+			_ellipse(_pv(at, 3.7 * FOOT), 0.9 * f, 0.5, _tint(Color(0.85, 0.60, 0.30)))
+			for puff: int in 3:
+				_cv.draw_arc(_pv(at + x * (float(puff) * 0.5 - 0.5), 4.6 * FOOT), 0.4 * f, -1.4 + sin(beat * 2.0), 1.0, 8, Color(1, 1, 1, 0.6), 1.2, true)
+		"duck":
+			_cv.draw_arc(_pv(at, 0.1 * FOOT), 1.1 * f, 0.0, TAU, 24, Color(1, 1, 1, 0.7), 1.6, true)
+			_cv.draw_string(_font, _pv(at, 0.2 * FOOT) + Vector2(-0.45 * f, 0.55 * f), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, maxi(9, int(1.7 * f)), Color(1, 1, 1, 0.9))
+		"wagon":
+			for wheel: Vector2 in [-x * 1.4 + y * 0.8, x * 1.4 + y * 0.8]:
+				_dot(_pv(at + wheel, 0.5 * FOOT), 0.52 * f, _tint(Color(0.16, 0.16, 0.17)))
+			_draw_prism([at - x * 1.9 - y * 0.9, at + x * 1.9 - y * 0.9, at + x * 1.9 + y * 0.9, at - x * 1.9 + y * 0.9], 0.8 * FOOT, 1.6 * FOOT, red.darkened(0.12), red)
+			_bar(_pv(at + x * 1.9, 1.0 * FOOT), _pv(at + x * 3.9, 2.6 * FOOT), Color(0.2, 0.2, 0.2), 0.18)
+		"band":
+			for pan: Array in [[-1.5, 0.3, 0.9], [0.0, 0.9, 1.1], [1.5, 0.2, 0.75]]:
+				var foot: Vector2 = at + x * float(pan[0]) + y * float(pan[1])
+				_ellipse(_pv(foot, 0.3 * FOOT), float(pan[2]) * f, 0.62, _tint(Color(0.50, 0.52, 0.55)))
+				_ellipse(_pv(foot, 1.0 * FOOT), float(pan[2]) * f, 0.55, _tint(Color(0.78, 0.80, 0.82)))
+			for note: int in 3:
+				var t: float = fposmod(beat * 0.5 + float(note) * 0.33, 1.0)
+				var up: Vector2 = _pv(at + x * (float(note) * 1.6 - 1.6), (5.0 + 5.0 * t) * FOOT)
+				var ink: Color = Color(INK, 0.9 * (1.0 - t))
+				_dot(up, maxf(1.5, 0.35 * f), ink)
+				_cv.draw_line(up + Vector2(0.3 * f, 0), up + Vector2(0.3 * f, -1.2 * f), ink, 1.4, true)
+		"sofa":
+			_draw_prism([at - x * 3.0 - y * 1.2, at + x * 3.0 - y * 1.2, at + x * 3.0 + y * 1.2, at - x * 3.0 + y * 1.2], 0.6 * FOOT, 1.8 * FOOT, Color(0.60, 0.34, 0.42), Color(0.70, 0.42, 0.50))
+			_draw_prism([at - x * 3.0 - y * 1.2, at + x * 3.0 - y * 1.2, at + x * 3.0 - y * 0.5, at - x * 3.0 - y * 0.5], 1.8 * FOOT, 3.4 * FOOT, Color(0.60, 0.34, 0.42), Color(0.70, 0.42, 0.50))
+		"cement":
+			_fill(PackedVector2Array([_pv(at - x * 2.6 - y * 1.6, 0), _pv(at + x * 2.6 - y * 1.6, 0), _pv(at + x * 2.6 + y * 1.6, 0), _pv(at - x * 2.6 + y * 1.6, 0)]), _tint(Color(0.66, 0.67, 0.68)))
+			_bar(_pv(at - x * 0.4, 0.1 * FOOT), _pv(at + x * 1.2, 3.4 * FOOT), wood, 0.2)
+		"washing":
+			for shirt: int in 4:
+				var drift: Vector2 = x * (float(shirt) * 2.0 - 3.0 + sin(beat * 0.9 + float(shirt)) * 0.8) + y * (float(shirt % 2) * 1.4 - 0.7)
+				var c: Vector2 = _pv(at + drift, (1.0 + 2.2 * absf(sin(beat * 1.1 + float(shirt) * 1.7))) * FOOT)
+				var cloth: Color = _tint([Color.WHITE, Color(0.70, 0.82, 0.92), Color(0.95, 0.86, 0.62), Color(0.92, 0.70, 0.68)][shirt])
+				_fill(PackedVector2Array([c + Vector2(-0.6, 0.9) * f, c + Vector2(-0.6, -0.3) * f, c + Vector2(-1.2, 0.0) * f, c + Vector2(-0.9, -0.8) * f, c + Vector2(0.9, -0.8) * f, c + Vector2(1.2, 0.0) * f, c + Vector2(0.6, -0.3) * f, c + Vector2(0.6, 0.9) * f]), cloth)
+		"skunk":
+			_ellipse(_pv(at, 0.6 * FOOT), 1.1 * f, 0.6, _tint(Color(0.12, 0.12, 0.13)))
+			_dot(_pv(at + x * 1.1, 0.8 * FOOT), 0.45 * f, _tint(Color(0.12, 0.12, 0.13)))
+			_cv.draw_line(_pv(at - x * 0.9, 1.2 * FOOT), _pv(at + x * 0.9, 1.3 * FOOT), Color.WHITE, maxf(1.4, 0.28 * f), true)
+			_ellipse(_pv(at - x * 1.3, 1.9 * FOOT), 0.6 * f, 1.5, _tint(Color(0.12, 0.12, 0.13)))
+			_ellipse(_pv(at - x * 1.3, 2.0 * FOOT), 0.25 * f, 2.6, Color.WHITE)
+		"hose":
+			var line: PackedVector2Array = PackedVector2Array()
+			for bend: int in 14:
+				line.append(_pv(at - x * (3.6 - 0.45 * float(bend)) + y * sin(float(bend) * 0.9) * 0.9, 0.1 * FOOT))
+			_cv.draw_polyline(line, _tint(Color(0.22, 0.48, 0.30)), maxf(1.6, 0.32 * f), true)
+			for drop: int in 34:
+				var t: float = fposmod(beat * 1.1 + float(drop) * 0.0294, 1.0)
+				var way: float = float(drop * 53 % 17) / 16.0 - 0.5
+				_dot(_pv(at + x * (2.4 + 5.0 * t) + y * way * 5.0 * t, (3.0 + 6.0 * t - 9.0 * t * t) * FOOT), maxf(1.0, 0.16 * f), Color(0.75, 0.90, 1.0, 0.9))
+		"chalk":
+			for square: int in 9:
+				var c: Vector2 = at + x * (float(square) * 1.7 - 7.0)
+				var box: PackedVector2Array = PackedVector2Array([_pv(c, 0), _pv(c + x * 1.5, 0), _pv(c + x * 1.5 + y * 1.5, 0), _pv(c + y * 1.5, 0), _pv(c, 0)])
+				_cv.draw_polyline(box, Color(1, 1, 1, 0.85), maxf(1.2, 0.14 * f), true)
+				if square % 3 == 1:
+					_cv.draw_polyline(PackedVector2Array([_pv(c - y * 1.5, 0), _pv(c + x * 1.5 - y * 1.5, 0), _pv(c + x * 1.5, 0), _pv(c, 0), _pv(c - y * 1.5, 0)]), Color(1, 1, 1, 0.85), maxf(1.2, 0.14 * f), true)
+		"bees":
+			for bee: int in 46:
+				var angle: float = beat * (1.5 + 0.1 * float(bee % 7)) + float(bee) * 2.4
+				var far: float = 0.3 + 0.045 * float(bee)
+				_dot(_pv(at + (x * cos(angle) + y * sin(angle)) * far, (7.0 + sin(angle * 1.7) * far) * FOOT), maxf(1.0, 0.15 * f), _tint(Color(0.35, 0.24, 0.05) if bee % 2 == 0 else gold))
+		"ladder":
+			for side: float in [-0.7, 0.7]:
+				_bar(_pv(at + x * side + y * 1.6, 0), _pv(at + x * side - y * 0.6, 11.0 * FOOT), wood.lightened(0.15), 0.22)
+			for rung: int in 9:
+				var t: float = (float(rung) + 0.6) / 9.6
+				_bar(_pv(at - x * 0.7 + y * (1.6 - 2.2 * t), 11.0 * FOOT * t), _pv(at + x * 0.7 + y * (1.6 - 2.2 * t), 11.0 * FOOT * t), wood.lightened(0.15), 0.16)
+		"marbles":
+			_cv.draw_arc(_pv(at, 0), 1.6 * f, 0.0, TAU, 28, Color(1, 1, 1, 0.8), 1.3, true)
+			for marble: int in 7:
+				_dot(_pv(at + (x * cos(float(marble) * 2.1) + y * sin(float(marble) * 2.1)) * 0.25 * float(marble), 0.1 * FOOT), maxf(1.4, 0.24 * f), _tint([red, teal, gold, Color(0.36, 0.45, 0.80)][marble % 4]))
+		"grass":
+			for blade: int in 24:
+				var foot: Vector2 = at + x * (float(blade * 37 % 23) / 5.0 - 2.2) + y * (float(blade * 17 % 13) / 5.0 - 1.2)
+				_cv.draw_line(_pv(foot, 0), _pv(foot, (0.8 + 0.1 * float(blade % 5)) * FOOT), _tint(Color(0.38, 0.58, 0.28)), maxf(1.0, 0.13 * f), true)
+			_dot(_pv(at + x * 0.7, 0.3 * FOOT), maxf(1.2, 0.2 * f), Color.WHITE)
+		"dog":
+			var trot: float = sin(beat * 3.0) * 0.8
+			var body: Vector2 = at + x * trot
+			for leg: float in [-0.8, -0.4, 0.5, 0.9]:
+				_bar(_pv(body + x * leg, 1.0 * FOOT), _pv(body + x * (leg + 0.25 * sin(beat * 9.0 + leg * 5.0)), 0), Color(0.52, 0.35, 0.20), 0.26)
+			_ellipse(_pv(body, 1.4 * FOOT), 1.3 * f, 0.55, _tint(Color(0.60, 0.41, 0.24)))
+			_dot(_pv(body + x * 1.5, 2.1 * FOOT), 0.62 * f, _tint(Color(0.60, 0.41, 0.24)))
+			_bar(_pv(body - x * 1.2, 1.7 * FOOT), _pv(body - x * 1.9, (2.7 + 0.4 * sin(beat * 10.0)) * FOOT), Color(0.60, 0.41, 0.24), 0.28)
+			_ellipse(_pv(body + x * 2.3, 1.8 * FOOT), 0.55 * f, 0.7, _tint(Color(0.72, 0.30, 0.22)))
+		"icecream":
+			_draw_prism([at - x * 1.3 - y * 1.0, at + x * 1.3 - y * 1.0, at + x * 1.3 + y * 1.0, at - x * 1.3 + y * 1.0], 0.0, 2.8 * FOOT, Color(0.85, 0.87, 0.88), Color(0.98, 0.93, 0.84))
+			for cone: float in [-0.7, 0.0, 0.7]:
+				_dot(_pv(at + x * cone, 3.2 * FOOT), 0.5 * f, _tint([Color(0.98, 0.80, 0.82), Color(1.0, 0.97, 0.86), Color(0.62, 0.42, 0.30)][int(cone + 1.0)]))
+		"snowballs":
+			for side: float in [-4.0, 4.0]:
+				for lump: int in 5:
+					_ellipse(_pv(at + x * side + y * (float(lump) - 2.0), 0.7 * FOOT), 0.9 * f, 0.8, _tint(SNOW.darkened(0.04 * float(lump % 2 + 1))))
+			for ball: int in 4:
+				var t: float = fposmod(beat * 0.9 + float(ball) * 0.27, 1.0)
+				var way: float = 1.0 if ball % 2 == 0 else -1.0
+				_dot(_pv(at + x * way * (8.0 * t - 4.0) + y * (float(ball) - 1.5) * 0.7, (3.0 + 8.0 * t - 8.0 * t * t) * FOOT), maxf(1.6, 0.36 * f), Color.WHITE)
+		"snowman":
+			for part: Array in [[1.3, 1.5], [3.4, 1.1], [5.0, 0.75]]:
+				_dot(_pv(at, float(part[0]) * FOOT), float(part[1]) * f, _tint(SNOW.darkened(0.10)))
+				_dot(_pv(at, float(part[0]) * FOOT) + Vector2(-0.12, -0.12) * f, float(part[1]) * 0.86 * f, _tint(SNOW))
+			_bar(_pv(at, 5.0 * FOOT), _pv(at, 5.0 * FOOT) + Vector2(0.9 * f, 0.15 * f), Color(0.92, 0.50, 0.16), 0.22)
+			for eye: float in [-0.25, 0.25]:
+				_dot(_pv(at, 5.3 * FOOT) + Vector2(eye * f, 0), maxf(1.0, 0.10 * f), INK)
+		"sled":
+			_bar(_pv(at - x * 2.4 + y * 0.7, 0.2 * FOOT), _pv(at + x * 2.6 + y * 0.7, 0.2 * FOOT), red, 0.2)
+			_draw_prism([at - x * 2.2 - y * 0.7, at + x * 2.2 - y * 0.7, at + x * 2.2 + y * 0.7, at - x * 2.2 + y * 0.7], 0.7 * FOOT, 1.0 * FOOT, wood, wood.lightened(0.2))
+		"puddle":
+			_ellipse(_pv(at, 0), 2.9 * f, 0.5, Color(0.55, 0.68, 0.78, 0.85))
+			for ring: int in 3:
+				var t: float = fposmod(beat * 0.8 + float(ring) * 0.33, 1.0)
+				_cv.draw_set_transform(_pv(at + x * (float(ring) - 1.0) * 1.1, 0), 0.0, Vector2(1.0, 0.5))
+				_cv.draw_arc(Vector2.ZERO, 1.6 * f * t + 0.5, 0.0, TAU, 20, Color(1, 1, 1, 0.7 * (1.0 - t)), 1.3, true)
+				_cv.draw_set_transform(Vector2.ZERO)
+		"umbrella":
+			var hub: Vector2 = _pv(at, 7.6 * FOOT) + Vector2(sin(beat * 4.0) * 0.5 * f, 0)
+			_bar(hub, _pv(at, 3.6 * FOOT), Color(0.2, 0.2, 0.2), 0.16)
+			_face(PackedVector2Array([hub, hub + Vector2(-2.0, -1.6) * f, hub + Vector2(-0.8, -1.1) * f, hub + Vector2(0, -1.8) * f, hub + Vector2(0.8, -1.1) * f, hub + Vector2(2.0, -1.6) * f]), _tint(Color(0.22, 0.28, 0.42)), _tint(COLOR_OUTLINE))
+		"leaves":
+			for index: int in 70:
+				var angle: float = float(index * 137 % 360) * PI / 180.0
+				var far: float = sqrt(float(index % 30) / 30.0) * 3.4
+				var flung: float = 4.0 * maxf(0.0, sin(beat * 2.2 + float(index))) if index % 5 == 0 else 0.0
+				_dot(_pv(at + (x * cos(angle) + y * sin(angle)) * far, (maxf(0.0, 2.2 - far * 0.6) * float(index % 7) / 6.0 + flung) * FOOT), maxf(1.2, 0.33 * f), _tint(TURNED_LEAVES[index % TURNED_LEAVES.size()]))
+		"camera":
+			for leg: Vector2 in [x * 0.9, -x * 0.9, y * 0.9]:
+				_bar(_pv(at + leg, 0), _pv(at, 4.0 * FOOT), wood, 0.16)
+			_draw_prism([at - x * 0.6 - y * 0.5, at + x * 0.6 - y * 0.5, at + x * 0.6 + y * 0.5, at - x * 0.6 + y * 0.5], 4.0 * FOOT, 5.1 * FOOT, Color(0.16, 0.16, 0.18), Color(0.25, 0.25, 0.28))
+			if fposmod(beat, 4.0) < 0.12:
+				_cv.draw_circle(_pv(at, 5.0 * FOOT), 5.0 * f, Color(1, 1, 0.92, 0.55))
+		"bicycle":
+			for wheel: float in [-1.5, 1.5]:
+				_cv.draw_arc(_pv(at + x * wheel, 1.2 * FOOT), 1.15 * f, 0.0, TAU, 24, _tint(Color(0.15, 0.15, 0.16)), maxf(1.4, 0.22 * f), true)
+			for tube: Array in [[-1.5, 1.2, -0.4, 2.7], [-0.4, 2.7, 1.1, 2.8], [1.5, 1.2, 1.0, 3.5], [-0.4, 2.7, 0.2, 1.1], [0.2, 1.1, 1.1, 2.8], [-1.5, 1.2, 0.2, 1.1], [0.6, 3.6, 1.4, 3.5], [-0.8, 3.1, 0.0, 3.1]]:
+				_bar(_pv(at + x * float(tube[0]), float(tube[1]) * FOOT), _pv(at + x * float(tube[2]), float(tube[3]) * FOOT), red, 0.2)
+		"checkers":
+			_draw_table(at, Color(0.60, 0.42, 0.28))
+			for square: int in 12:
+				var c: Vector2 = at + x * (float(square % 4) * 0.5 - 0.75) + y * (float(square / 4) * 0.5 - 0.5)
+				_dot(_pv(c, 2.8 * FOOT), maxf(1.0, 0.2 * f), _tint(red if (square + square / 4) % 2 == 0 else Color(0.12, 0.12, 0.12)))
+
+
+## Over an incident: a mark that something is up, until the main character has
+## had a look. It can be clicked.
+func _draw_incident_mark() -> void:
+	var one: Dictionary = _incident_shown()
+	if one.is_empty() or int(one["joined"]) == 1:
+		return
+	var at: Vector2 = _incident_mark_at(one)
+	if not _label_area.has_point(at):
+		return
+	var size: float = clampf(_figure_height / 48.0, 0.8, 1.15)
+	var over: bool = at.distance_to(_hover) < 20.0 * size
+	_cv.draw_circle(at + Vector2(0, 2), 14.0 * size, Color(0.15, 0.08, 0.04, 0.28), true, -1.0, true)
+	_cv.draw_colored_polygon(PackedVector2Array([at + Vector2(-6, 10) * size, at + Vector2(6, 10) * size, at + Vector2(0, 21) * size]), MUSTARD if over else PAPER)
+	_cv.draw_circle(at, 14.0 * size, MUSTARD if over else PAPER, true, -1.0, true)
+	_cv.draw_arc(at, 14.0 * size, 0.0, TAU, 32, CHERRY, 2.2, true)
+	_cv.draw_line(at + Vector2(0, -7.5) * size, at + Vector2(0, 2.0) * size, CHERRY, 4.0 * size, true)
+	_cv.draw_circle(at + Vector2(0, 7.0) * size, 2.4 * size, CHERRY, true, -1.0, true)
+
+
+func _incident_mark_at(one: Dictionary) -> Vector2:
+	var middle: Vector2 = _shown(one["x"], one["y"])
+	var high: float = {"kite": 20.0, "cat": 15.5, "ladder": 14.0, "umbrella": 14.0}.get(_incident_look(one), 13.5)
+	return _pv(middle, high * FOOT) + Vector2(0, -8.0 - 3.0 * absf(sin(float(Time.get_ticks_msec()) / 420.0)))
+
+
+## Whether a point on the screen is on the mark, or on what it stands over.
+func _incident_at(point: Vector2) -> bool:
+	var one: Dictionary = _incident_shown()
+	if one.is_empty() or int(one["joined"]) == 1:
+		return false
+	return point.distance_to(_incident_mark_at(one)) < 22.0 or point.distance_to(_pv(_shown(one["x"], one["y"]), 2.0 * FOOT)) < maxf(16.0, 2.6 * FOOT * _scale)
+
+
 func _draw_table(at: Vector2, cloth: Color) -> void:
 	var x: Vector2 = Vector2(2.3 * FOOT, 0)
 	var y: Vector2 = Vector2(0, 1.2 * FOOT)
@@ -4850,6 +5114,7 @@ func _update_figures() -> void:
 func _pose_of(person: Dictionary, now: int) -> int:
 	var id: String = person["id"]
 	var pose: int = POSE_STAND
+	var held: int = 0
 	var step: int = 0
 	var facing: int = 1 if float(_faces_to.get(id, 1.0)) < 0.0 else 2   # half turned, left or right
 	var action: Dictionary = person["action"]
@@ -4863,6 +5128,28 @@ func _pose_of(person: Dictionary, now: int) -> int:
 		_faces_to[id] = -1.0 if facing == 0 else 1.0
 	elif kind == "sit_out" and bool(action["started"]):
 		pose = POSE_SIT
+	elif kind == "potter" and bool(action["started"]):
+		held = _held_by(action)
+		if held == HELD.find("paper"):
+			pose = POSE_SIT
+		else:
+			var beat: int = now + _id_hash(id) % 5000
+			@warning_ignore("integer_division")
+			step = beat / 420 % 2
+			@warning_ignore("integer_division")
+			facing = 1 if beat / 4600 % 2 == 0 else 2
+	elif kind == "attend" and bool(action["started"]):
+		var one: Dictionary = GoingsOn.now(simulation)
+		if not one.is_empty() and _screen_positions.has(id):
+			var middle: Vector2 = _pv(_shown(one["x"], one["y"]), 0)
+			facing = 0 if middle.x < (_screen_positions[id] as Vector2).x else 3
+			if LIVELY.has(_incident_look(one)) and id != _me():
+				var beat: int = now + _id_hash(id) % 5000
+				@warning_ignore("integer_division")
+				if beat / 1900 % 3 != 0:
+					pose = POSE_WALK
+					@warning_ignore("integer_division")
+					step = beat / 100 % WALK_FRAMES
 	elif (kind == "play" or kind == "play_together") and bool(action["started"]):
 		# Skipping about on the spot, turning now and then.
 		var beat: int = now + _id_hash(id) % 5000
@@ -4873,6 +5160,7 @@ func _pose_of(person: Dictionary, now: int) -> int:
 			step = beat / 90 % WALK_FRAMES
 			@warning_ignore("integer_division")
 			facing = 0 if beat / 5200 % 2 == 0 else 3
+		held = _held_by(action)
 	if _waves.has(id):
 		var age: int = now - int(_waves[id])
 		if age >= WAVE_MS:
@@ -4884,7 +5172,73 @@ func _pose_of(person: Dictionary, now: int) -> int:
 	var needs: Dictionary = person["needs"]
 	var least: int = mini(mini(int(needs["hunger"]), int(needs["rest"])), mini(int(needs["company"]), int(needs["fun"])))
 	var mood: int = 2 if least < Records.NEED_MAX / 5 else (1 if least < Records.NEED_MAX / 2 else 0)
-	return (((mood + 3 * int(_under_umbrella(person, pose))) * 4 + facing) * 4 + pose) * 16 + step
+	return held * POSES_EACH + (((mood + 3 * int(_under_umbrella(person, pose))) * 4 + facing) * 4 + pose) * 16 + step
+
+
+## What a pastime puts in someone's hands (data/fiction/life/pastimes.json).
+const HELD: Array[String] = ["", "broom", "shovel", "rake", "can", "shears", "brush", "basket", "hammer", "paper", "stick", "rope", "ball", "hoop"]
+## How many poses there are with nothing in the hands.
+const POSES_EACH: int = 1536
+## Incidents nobody stands still at.
+const LIVELY: Array[String] = ["wagon", "band", "hose", "chalk", "snowballs", "sled", "puddle", "leaves", "dog"]
+
+
+func _held_by(action: Dictionary) -> int:
+	return maxi(0, HELD.find(str(Pastimes.record(simulation, str(action.get("what", ""))).get("holds", ""))))
+
+
+## A broom, a watering can, a skipping rope: in the hand on the side faced.
+func _draw_held(canvas: CanvasItem, held: String, feet: Vector2, tall: float, facing: float, step: int) -> void:
+	var side: float = signf(facing)
+	var sway: float = 0.07 if step % 2 == 0 else -0.05
+	var hand: Vector2 = feet + Vector2(side * 0.20 * tall, -tall * 0.44)
+	var line: float = maxf(1.3, tall * 0.035)
+	var wood: Color = Color(0.62, 0.45, 0.28)
+	match held:
+		"broom", "rake", "shovel":
+			var foot: Vector2 = feet + Vector2(side * (0.34 + sway) * tall, -tall * 0.02)
+			var top: Vector2 = foot + (hand - foot) * 1.7
+			canvas.draw_line(top, foot, wood, line, true)
+			if held == "broom":
+				canvas.draw_colored_polygon(PackedVector2Array([foot + Vector2(-0.03, -0.12) * tall, foot + Vector2(0.03, -0.12) * tall, foot + Vector2(0.09, 0.02) * tall, foot + Vector2(-0.09, 0.02) * tall]), Color(0.86, 0.72, 0.38))
+			elif held == "rake":
+				canvas.draw_line(foot + Vector2(-0.11, 0) * tall, foot + Vector2(0.11, 0) * tall, Color(0.35, 0.35, 0.37), line, true)
+				for tooth: int in 5:
+					canvas.draw_line(foot + Vector2(-0.10 + 0.05 * float(tooth), 0) * tall, foot + Vector2(-0.10 + 0.05 * float(tooth), 0.05) * tall, Color(0.35, 0.35, 0.37), 1.0, true)
+			else:
+				canvas.draw_colored_polygon(PackedVector2Array([foot + Vector2(-0.07, -0.14) * tall, foot + Vector2(0.07, -0.14) * tall, foot + Vector2(0.06, 0.03) * tall, foot + Vector2(-0.06, 0.03) * tall]), Color(0.46, 0.48, 0.52))
+		"can":
+			var can: Vector2 = hand + Vector2(side * 0.06, 0.05) * tall
+			canvas.draw_rect(Rect2(can - Vector2(0.07, 0.05) * tall, Vector2(0.14, 0.12) * tall), Color(0.36, 0.55, 0.52))
+			canvas.draw_line(can + Vector2(side * 0.06, 0.04) * tall, can + Vector2(side * 0.17, -0.05 + sway * 0.6) * tall, Color(0.36, 0.55, 0.52), line, true)
+			canvas.draw_arc(can - Vector2(0, 0.05) * tall, 0.05 * tall, PI, TAU, 10, Color(0.26, 0.42, 0.40), line * 0.7, true)
+		"shears", "brush", "hammer", "stick":
+			var end: Vector2 = hand + Vector2(side * 0.16, -0.10 + sway * 1.6) * tall
+			canvas.draw_line(hand, end, wood, line, true)
+			if held == "shears":
+				canvas.draw_line(hand + Vector2(0, 0.03) * tall, end + Vector2(0, 0.07) * tall, Color(0.62, 0.64, 0.67), line, true)
+				canvas.draw_line(hand, end, Color(0.62, 0.64, 0.67), line, true)
+			elif held == "brush":
+				canvas.draw_circle(end, 0.045 * tall, Color(0.93, 0.93, 0.90), true, -1.0, true)
+			elif held == "hammer":
+				canvas.draw_line(end + Vector2(-side * 0.02, -0.05) * tall, end + Vector2(side * 0.02, 0.05) * tall, Color(0.38, 0.39, 0.42), line * 2.0, true)
+		"basket":
+			var basket: Rect2 = Rect2(feet + Vector2(-0.15 + side * 0.10, -0.46) * tall, Vector2(0.30, 0.16) * tall)
+			canvas.draw_colored_polygon(FigureArt._oval(basket.get_center() - Vector2(0, 0.08) * tall, Vector2(0.14, 0.07) * tall, 16), Color(0.96, 0.96, 0.94))
+			canvas.draw_rect(basket, Color(0.76, 0.58, 0.36))
+			canvas.draw_rect(basket, Color(0.46, 0.33, 0.20), false, 1.0)
+		"paper":
+			var lap: Vector2 = feet + Vector2(0, -tall * 0.42)
+			canvas.draw_colored_polygon(PackedVector2Array([lap + Vector2(-0.18, -0.12) * tall, lap + Vector2(0, -0.09) * tall, lap + Vector2(0.18, -0.12) * tall, lap + Vector2(0.18, 0.08) * tall, lap + Vector2(0, 0.11) * tall, lap + Vector2(-0.18, 0.08) * tall]), Color(0.95, 0.93, 0.87))
+			canvas.draw_line(lap + Vector2(0, -0.09) * tall, lap + Vector2(0, 0.11) * tall, Color(INK, 0.5), 1.0, true)
+		"rope":
+			var over: bool = step % 8 < 4
+			canvas.draw_arc(feet - Vector2(0, 0.42) * tall, 0.40 * tall, PI if over else 0.0, TAU if over else PI, 16, Color(0.80, 0.62, 0.36), maxf(1.1, tall * 0.022), true)
+		"ball":
+			var bounce: float = absf(sin(float(step) * 0.8))
+			canvas.draw_circle(feet + Vector2(side * 0.32, -0.08 - 0.34 * bounce) * tall, 0.075 * tall, Color(0.80, 0.26, 0.22), true, -1.0, true)
+		"hoop":
+			canvas.draw_arc(feet + Vector2(side * 0.36, -0.24) * tall, 0.22 * tall, 0.0, TAU, 24, Color(0.72, 0.50, 0.28), maxf(1.3, tall * 0.03), true)
 
 
 ## Whether someone holds an umbrella: out in the rain, and not sitting.
@@ -4969,6 +5323,9 @@ func _figure_layer(figure: Figure, painter: Callable) -> Layer:
 
 
 func _draw_pose(canvas: CanvasItem, person_id: String, pose: int, feet: Vector2, with_ground: bool) -> void:
+	@warning_ignore("integer_division")
+	var held: String = HELD[pose / POSES_EACH]
+	var plain: int = pose % POSES_EACH
 	var step: int = pose % 16
 	@warning_ignore("integer_division")
 	var kind: int = pose / 16 % 4
@@ -4989,10 +5346,12 @@ func _draw_pose(canvas: CanvasItem, person_id: String, pose: int, feet: Vector2,
 	elif kind == POSE_WAVE:
 		phase = PI * 0.5 * float(step)
 	var tall: float = h * FigureArt.height_factor(who["sex"], who["age"])
-	if pose >= 768:
+	if plain >= 768:
 		canvas.draw_line(feet + Vector2(0.07 * tall * signf(facing), -tall * 1.30), feet + Vector2(0.16 * tall * signf(facing), -tall * 0.52), Color(0.30, 0.22, 0.16), maxf(1.0, tall * 0.022), true)
 	FigureArt.figure(canvas, feet, h, who, POSE_WORDS[kind], phase, facing, mood)
-	if pose >= 768:
+	if held != "":
+		_draw_held(canvas, held, feet, tall, facing, step)
+	if plain >= 768:
 		_draw_umbrella(canvas, person_id, feet, tall, facing)
 
 
@@ -5061,7 +5420,7 @@ func _head_top(person_id: String) -> Vector2:
 	var who: Dictionary = _subjects[person_id]
 	var tall: float = FigureArt.height_factor(who["sex"], who["age"])
 	var action: Dictionary = simulation.state.people[person_id]["action"]
-	if not action.is_empty() and action["kind"] == "sit_out" and not _walkers.has(person_id):
+	if not action.is_empty() and (action["kind"] == "sit_out" or (action["kind"] == "potter" and str(action["what"]) == "pas_paper")) and not _walkers.has(person_id):
 		tall *= 0.84
 	elif _under_umbrella(simulation.state.people[person_id], POSE_STAND):
 		tall *= 1.27
@@ -5518,7 +5877,10 @@ func _draw_hover_outline() -> void:
 func _draw_hover_label() -> void:
 	var title: String = ""
 	var line: String = ""
-	if _hovered_person != "":
+	if _incident_at(_hover) and not _over_a_panel():
+		title = GoingsOn.incident(simulation.world, _incident_shown()["id"])["title"]
+		line = "Click to go and see"
+	elif _hovered_person != "":
 		var person: Dictionary = simulation.state.people[_hovered_person]
 		title = _name_of(_hovered_person)
 		if _knows(_hovered_person):
@@ -5864,6 +6226,10 @@ func _on_button(click: InputEventMouseButton) -> void:
 ## A click is a click: on someone, on a building, or (left button) on the
 ## ground, where the main character is to walk.
 func _click(point: Vector2, on_ground: bool) -> void:
+	if _incident_at(point):
+		_add_ripple(point, false)
+		target_clicked.emit("incident", GoingsOn.now(simulation)["id"], point)
+		return
 	var person_id: String = _person_at(point)
 	if person_id != "":
 		_add_ripple(point, false)

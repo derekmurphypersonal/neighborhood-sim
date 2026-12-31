@@ -19,6 +19,7 @@ const History := preload("res://sim/systems/history.gd")
 const Weather := preload("res://sim/systems/weather.gd")
 const HouseholdThings := preload("res://sim/systems/household_things.gd")
 const Social := preload("res://sim/systems/social.gd")
+const GoingsOn := preload("res://sim/systems/goings_on.gd")
 
 const SATURDAY: int = 6
 ## The player's household grows no larger than this by marriage or birth.
@@ -28,6 +29,19 @@ const NO_WORK: String = "job_none"
 const PUPIL: String = "job_school"
 const LITTLE: String = "job_little"
 const FIRST_JOB: String = "job_factory"
+
+
+## The kinds of choice there are to put to the player.
+const CHOICES: Array[String] = ["happening", "ill", "better_job", "short_hours", "baby", "court", "marry", "thing", "name_baby"]
+
+
+## What there is to remember when nothing has happened yet.
+static func fresh(today: int) -> Dictionary:
+	return {
+		"since": today, "partners": {}, "ill": {}, "looking": {}, "courting": {},
+		"expecting": {}, "vacant": [], "leaving": {}, "gone_people": {}, "gone_households": {},
+		"choice": {}, "last_choice_day": today, "asked": {}, "arrived": [], "next_id": 1,
+	}
 
 
 ## Sets up what a street's life events need to remember.
@@ -45,11 +59,8 @@ static func begin(sim: RefCounted) -> void:
 		if pair.size() == 2 and not partners.has(pair[0]) and not partners.has(pair[1]):
 			partners[pair[0]] = pair[1]
 			partners[pair[1]] = pair[0]
-	sim.state.life = {
-		"since": sim.clock.day_index, "partners": partners, "ill": {}, "looking": {}, "courting": {},
-		"expecting": {}, "vacant": [], "leaving": {}, "gone_people": {}, "gone_households": {},
-		"choice": {}, "last_choice_day": sim.clock.day_index, "asked": {}, "arrived": [], "next_id": 1,
-	}
+	sim.state.life = fresh(sim.clock.day_index)
+	sim.state.life["partners"] = partners
 	# Two neighbor couples are already looking forward to a baby.
 	var generator: RandomNumberGenerator = sim.rng.stream("life")
 	for count: int in 2:
@@ -640,10 +651,20 @@ static func _ready_to_marry(sim: RefCounted, courtship: Dictionary) -> bool:
 
 # --- Choices for the player's family --------------------------------------------------------
 
+## For other systems with something to put to the player.
+static func ask(sim: RefCounted, kind: String, person_id: String, other_id: String, options: Array, default: String, details: Dictionary = {}) -> void:
+	_ask(sim, kind, person_id, other_id, options, default, details)
+
+
+## An everyday choice out of the blue (goings_on.gd). Returns whether there was one.
+static func surprise(sim: RefCounted, generator: RandomNumberGenerator) -> bool:
+	return _happening(sim, generator)
+
+
 static func _ask(sim: RefCounted, kind: String, person_id: String, other_id: String, options: Array, default: String, details: Dictionary = {}) -> void:
 	var choice: Dictionary = {
 		"kind": kind, "day": sim.clock.day_index, "person_id": person_id, "other_id": other_id,
-		"options": options, "default": default, "happening_id": "",
+		"options": options, "default": default, "happening_id": "", "friend_id": "", "second_id": "",
 	}
 	choice.merge(details, true)
 	sim.state.life["choice"] = choice
@@ -709,6 +730,8 @@ static func _happening(sim: RefCounted, generator: RandomNumberGenerator) -> boo
 			continue
 		if sim.clock.day_index - int(sim.state.life["asked"].get(record["id"], -1000)) < 200:
 			continue
+		if sim.clock.minute_of_day < int(record.get("from", 0)) or sim.clock.minute_of_day >= int(record.get("until", SimDate.MINUTES_PER_DAY)):
+			continue  # breakfast is not burned in the evening
 		var who: Dictionary = _cast(sim, record["needs"], generator)
 		if not who.is_empty():
 			fitting.append([record, who])
@@ -789,9 +812,17 @@ static func ask_request(sim: RefCounted, generator: RandomNumberGenerator, about
 
 
 static func happening(sim: RefCounted, choice: Dictionary) -> Dictionary:
-	for record: Dictionary in sim.world["life"]["happenings"] + sim.world["life"]["favors"] + sim.world["life"]["requests"]:
-		if record["id"] == choice["happening_id"]:
-			return record
+	return worded(sim.world, choice["happening_id"])
+
+
+## The record that words an everyday choice, wherever it is kept; {} if none.
+static func worded(world: Dictionary, record_id: String) -> Dictionary:
+	if record_id.contains(":"):
+		return GoingsOn.arc_step(world, record_id)
+	for sort: String in ["happenings", "favors", "requests", "incidents"]:
+		for record: Dictionary in world["life"][sort]:
+			if record["id"] == record_id:
+				return record
 	return {}
 
 
@@ -825,7 +856,9 @@ static func decide(sim: RefCounted, option: String) -> void:
 	var generator: RandomNumberGenerator = sim.rng.stream("life")
 	match choice["kind"]:
 		"happening":
-			_apply(sim, choice, happening_option(happening(sim, choice), option))
+			var chosen: Dictionary = happening_option(happening(sim, choice), option)
+			_apply(sim, choice, chosen)
+			GoingsOn.after_answer(sim, choice, chosen)
 		"ill":
 			var days: int = _days_ill(sim, generator)
 			_fall_ill(sim, person_id, days if option == "rest" else days + int(sim.tuning["illness_working_extra_days"]), option == "rest")
@@ -855,14 +888,14 @@ static func decide(sim: RefCounted, option: String) -> void:
 		"name_baby":
 			sim.state.people[person_id]["given_name"] = option
 	if choice["kind"] == "happening" or choice["kind"] == "name_baby":
-		_log(sim, "chose", 1, person_id, {"kind": choice["kind"], "option": option, "other_id": other_id, "happening_id": choice["happening_id"], "friend_id": choice.get("friend_id", "")})
+		_log(sim, "chose", 1, person_id, {"kind": choice["kind"], "option": option, "other_id": other_id, "happening_id": choice["happening_id"], "friend_id": choice.get("friend_id", ""), "second_id": choice.get("second_id", "")})
 
 
 static func _apply(sim: RefCounted, choice: Dictionary, option: Dictionary) -> void:
 	var state: RefCounted = sim.state
 	var me: String = state.main_character_id
 	var household: Dictionary = state.households[state.player_household_id()]
-	var effects: Dictionary = option["effects"]
+	var effects: Dictionary = option.get("effects", {})
 	for effect: String in _sorted(effects):
 		var amount: int = int(effects[effect])
 		match effect:
@@ -874,10 +907,14 @@ static func _apply(sim: RefCounted, choice: Dictionary, option: Dictionary) -> v
 				state.add_regard(me, choice["other_id"], maxi(amount, 0))
 			"regard_friend":
 				state.add_regard(choice["friend_id"], me, amount)
+			"regard_second":
+				if choice.get("second_id", "") != "":
+					state.add_regard(choice["second_id"], me, amount)
+					state.add_regard(me, choice["second_id"], maxi(amount, 0))
 			"regard_family":
 				for member_id: String in household["member_ids"]:
 					if member_id != me:
 						state.add_regard(member_id, me, amount)
-			"fun", "company", "rest":
+			"fun", "company", "rest", "hunger":
 				var needs: Dictionary = state.people[me]["needs"]
 				needs[effect] = clampi(int(needs[effect]) + amount, 0, Records.NEED_MAX)

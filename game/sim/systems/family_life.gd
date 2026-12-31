@@ -13,9 +13,13 @@ const History := preload("res://sim/systems/history.gd")
 const Life := preload("res://sim/systems/life.gd")
 
 
+static func fresh(today: int) -> Dictionary:
+	return {"supper_day": -1, "evening_day": -1, "heard": {}, "request_day": today, "request_due": 0}
+
+
 static func _remember(sim: RefCounted) -> Dictionary:
 	if sim.state.family.is_empty():
-		sim.state.family = {"supper_day": -1, "evening_day": -1, "heard": {}, "request_day": sim.clock.day_index, "request_due": 0}
+		sim.state.family = fresh(sim.clock.day_index)
 	return sim.state.family
 
 
