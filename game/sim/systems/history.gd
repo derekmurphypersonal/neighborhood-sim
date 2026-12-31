@@ -16,7 +16,7 @@ const SimDate := preload("res://sim/clock/sim_date.gd")
 ## What a day holds: {day, off, summer, spans: {kind: [from, to]}}. Worked out
 ## once a day from the data and the date; not simulation state.
 static func info(sim: RefCounted, day: int) -> Dictionary:
-	if int(sim.day_info.get("day", -1)) == day:
+	if sim.day_info.has("day") and int(sim.day_info["day"]) == day:
 		return sim.day_info
 	var found: Dictionary = {"day": day, "off": false, "summer": false, "spans": {}}
 	for event: Dictionary in sim.world.get("timeline", []):

@@ -7,7 +7,9 @@ extends SceneTree
 ##
 ## Finds every res://tests/test_*.gd except test_case.gd, runs each method
 ## whose name starts with "test_", prints a report, and exits with code 0 if
-## everything passed or 1 otherwise.
+## everything passed or 1 otherwise. A script error in a test fails it.
+
+const ErrorListener := preload("res://tests/error_listener.gd")
 
 const TESTS_DIR: String = "res://tests"
 
@@ -25,6 +27,8 @@ func _init() -> void:
 				files.append(file_name)
 	files.sort()
 
+	var listener: ErrorListener = ErrorListener.new()
+	OS.add_logger(listener)
 	var total_tests: int = 0
 	var total_checks: int = 0
 	var failed_tests: int = 0
@@ -46,6 +50,8 @@ func _init() -> void:
 			test.call(method_name)
 			total_checks += test.get("checks")
 			var failures: Array = test.get("failures")
+			for error: String in listener.take():
+				failures.append("script error: " + error)
 			if failures.is_empty() and test.get("checks") > 0:
 				print("ok    %s :: %s" % [file_name, method_name])
 			else:
