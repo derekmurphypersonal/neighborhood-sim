@@ -2,8 +2,10 @@ extends RefCounted
 ## Reading authored data from the repository's data/ directory (D-020).
 ##
 ## data/ sits beside the Godot project, not inside it, so research files can
-## be reviewed without the engine. This works when running from the project
-## folder; packaging data for an exported build is a later task.
+## be reviewed without the engine. An exported app has its own copy inside
+## it, at res://data, put there by tools/build_app.sh (P-075).
+
+const PACKED: String = "res://data"
 
 
 static func repo_root() -> String:
@@ -11,6 +13,8 @@ static func repo_root() -> String:
 
 
 static func data_root() -> String:
+	if OS.has_feature("template"):  # an exported app
+		return PACKED
 	return repo_root().path_join("data")
 
 

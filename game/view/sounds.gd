@@ -145,12 +145,15 @@ func apply_volumes() -> void:
 
 
 ## Loads a sound straight from the project folder, so no editor import step
-## is needed. Returns null if the file is missing or unreadable.
+## is needed; in an exported app, where only the imported one is, that. Returns
+## null if the file is missing or unreadable.
 func _player(file_name: String, volume_db: float, bus_name: String) -> AudioStreamPlayer:
 	var path: String = ProjectSettings.globalize_path("res://audio/" + file_name)
-	if not FileAccess.file_exists(path):
-		return null
-	var stream: AudioStreamOggVorbis = AudioStreamOggVorbis.load_from_file(path)
+	var stream: AudioStreamOggVorbis = null
+	if OS.has_feature("template"):
+		stream = load("res://audio/" + file_name) as AudioStreamOggVorbis
+	elif FileAccess.file_exists(path):
+		stream = AudioStreamOggVorbis.load_from_file(path)
 	if stream == null:
 		return null
 	var player: AudioStreamPlayer = AudioStreamPlayer.new()

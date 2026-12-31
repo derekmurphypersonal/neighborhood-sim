@@ -1,11 +1,12 @@
 # Godot
 game/.godot/
-export_presets.cfg
 # OS
 .DS_Store
 Thumbs.db
 # Folders created by tools, not part of the project
 /Claude outputs/
+# Built apps (tools/build_app.sh)
+/build/
 # Saves and scratch
 /saves/
 *.tmp

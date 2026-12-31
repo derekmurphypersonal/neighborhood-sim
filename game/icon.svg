@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2F5D62"/><stop offset="0.55" stop-color="#E08A55"/><stop offset="0.75" stop-color="#F3C66B"/>
+    </linearGradient>
+    <clipPath id="tile"><rect x="100" y="100" width="824" height="824" rx="186"/></clipPath>
+  </defs>
+  <g clip-path="url(#tile)">
+    <rect x="100" y="100" width="824" height="824" fill="url(#sky)"/>
+    <circle cx="730" cy="330" r="78" fill="#FFF3C9"/>
+    <path d="M100 640 L240 540 L380 640 Z" fill="#22474B"/><rect x="128" y="630" width="224" height="180" fill="#2A5458"/>
+    <path d="M700 620 L830 510 L960 620 Z" fill="#22474B"/><rect x="724" y="610" width="212" height="200" fill="#2A5458"/>
+    <rect x="770" y="660" width="44" height="58" fill="#FFD98A"/><rect x="196" y="670" width="44" height="58" fill="#FFD98A"/>
+    <rect x="100" y="776" width="824" height="150" fill="#6D9A5B"/>
+    <rect x="620" y="352" width="62" height="130" fill="#A8483C"/>
+    <rect x="330" y="520" width="364" height="290" fill="#F3E9D2"/>
+    <path d="M274 540 L512 310 L750 540 Z" fill="#B5442F"/>
+    <path d="M356 520 L512 370 L668 520 Z" fill="#F3E9D2"/>
+    <rect x="474" y="440" width="76" height="76" rx="6" fill="#FFD98A" stroke="#3B2F2A" stroke-width="10"/>
+    <path d="M512 440 V516 M474 478 H550" stroke="#3B2F2A" stroke-width="7"/>
+    <rect x="368" y="586" width="84" height="104" fill="#FFD98A" stroke="#3B2F2A" stroke-width="10"/>
+    <path d="M410 586 V690 M368 638 H452" stroke="#3B2F2A" stroke-width="7"/>
+    <rect x="556" y="600" width="98" height="210" fill="#2F5D62" stroke="#3B2F2A" stroke-width="10"/>
+    <rect x="578" y="622" width="54" height="60" fill="#FFD98A"/><circle cx="636" cy="716" r="9" fill="#E0A526"/>
+    <path d="M556 810 H654 L712 926 H520 Z" fill="#D9CFB8"/>
+    <g fill="#FBF6EA">
+      <rect x="100" y="792" width="400" height="16"/><rect x="100" y="848" width="380" height="16"/>
+      <path d="M124 890 V776 L142 752 L160 776 V890 Z M190 890 V776 L208 752 L226 776 V890 Z M256 890 V776 L274 752 L292 776 V890 Z M322 890 V776 L340 752 L358 776 V890 Z M388 890 V776 L406 752 L424 776 V890 Z"/>
+      <rect x="730" y="792" width="194" height="16"/><rect x="750" y="848" width="174" height="16"/>
+      <path d="M770 890 V776 L788 752 L806 776 V890 Z M836 890 V776 L854 752 L872 776 V890 Z M902 890 V776 L920 752 V890 Z"/>
+    </g>
+  </g>
+</svg>

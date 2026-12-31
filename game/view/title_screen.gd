@@ -33,7 +33,6 @@ const LIT: Color = Color(1.0, 0.82, 0.48)
 const STAR_COUNT: int = 70
 const FIREFLY_COUNT: int = 14
 const FENCE_STEP: float = 14.0
-const BUILD_LINE: String = "M2 preview build"
 const INTRO_TITLE_SECONDS: float = 1.5
 const INTRO_PART_SECONDS: float = 0.7
 ## How far each layer moves with the slow sway, as a share of the houses'
@@ -291,7 +290,7 @@ func _build_ui() -> void:
 	note.add_child(note_text)
 
 	var build: Label = Label.new()
-	build.text = "%s  ·  H help  ·  F11 full screen" % BUILD_LINE
+	build.text = "Version %s  ·  H help  ·  F11 full screen" % ProjectSettings.get_setting("application/config/version", "?")
 	build.add_theme_font_size_override("font_size", 12)
 	build.add_theme_color_override("font_color", Color(PAPER, 0.7))
 	build.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
