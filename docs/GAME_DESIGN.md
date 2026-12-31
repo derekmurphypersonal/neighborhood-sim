@@ -74,7 +74,10 @@ Listed in the order they are expected to be built. Each must justify itself by w
 | Life-event log and summaries | "While you were away" news; residents' memories | M1 (log), M2 (summaries) | The log; the end-of-week summary for the player's household (P-021); a page about skipped time (`while_away.gd`). |
 | Lifecycle | Birthdays, growing up, births, marriage, moving, illness that passes; choices when it is my family | M2 | Built except growing old and death (P-055, P-056, [YEAR.md](YEAR.md) §3); nobody dies in 1950 (D-101). Couples of any kind, by the same rules (D-112) |
 | Friends who do things | Greetings; a friend at the door with meals, a favor or only a hello; news passed on | M2 (D-120) | Your own friends treat you as one, and only because of what you did |
-| Everyday happenings | Small things to decide: a lost dog, a leaking sink, a school play | M2 (P-057) | Twelve, each with two or three answers |
+| Everyday happenings | Small things to decide: a lost dog, a leaking sink, a school play | M2 (P-057, P-074) | Thirty-six, each with two or three answers, at any hour |
+| Goings-on | There is always something happening on the street that I can watch, walk past or get mixed up in; and what I do about it is remembered | M2 (D-128, P-074) | 37 incidents, some leading to others; eight stories told in steps |
+| Pastimes | People are busy with something: sweeping, skipping rope, taking a clock to pieces | M2 (P-074) | 53, by age, season, hour and weather |
+| Going in | I know what it is like inside my neighbors' houses, and am asked in once they know me | M2 (D-126, P-072) | Every house and the store; a cup at the kitchen table |
 | Passing over time | "Skip to tomorrow, next week or the next event", and a page about what happened meanwhile | M2 (D-103, P-054) | Built; every minute is simulated |
 | Detail levels | A neighborhood that carries on out of sight without slowing the game | M2 | Close and abstract levels; money agrees between them only roughly (P-020). No routine level or hand-off. |
 | Employment | Getting, losing and changing jobs; commuting | M2 | Lost jobs, better jobs, shorter hours, looking for work, a first job after school (P-055). No employers |

@@ -81,7 +81,7 @@ The model is described in [TIME_AND_LIFECYCLE.md §2–§4](TIME_AND_LIFECYCLE.m
 - **Walking** follows waypoints from the area: door, front of the house on the street edge, target. Doors and fronts are derived from footprints and the street line when the area is loaded. *(P-046)* Where the start and the end are nearest different streets, `Area.route` adds one waypoint at the corner where the two streets cross (at the curbs on the walker's sides, `Area.corner_between`), so walks follow the streets instead of crossing lots; an outdoor walker's own position is passed as `from_point`. An area with one street never gets a corner, so the fixture's walks are unchanged.
 - **`Simulation.trails`** holds where each person walked during the latest tick. It exists only so the view can draw walking smoothly; it is not state, is never saved, and no system reads it.
 - **No fractional numbers in state** (D-042).
-- **The save contract** (D-040, D-047) is written at the top of `sim/io/save_game.gd`. `SaveGame.to_text(simulation)` gives the whole save as text. `SaveGame.restore(text, world)` is the one call that turns save text back into a simulation; it returns `ok`, `error`, `simulation` and `changed_data`, and never crashes on bad input. `SaveGame.parse(text)` checks that a save has every required part. `Simulation.from_save(world, saved)` takes only the save's `simulation` part and is the low-level step `restore()` uses. `write_file` and `read_file` report failures as text. Nothing in the core decides where saves are kept; the view's menu uses one file, `user://saved_game.json` (P-022), and tests use a scratch folder under the system temp folder, never the per-user data folder. Positions are whole inches, money whole cents, needs whole units, time whole minutes.
+- **The save contract** (D-040, D-047) is written at the top of `sim/io/save_game.gd`. `SaveGame.to_text(simulation)` gives the whole save as text. `SaveGame.restore(text, world)` is the one call that turns save text back into a simulation; it returns `ok`, `error`, `simulation` and `changed_data`, and never crashes on bad input. A save of any version loads (D-127): `io/save_mender.gd` fills in what is missing and lets go of what no longer exists. `SaveGame.parse(text)` asks only for people and households. `Simulation.from_save(world, saved)` takes only the save's `simulation` part and is the low-level step `restore()` uses. `write_file` and `read_file` report failures as text. Nothing in the core decides where saves are kept; the view's menu uses one file, `user://saved_game.json` (P-022), and tests use a scratch folder under the system temp folder, never the per-user data folder. Positions are whole inches, money whole cents, needs whole units, time whole minutes.
 
 ### As built (M1-C)
 
@@ -109,6 +109,7 @@ The model is described in [TIME_AND_LIFECYCLE.md §2–§4](TIME_AND_LIFECYCLE.m
 - **A timetable for the day** comes from `Life.plan_on_the_day()`: the usual one without the work or school that a holiday, the summer or an illness takes away.
 - **People who are gone** stay in `state.people`; `sorted_person_ids()` and `sorted_household_ids()` leave them out, and systems loop over those.
 - **A skip** is stepped by `play_screen.gd`, some minutes each frame (`SKIP_MS_A_FRAME`), while the street is not redrawn.
+- **What goes on** (`goings_on.gd`, D-128) is planned at midnight and stepped each minute after the street's gatherings, from the `goings` stream; `pastimes.gd` gives a chosen action something particular to be, from the `pastimes` stream; `house_calls.gd` says who asks the main character in. State: `state.goings`.
 - **Choices** wait in `state.life.choice` and are answered by the order `{"kind": "decide", "option": id}`; `view/life_words.gd` words them.
 
 ## 5. Repository layout
@@ -140,7 +141,7 @@ game/                    the Godot project (project.godot lives here)
     world/               area.gd (streets, buildings, exits, routes, institutions, interiors), footpaths.gd
     systems/             lifecycle, economy, needs, behavior, social, visits, main_character, life, history, skip
     reports/             week_summary.gd, building_info.gd, week_goals.gd, story.gd, while_away.gd (read-only)
-    io/                  data_files, data_validator, world_loader, save_game
+    io/                  data_files, data_validator, world_loader, save_game, save_mender
     family.gd            the player's own family: checked and put into a new game's world
     simulation.gd        owns clock, RNG and state; tick and orders
   view/                  the presentation (see the notes below)

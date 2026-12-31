@@ -6,7 +6,7 @@ Instructions for Claude (and any other AI assistant) working in this repository.
 
 An original historical neighborhood life-simulation game set in Linden, Malden, Massachusetts, played through 1950–1959. Real place, fictional people. Gameplay and emergent stories come first; history supplies the stage and must not be falsified.
 
-Current phase: **M2, "A Year on the Block", is a release candidate (D-116); `docs/RELEASE_M2.md` lists what is left. The game is played on the real Maynard Street (D-069), entered from the 1951 and 1957 Sanborn sheets, as one main character (D-071); Fixture Street stays for tests. Proposals P-070 (weather) and P-071 (what the release contains) await Derek. M3 is not authorized.** See `docs/ROADMAP.md` and `docs/HANDOFF.md`.
+Current phase: **M2, "A Year on the Block", is a release candidate (D-116); `docs/RELEASE_M2.md` lists what is left. The game is played on the real Maynard Street (D-069), entered from the 1951 and 1957 Sanborn sheets, as one main character (D-071); Fixture Street stays for tests. Proposals P-070 (weather), P-071 (what the release contains) and P-072 to P-074 (going in, saves, goings-on; D-126 to D-128) await Derek. M3 is not authorized.** See `docs/ROADMAP.md` and `docs/HANDOFF.md`.
 
 ## Read before working
 
@@ -63,6 +63,7 @@ Engine: Godot 4.7.2 stable (D-015, D-036). Do not begin a milestone until Derek 
 - **No fractional numbers in simulation state** (D-042). Money is whole cents, positions whole inches, needs and time whole units. Fractions may be used inside a calculation but never stored. Record shapes are defined only in `game/sim/state/records.gd`.
 - **The core names no place.** Nothing under `game/sim/` may mention the fixture or any real street; which world runs is decided by the scenario (D-039). A test enforces this.
 - **Saves must stay exact** (D-040). Any new state must be covered by the save-and-continue tests before it is used. Load saves only through `SaveGame.restore()`; `Simulation.from_save()` is its low-level step. Tests must not write to the per-user data folder; use a scratch folder under the system temp folder.
+- **Saves never depend on a version** (D-127). Do not check a version number, refuse an old save or write a conversion for one. Give every new field a default where its record is made (`Records.new_...`, `Records.EVENT_FIELDS`, or a system's `fresh()`), new kinds of action a place in `Records.KINDS`, and everything new that a save can point at a line in `io/save_mender.gd` for when it is gone. Saves in `game/tests/saves/` are never changed; add one at each release.
 - **Time:** only through the simulation core's single continuous clock (D-013, D-029). No system keeps its own time or depends on frame rate. Systems advance at the detail levels defined in `docs/TIME_AND_LIFECYCLE.md` (close, routine, abstract); do not simulate every movement and conversation for residents far from the player (D-026 to D-028).
 - **Historical data is read-only at runtime** (D-023). Simulation state refers to it by ID. Divergence from the record is stored in simulation state with a reference to the record's provenance (D-024), never by editing the record.
 - **Data over code:** historical facts, content definitions and tuning values live in `data/`, not in scripts. No historical fact is hard-coded.

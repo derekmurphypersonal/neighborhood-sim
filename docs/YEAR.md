@@ -77,6 +77,21 @@ Where the scenario says `"household_bills": true` (Maynard St.; `sim/systems/eco
 - **On screen:** a grey sky, wet streets, puddles that dry in three hours, umbrellas, streaks on the windows at home; snow on lawns, roofs, cars and trees, whiter as it deepens, and banks along the curbs. Rain is heard, more softly indoors.
 - **Nothing is stored,** so saves are unchanged. Fixture Street has no weather.
 
+### What goes on from day to day (D-128, P-074)
+
+`sim/systems/goings_on.gd` and `pastimes.gd`; everything is invented, in `data/fiction/life/`; rates in `data/tuning/life.json`. Only where the scenario has life events.
+
+- **Incidents** (`incidents.json`, 37). Two to four are planned for each day by season and weather, none again within twelve days. At its hour an incident takes the people it needs from whoever is out or idle nearby, and others come to look; if the right people are not to be had within the hour, it does not happen. It is drawn on the street with a "!" over it, or is in the store. Left alone it ends by itself, which moves how the two people regard each other and is told in the News. If the main character goes over (click it, or E when near) the player is asked what to do, and the answer settles it.
+- **One thing leads to another:** a quarrel may end in a pie, or in a missing plaster duck, with the same two people.
+- **Little stories** (`arcs.json`, 8), told in steps some days apart. Each step is a choice; the answer decides which comes next and when. They begin only with people the main character has met.
+- **Surprises:** the everyday choices no longer come only in the morning. Some keep to their hours (`from`, `until`).
+- **Pastimes** (`pastimes.json`, 53): what people are doing outside, at play and in which room at home, by age, season, hour and snow. It is seen and said, and changes nothing else.
+- **While time is passed over** nothing of this asks anything; the page afterwards tells the last three incidents.
+
+### Going in (D-126, P-072)
+
+`sim/systems/house_calls.gd`, `view/home_view.gd`. Going into the store or a neighbor's home opens the same view as home does, with the people who are in it and what they are doing. Who asks one in, the hours, the rooms and the cup at the kitchen table are as in P-072. Things to notice in the rooms are in `room_notes.json`.
+
 ## 4. Real events
 
 `data/historical/timeline/1950.json`: 24 dated records of type `timeline_event`, found and logged on 2026-12-22 (findings F-071 to F-094). `sim/systems/history.gd` looks them up; it never changes them.

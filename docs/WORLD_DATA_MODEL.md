@@ -162,7 +162,7 @@ A single date type is used everywhere: a calendar date plus minutes since midnig
 
 ## 11. Saves
 
-A save contains the seed and generator states, the current date-time, the full simulation state including the life-event log and divergences, and the version of each data layer it was created against. Historical data is not copied into saves. JSON to begin with; compactness is a later concern.
+A save contains the seed and generator states, the current date-time, the full simulation state including the life-event log and divergences, and the version of each data layer it was created against. Historical data is not copied into saves. **What version wrote a save is written down and never looked at (D-127):** see `game/sim/io/save_mender.gd`. Whoever adds a field gives it a default in `records.gd` or in its system's `fresh()`, and old saves need nothing else. JSON to begin with; compactness is a later concern.
 
 ## 12. Privacy rule for data
 
@@ -251,6 +251,11 @@ The fixture scenario, `fixture_street_spring_1950`, has five households and seve
 - **`supper`** (`family_talk.json`) and **`request`** (`requests.json`) (P-066): a line with `{teller}`, who can tell it, months, and whether only on a school day; a happening with `{member}` as the one who asks.
 - **`thing`** (`things.json`, P-067): `name`, `price_cents` (invented), `why`, `after`, `effects`, `months`.
 - **`street_event`** (`street_events.json`, P-068): `on` (nth weekday of a month, a date, or the first snow), `from`, `until`, words, a `look`, and `effects`.
+- **`incident`** (`incidents.json`, P-074): a happening (`title`, `text`, `options`) with `who` (one or two of `child`, `adult`, `older`, `anyone`, `keeper`), `where` (`front`, `road`, `store`, `in_store`), `from`, `until`, `minutes`, `months`, `weather` (`any`, `dry`, `rain`, `snow`), `crowd`, `look` (what is drawn), `seen` and `doing` (what is said of it), `alone` (`text`, and `between`: what it does to the regard of the two for each other), `leads` (`id`, `days`, `percent`) and `only_after`. An option may have `between` and `leads`. `{neighbor}` is the first of the two and `{second}` the other, here and in arcs; the effect `regard_second` is for the second, and `hunger` feeds.
+- **`arc`** (`arcs.json`, P-074): `two`, `months`, `first`, and `steps`, each a happening whose options may name the `next` step and in how many `days`. The validator checks that every step can be reached.
+- **`pastime`** (`pastimes.json`): `doing`, `where` (`outdoors`, `play`, `indoors`), `room`, `ages`, `months`, `weather`, `from`, `until`, `minutes`, `holds` (what is drawn in the hands).
+- **`room_notes`** (`room_notes.json`, P-072): lines for one `kind` of room.
+- A happening may have `from` and `until`, the minutes of the day between which it can be asked.
 - **`newcomers`** (`data/fiction/life/newcomers.json`): a household with its `persons`; `partner` is the place in the list of a person's husband or wife, or -1. `names_baby` in the same file holds names for babies.
 - A **scenario** switches these on with `"life_events": true` and `"timeline": "historical/timeline"`, and household bills with `"household_bills": true` (P-061, logged as `bill_paid` with `bill` "heating" or "clothes", `paid_cents`, `short_cents`); `partner_id` on two persons makes them a couple.
 
