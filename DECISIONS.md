@@ -9,7 +9,7 @@ Rules for this file:
 - A proposal becomes confirmed only when Derek says so. It then gets a new D-number; the proposal row stays, pointing to it.
 - Each entry has an ID, a date and a source. Longer reasoning lives in the linked doc.
 
-Last updated: 2026-12-31 (inside views, saves that work across versions, more going on from day to day: D-126 to D-128; P-070 to P-074 and Q-025 open)
+Last updated: 2026-12-31 (version 1.0; P-070 to P-074 confirmed as D-129 to D-133; P-075 open)
 
 ## Confirmed
 
@@ -229,17 +229,26 @@ D-117 to D-125 are P-061 to P-069, confirmed as written ("I enjoy the proposals 
 | D-127 | 2026-12-31 | **Saved games work across versions.** "I'd also like the saved game file states to 'work' via new versions and not have any issues. Do not make save game states version dependent. The schema should be able to evolve as we develop." A save is never refused, warned about or treated differently for its version, or because data files have changed. This changes D-047 where it had other formats refused. How: P-073. | Derek |
 | D-128 | 2026-12-31 | **More "chaos" and variety in what happens day to day**, as "a deep feature implementation to add depth and richness to the game". How: P-074. | Derek |
 
+### The first release
+
+Derek, after the last build: "I think this is great. All of that in Decisions.md is fine. Lets make this a 1.0 release and make an app I can double click. Then we will build more features as minor releases and UX/UI improvements." D-129 to D-133 are P-070 to P-074 (add 59), confirmed as written; where other documents say P-070 to P-074, read these.
+
+| ID | Date | Decision | Source |
+|---|---|---|---|
+| D-129 | 2026-12-31 | **How the weather works** (D-116). Each day's weather is worked out from the game's seed and the date and never stored. Rain on about one day in four or five, short showers in summer; from December to mid-March cold spells (what falls is snow) and mild ones (rain, which melts it). Snow has a depth: it grows while snow falls, goes slowly in the cold and fast in the mild, and is gone by April. **Invented, and labeled so on screen; not a record of 1950's weather.** On a real event's day with weather of its own (the great storm, the dim sky) nothing invented falls. In rain and heavy snow neighbors do not sit out, call or play outdoors, and go in when it starts; they still shop and work. The dated gatherings stay dry. Seen as puddles, wet streets, umbrellas, white roofs and lawns, and banks along the curbs; heard as rain; told in words under the date. [YEAR.md](docs/YEAR.md) §3. *(was P-070)* | Derek |
+| D-130 | 2026-12-31 | **What the M2 release is:** version 0.2, "A Year on the Block": what is built today, once it has passed the checklist in [RELEASE_M2.md](docs/RELEASE_M2.md). Three things the roadmap listed under M2 move to M3: a routine detail level, businesses whose fortunes change, and household switching (Q-007). **The version is 1.0, not 0.2 (D-134).** *(was P-071)* | Derek |
+| D-131 | 2026-12-31 | **How going in works** (D-126). Every house on the street and the store open from inside when the main character goes in, in the same view as home. One is asked in by anyone at home and up who has met the main character and does not dislike them, from 8:00 to 21:00; strangers have to say hello first. Living room and kitchen are open to a visitor; bedrooms, the stockroom and the back room are not. Once a day in each house there is a cup of something at the kitchen table, which is good for both. When nobody is left up, or it gets late, a visitor sees themselves out. Each house has its own wallpaper, furniture, and a thing or two of its own; all of it is invented and the view says so. *(was P-072)* | Derek |
+| D-132 | 2026-12-31 | **How saves stay loadable** (D-127). `sim/io/save_mender.gd` compares what a save holds with what a new game would have: what is missing gets the new game's value; what points at something that no longer exists is let go gently (someone whose house is gone gets another; money put by for a thing no longer sold is given back); what is not recognized is kept and written back. There is no version check anywhere and no conversion step per version. A save is refused only if it is not readable, has no people in it, or is of a street that is not in the game. The save before the last is kept beside it and used if the last is spoiled. Eleven real saves, from M1-B on, are kept in `game/tests/saves/` and every one must load and play on; one is added at each release. *(was P-073)* | Derek |
+| D-133 | 2026-12-31 | **What goes on from day to day** (D-128), all of it invented: **37 incidents** (a kite up a tree, a quarrel over a hedge, a pram race, a mouse in the store), two to four planned a day by season and weather among whoever is about, marked with a "!" on the street; they run their course alone, or the player goes over and takes a hand; some lead to others days later. **Eight little stories** told in steps over some weeks, where each answer decides the next. **24 more everyday choices**, 7 favors and 6 requests, and choices now turn up at any hour. **53 pastimes**, so that people sweep, rake, skip rope, mend and bake instead of being "at home". Each new game has its own seed, so no two go the same way. *(was P-074)* | Derek |
+| D-134 | 2026-12-31 | **This is version 1.0, released as an app to double-click.** M2 is accepted with it. From here on, new features and improvements to the interface come as minor releases (1.1, 1.2); repairs as patches (1.0.1). [CHANGELOG.md](CHANGELOG.md) says what each brought. Resolves Q-025. | Derek |
+
 ## Proposals
 
 None is a confirmed decision until Derek confirms it.
 
 | ID | Proposal | Why |
 |---|---|---|
-| P-070 | **How the weather works** (D-116). Each day's weather is worked out from the game's seed and the date and never stored. Rain on about one day in four or five, short showers in summer; from December to mid-March cold spells (what falls is snow) and mild ones (rain, which melts it). Snow has a depth: it grows while snow falls, goes slowly in the cold and fast in the mild, and is gone by April. **Invented, and labeled so on screen; not a record of 1950's weather.** On a real event's day with weather of its own (the great storm, the dim sky) nothing invented falls. In rain and heavy snow neighbors do not sit out, call or play outdoors, and go in when it starts; they still shop and work. The dated gatherings stay dry. Seen as puddles, wet streets, umbrellas, white roofs and lawns, and banks along the curbs; heard as rain; told in words under the date. [YEAR.md](docs/YEAR.md) §3. | Snow came and went overnight at one depth, and it never rained. |
-| P-071 | **What the M2 release is:** version 0.2, "A Year on the Block": what is built today, once it has passed the checklist in [RELEASE_M2.md](docs/RELEASE_M2.md). Three things the roadmap listed under M2 move to M3: a routine detail level, businesses whose fortunes change, and household switching (Q-007). | None of the three is missed when playing 1950: skipping a year works minute by minute, and the decade is where they matter. |
-| P-072 | **How going in works** (D-126). Every house on the street and the store open from inside when the main character goes in, in the same view as home. One is asked in by anyone at home and up who has met the main character and does not dislike them, from 8:00 to 21:00; strangers have to say hello first. Living room and kitchen are open to a visitor; bedrooms, the stockroom and the back room are not. Once a day in each house there is a cup of something at the kitchen table, which is good for both. When nobody is left up, or it gets late, a visitor sees themselves out. Each house has its own wallpaper, furniture, and a thing or two of its own; all of it is invented and the view says so. | One view to learn. Knowing people opens doors, so there is a reason to know them. |
-| P-073 | **How saves stay loadable** (D-127). `sim/io/save_mender.gd` compares what a save holds with what a new game would have: what is missing gets the new game's value; what points at something that no longer exists is let go gently (someone whose house is gone gets another; money put by for a thing no longer sold is given back); what is not recognized is kept and written back. There is no version check anywhere and no conversion step per version. A save is refused only if it is not readable, has no people in it, or is of a street that is not in the game. The save before the last is kept beside it and used if the last is spoiled. Eleven real saves, from M1-B on, are kept in `game/tests/saves/` and every one must load and play on; one is added at each release. | Rules for each version pile up and get forgotten; comparing shapes needs only that new things have a default, which they need anyway. |
-| P-074 | **What goes on from day to day** (D-128), all of it invented: **37 incidents** (a kite up a tree, a quarrel over a hedge, a pram race, a mouse in the store), two to four planned a day by season and weather among whoever is about, marked with a "!" on the street; they run their course alone, or the player goes over and takes a hand; some lead to others days later. **Eight little stories** told in steps over some weeks, where each answer decides the next. **24 more everyday choices**, 7 favors and 6 requests, and choices now turn up at any hour. **53 pastimes**, so that people sweep, rake, skip rope, mend and bake instead of being "at home". Each new game has its own seed, so no two go the same way. | Small things that happen to other people make a street; that they can be left alone keeps it from being a list of chores. |
+| P-075 | **How the app is built** (D-134; answers Q-016). `tools/build_app.sh` makes `build/The Neighborhood.app` and a zip of it, for Apple and Intel Macs, from a copy of the project with `data/` inside; an exported game reads `res://data`, the repository keeps `data/` beside the project as before. Saved games stay in the per-user folder, the same one the project uses, so games already saved open in the app. The version is `config/version` in `game/project.godot`; the title screen shows it. The app is signed "ad hoc", without an Apple developer account. Built apps are not in version control; the export presets are. The icon is drawn for the game (`game/icon.svg`). | One command, no account, and nothing about the repository changes. An Apple signature costs a yearly fee and is needed only to give the app to others without a warning. |
 
 ### Closed proposals
 
@@ -315,6 +324,11 @@ Kept so that older references resolve.
 | P-067 | Things to save up for | Confirmed as D-123 |
 | P-068 | Seasons and gatherings | Confirmed as D-124 |
 | P-069 | The whole screen is used | Confirmed as D-125 |
+| P-070 | How the weather works | Confirmed as D-129 |
+| P-071 | What the M2 release is | Confirmed as D-130 |
+| P-072 | How going in works | Confirmed as D-131 |
+| P-073 | How saves stay loadable | Confirmed as D-132 |
+| P-074 | What goes on from day to day | Confirmed as D-133 |
 | P-013 | Original: "Interiors are openly fictional… room layouts are typical-of-type designs marked `fictional`." Revised (rev. 1): modular fictional floor plans matched to documented exterior building types, kept distinct from verified exteriors | Revised wording confirmed as D-032 |
 
 ## Open questions
@@ -328,16 +342,16 @@ Kept so that older references resolve.
 | Q-008 | **Final art direction.** | M1 used plain placeholder art. The M1-P polish pass uses a working look drawn in code (P-023); the final direction is still open. | Before any public release |
 | Q-009 | **Final commercial game title.** | Deferred. "The Neighborhood" is the working title; the project and folder are named "LindenSims". | Before any public release |
 | Q-011 | **Source licensing.** Which maps and photographs may be reproduced, versus only consulted? | Settled for Library of Congress Sanborn images (D-067). Other sources: document rights and reproduction restrictions per source in [SOURCES.md](docs/research/SOURCES.md). | Ongoing; before any other source image is bundled |
-| Q-016 | **Where do data files and saves live in an exported build?** | Data is read from beside the project folder, which works when running from the repository. Saves go to the engine's per-user folder. | Before the first exported build |
+| Q-016 | **Where do data files and saves live in an exported build?** | Built as P-075: data inside the app, saves in the per-user folder. | With P-075 |
 | Q-019 | **What should the game's real music be?** | The current music is an original placeholder waltz generated by a script, with no claim to period authenticity. Period recordings raise rights questions (see Q-011); commissioned or original period-style music avoids them. | Before any public release |
 | Q-020 | **Should the assistant push to GitHub directly, and should the repository be private?** | The assistant's GitHub connection can read `neighborhood-sim` but was refused write access (tested 2026-11-13). Access is granted through GitHub's app permissions, never by sharing a password or token in chat. A private repository works once access is granted. Until then the assistant commits locally and Derek pushes. | Derek's choice |
 | Q-024 | **Who will read the sources of the 1950 events?** | All 24 are `probable`: read by Claude through automated summaries only. A person reading them could mark them verified. | Before any public release |
-| Q-025 | **What does "release" mean for M2: a tag in the repository, or also an app to double-click?** | Now the game runs from the repository with Godot installed. An app for the Mac needs `data/` packed inside it (Q-016) and, to open without a warning on other people's Macs, an Apple developer signature. Suggested: tag now, app next. | Before the M2 release |
 
 ### Resolved questions
 
 | ID | Question | Resolution |
 |---|---|---|
+| Q-025 | What does "release" mean: a tag, or also an app? | Both, as version 1.0: D-134 |
 | Q-022 | Should same-sex couples appear, and how? | Yes, treated the same as everyone: D-112 |
 | Q-023 | Should households have other bills? | Yes, heating and clothes: D-111 |
 | Q-017 | How are the scenario's fictional residents named? | From an authored pool of plainly invented names: D-086 |
@@ -396,3 +410,4 @@ Kept so that older references resolve.
 | 2026-12-28 | Derek accepted D-114 as built and authorized the review's other suggestions and a fix for full screen (D-115). Built; the details are P-065 to P-069. |
 | 2026-12-29 | Derek confirmed P-061 to P-069 as D-117 to D-125 and asked for weather, a fix for the title screen's fence, and work towards a milestone release (D-116). Weather built (P-070); the release proposed (P-071, Q-025, [RELEASE_M2.md](docs/RELEASE_M2.md)). |
 | 2026-12-31 | Derek asked for inside views everywhere, saves that do not depend on the version, and more happening from day to day (D-126 to D-128). Built; the details are P-072 to P-074. New games have a seed of their own; the tools, the tests and the self-check keep 1950. |
+| 2026-12-31 | Derek confirmed P-070 to P-074 as D-129 to D-133 and made this version 1.0, with an app (D-134). The app built (P-075). Q-025 resolved. |

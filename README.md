@@ -2,7 +2,7 @@
 
 An original historical neighborhood life-simulation game set in the Linden neighborhood of Malden, Massachusetts, played across the whole decade from 1950 through 1959.
 
-**Status (2026-12-31): M2, "A Year on the Block", is a release candidate ([docs/RELEASE_M2.md](docs/RELEASE_M2.md)).** You create one main character and their family, move in at No. 62 Maynard St. in April 1950, and live there: work, friends, evenings at home, a year that can be skipped through, with real news of 1950. The street, lots and building exteriors are the real Oliver St. end of Maynard St., Linden, as drawn on the Sanborn fire insurance map corrected to March 1951 (with the changes on the 1957 sheet), entered as sourced historical data under `data/historical/`, each reading with its research status. Every resident, household, interior, job, wage, price, opening hour, gathering and day's weather is invented and labelled so on screen. The fictional Fixture Street stays for tests and development.
+**Version 1.0, "A Year on the Block", released 2026-12-31 ([CHANGELOG.md](CHANGELOG.md)).** You create one main character and their family, move in at No. 62 Maynard St. in April 1950, and live there: work, friends, evenings at home, a year that can be skipped through, with real news of 1950. The street, lots and building exteriors are the real Oliver St. end of Maynard St., Linden, as drawn on the Sanborn fire insurance map corrected to March 1951 (with the changes on the 1957 sheet), entered as sourced historical data under `data/historical/`, each reading with its research status. Every resident, household, interior, job, wage, price, opening hour, gathering and day's weather is invented and labelled so on screen. The fictional Fixture Street stays for tests and development.
 
 ## Where to start
 
@@ -17,14 +17,14 @@ An original historical neighborhood life-simulation game set in the Linden neigh
 | How a year is skipped through, life events and real events | [docs/YEAR.md](docs/YEAR.md) |
 | Engine choice and code structure | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
 | What has been built and what comes next | [docs/ROADMAP.md](docs/ROADMAP.md), [docs/M1_PLAN.md](docs/M1_PLAN.md), [docs/M1_PLAYTEST.md](docs/M1_PLAYTEST.md) |
-| What the next release contains and what is left | [docs/RELEASE_M2.md](docs/RELEASE_M2.md) |
+| What each version brought | [CHANGELOG.md](CHANGELOG.md); for 1.0 in detail, [docs/RELEASE_M2.md](docs/RELEASE_M2.md) |
 | What is in progress right now | [docs/HANDOFF.md](docs/HANDOFF.md) |
 | Rules for AI assistants working in this repo | [CLAUDE.md](CLAUDE.md) |
 
 ## Layout
 
 ```
-DECISIONS.md  CLAUDE.md  README.md
+DECISIONS.md  CLAUDE.md  README.md  CHANGELOG.md
 docs/            design and research documents
 research/        working copies of source scans (images are not in version control)
 data/
@@ -38,7 +38,8 @@ game/            the Godot project
   audio/         placeholder music and chimes (generated, original)
   tests/         automated tests and the test runner
   tools/         command-line scripts
-tools/           make_audio.py: regenerates the placeholder audio (needs Python, numpy, ffmpeg)
+tools/           build_app.sh: builds the app; make_audio.py: regenerates the placeholder audio (needs Python, numpy, ffmpeg)
+build/           built apps (not in version control)
 ```
 
 ## Running and testing
@@ -55,7 +56,17 @@ alias godot="/Applications/Godot.app/Contents/MacOS/Godot"
 
 Run every command from the repository root (the folder containing this README).
 
-### Play
+### The app
+
+`build/The Neighborhood.app` is the game as a Mac app: double-click it, or move it to Applications first. It needs nothing else installed, and it uses the same saved game as the project. It is not in version control; build it with
+
+```
+tools/build_app.sh
+```
+
+which needs `godot` as above and its export templates (in Godot: Editor > Manage Export Templates). The app is not signed with an Apple developer account, so on another Mac, or after downloading it, macOS will refuse it at first: open System Settings > Privacy & Security and choose "Open Anyway".
+
+### Play from the project
 
 Open `game/project.godot` in the Godot editor and press Play, or run:
 

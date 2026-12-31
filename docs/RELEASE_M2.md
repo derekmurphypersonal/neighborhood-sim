@@ -1,6 +1,6 @@
-# M2 release: "A Year on the Block" (proposed as version 0.2)
+# M2 release: "A Year on the Block" (version 1.0)
 
-Status: 2026-12-31, **release candidate, not released.** Asked for by Derek (D-116); what the release contains is proposal P-071, and whether it includes an app is Q-025, both in [DECISIONS.md](../DECISIONS.md).
+Status: **released 2026-12-31 as version 1.0** (D-134), as a tag, `v1.0.0`, and as an app. What it contains is D-130. What came after is in [CHANGELOG.md](../CHANGELOG.md).
 
 ## 1. What the player gets
 
@@ -21,20 +21,21 @@ Create a family, move in at No. 62 Maynard St. on 3 April 1950, and live there a
 | Saved games that keep working as the game changes | D-127, P-073 |
 | Arrow keys, one key for what is in front of you, the whole screen used | D-119, D-120, D-125 |
 
-## 2. Before it is released
+## 2. The checklist
 
 | # | Item | Who | State |
 |---|---|---|---|
 | 1 | Everything built and committed; tests, data validation, story playthrough and self-check pass in the cloud | Claude | Done: [HANDOFF.md](HANDOFF.md) §3 |
-| 2 | The title screen's fence and full screen look right on the 16-inch MacBook | Derek | **To check** |
-| 3 | Play a stretch of 1950, a winter included, and judge it: is it worth calling done? | Derek | **To do** |
-| 4 | Run the tests and the hashes once on the Mac ([README](../README.md)); last done there at M1 | Derek | **To do** |
+| 2 | The title screen's fence and full screen look right on the 16-inch MacBook | Derek | Fence: done ("finally fixed"). Full screen: not reported on again |
+| 3 | Play and judge it: is it worth calling done? | Derek | Done: "I think this is great." Whether he has played through a winter is not recorded |
+| 4 | Run the tests and the hashes once on the Mac ([README](../README.md)); last done there at M1 | Derek | Not done; released without it |
 | 5 | A saved game from the version before opens and plays on | Claude | Done, and tested from now on: eleven saves, from M1-B to today, open and play on (`test_old_saves.gd`) |
-| 6 | Confirm P-070 to P-074; answer Q-025 | Derek | **To do** |
-| 7 | Add a save made by the released version to `game/tests/saves/` | Claude, at the release | Waiting |
-| 8 | Title screen says the version instead of "M2 preview build"; tag `v0.2` | Claude, after 2 to 6 | Waiting |
+| 6 | Confirm P-070 to P-074; answer Q-025 | Derek | Done: D-129 to D-134 |
+| 7 | Add a save made by the released version to `game/tests/saves/` | Claude | Done: `2026-12-31_goings_on`; what a save holds has not changed since |
+| 8 | Title screen says the version; tag `v1.0.0` | Claude | Done |
+| 9 | The app: builds, and plays through the self-check with nothing of the repository beside it | Claude | Done on Linux, with the very game data that is in the Mac app. **The Mac app itself has not been started by Claude** |
 
-Not needed for a release that only Derek plays, but **needed before anyone else is given it:** a person reads the sources of the 24 events (Q-024), a title (Q-009), music (Q-019), and the app itself with its data inside (Q-016, Q-025).
+Not needed for a release that only Derek plays, but **needed before anyone else is given it:** a person reads the sources of the 24 events (Q-024), a title (Q-009), music (Q-019), the engine's license notices shown somewhere in the game, and an Apple developer signature so that it opens without a warning (P-075).
 
 ## 3. Known limits
 

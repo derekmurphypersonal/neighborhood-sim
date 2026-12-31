@@ -1,6 +1,6 @@
 # A Year on the Block (M2, first stage)
 
-Status: built 2026-12-22, accepted in parts by Derek on 2026-12-23, 28 and 29; the whole is judged at the M2 release ([RELEASE_M2.md](RELEASE_M2.md)). Authorized as D-099; his four answers are D-100 to D-103. P-054 to P-060 in the text were confirmed as D-104 to D-110 (2026-12-23), when bills (D-111) and same-sex couples (D-112) were added; their details, P-061 and P-062, are confirmed as D-117 and D-118, and P-064 to P-069 as D-120 to D-125 ([DECISIONS.md](../DECISIONS.md)).
+Status: built 2026-12-22, accepted in parts by Derek on 2026-12-23, 28 and 29; the whole accepted on 2026-12-31 as version 1.0 (D-134). Authorized as D-099; his four answers are D-100 to D-103. P-054 to P-060 in the text were confirmed as D-104 to D-110 (2026-12-23), when bills (D-111) and same-sex couples (D-112) were added; their details, P-061 and P-062, are confirmed as D-117 and D-118, and P-064 to P-069 as D-120 to D-125 ([DECISIONS.md](../DECISIONS.md)).
 
 ## 1. What was asked
 

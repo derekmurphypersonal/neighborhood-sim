@@ -6,7 +6,7 @@ Instructions for Claude (and any other AI assistant) working in this repository.
 
 An original historical neighborhood life-simulation game set in Linden, Malden, Massachusetts, played through 1950–1959. Real place, fictional people. Gameplay and emergent stories come first; history supplies the stage and must not be falsified.
 
-Current phase: **M2, "A Year on the Block", is a release candidate (D-116); `docs/RELEASE_M2.md` lists what is left. The game is played on the real Maynard Street (D-069), entered from the 1951 and 1957 Sanborn sheets, as one main character (D-071); Fixture Street stays for tests. Proposals P-070 (weather), P-071 (what the release contains) and P-072 to P-074 (going in, saves, goings-on; D-126 to D-128) await Derek. M3 is not authorized.** See `docs/ROADMAP.md` and `docs/HANDOFF.md`.
+Current phase: **Version 1.0, "A Year on the Block" (M2), is released (D-134). New work comes as minor releases, each asked for by Derek. The game is played on the real Maynard Street (D-069), entered from the 1951 and 1957 Sanborn sheets, as one main character (D-071); Fixture Street stays for tests. Proposal P-075 (how the app is built) awaits Derek. M3 is not authorized.** See `docs/ROADMAP.md` and `docs/HANDOFF.md`.
 
 ## Read before working
 
@@ -71,6 +71,12 @@ Engine: Godot 4.7.2 stable (D-015, D-036). Do not begin a milestone until Derek 
 - **Small and plain:** prefer simple, readable code. No speculative abstractions, frameworks or optimizations. No new dependency without a `DECISIONS.md` entry.
 - **Comments** explain why, not what. Do not leave commented-out code.
 - **Commits:** small, one purpose each, with a message that says what changed and why. Research data changes are committed separately from code changes.
+
+## Releases
+
+- Versions are MAJOR.MINOR.PATCH (D-134): features and interface improvements are a minor release, repairs a patch.
+- For each: set `config/version` in `game/project.godot`; add a section to `CHANGELOG.md` in plain words; add a save made by that version to `game/tests/saves/` if the state has changed since the last one there; run everything under Testing expectations; build with `tools/build_app.sh`; run the self-check on the exported game (`tools/build_app.sh Linux`), not only on the project; tag `vX.Y.Z`.
+- Anything read from disk must work in an exported app too: `data/` only through `DataFiles`, and nothing in `tests/` or `tools/` from `sim/` or `view/`.
 
 ## Testing expectations
 
